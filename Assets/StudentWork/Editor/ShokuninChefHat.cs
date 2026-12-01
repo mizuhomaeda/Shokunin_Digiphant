@@ -18,7 +18,7 @@ public static class ShokuninChefHat
     const string HatName = "Chef Hat";
     const string MaterialFolder = "Assets/StudentWork/Materials";
 
-    [MenuItem("DigiPhant/Shokunin/Add chef hat")]
+    [MenuItem("DigiPhant/Shokunin/Add chef hat", false, 60)]
     public static void AddHat()
     {
         var scene = EditorSceneManager.GetActiveScene();
@@ -100,7 +100,7 @@ public static class ShokuninChefHat
                   "If it floats or sinks, move the Chef Hat object in the Scene view and save the scene.");
     }
 
-    [MenuItem("DigiPhant/Shokunin/Remove chef hat")]
+    [MenuItem("DigiPhant/Shokunin/Remove chef hat", false, 61)]
     public static void RemoveHat()
     {
         var found = 0;

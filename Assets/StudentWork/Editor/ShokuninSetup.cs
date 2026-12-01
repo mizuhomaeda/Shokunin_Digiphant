@@ -21,7 +21,7 @@ public static class ShokuninSetup
     const string TeamScene = "Assets/StudentWork/Scenes/Shokunin.unity";
     const string SceneFolder = "Assets/StudentWork/Scenes";
 
-    [MenuItem("DigiPhant/Shokunin/Apply hand driving")]
+    [MenuItem("DigiPhant/Shokunin/Apply hand driving", false, 81)]
     public static void ApplyHandDriving()
     {
         if (!File.Exists(SourceScene))

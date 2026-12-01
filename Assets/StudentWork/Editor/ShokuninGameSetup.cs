@@ -10,9 +10,16 @@ public static class ShokuninGameSetup
 {
     const string ObjectName = "Shokunin Game";
 
-    [MenuItem("DigiPhant/Shokunin/Add game rules")]
+    [MenuItem("DigiPhant/Shokunin/Add game rules", false, 20)]
     public static void AddRules()
     {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            Debug.LogWarning("Shokunin: Add game rules cannot be run while the game is "
+                           + "playing. Press Play to stop first, then run it again.");
+            return;
+        }
+
         var existing = Object.FindFirstObjectByType<ShokuninGame>();
         if (existing != null)
         {
@@ -22,9 +29,12 @@ public static class ShokuninGameSetup
             AddIfMissing<ShokuninDropper>(existing.gameObject);
             AddIfMissing<ShokuninCameraRig>(existing.gameObject);
             AddIfMissing<ShokuninKitchenVisuals>(existing.gameObject);
+            AddIfMissing<ShokuninHud>(existing.gameObject);
+            AddIfMissing<ShokuninConfetti>(existing.gameObject);
             AddIfMissing<ShokuninStationMover>(existing.gameObject);
             AddIfMissing<ShokuninTestPanel>(existing.gameObject);
             TurnOffHandSliding();
+            ShokuninLook.Polish();
             Selection.activeGameObject = existing.gameObject;
             EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
             Debug.Log("Shokunin: the game object was already here, so anything missing was added to it.");
@@ -39,10 +49,16 @@ public static class ShokuninGameSetup
         Undo.AddComponent<ShokuninDropper>(holder);
         Undo.AddComponent<ShokuninCameraRig>(holder);
         Undo.AddComponent<ShokuninKitchenVisuals>(holder);
+        Undo.AddComponent<ShokuninHud>(holder);
+        Undo.AddComponent<ShokuninConfetti>(holder);
         Undo.AddComponent<ShokuninStationMover>(holder);
         Undo.AddComponent<ShokuninTestPanel>(holder);
 
         TurnOffHandSliding();
+
+        // The display is a UI Toolkit document, so it needs its panel settings
+        // and its layout file pointed at it before it draws anything.
+        ShokuninLook.Polish();
 
         Selection.activeGameObject = holder;
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
@@ -65,7 +81,7 @@ public static class ShokuninGameSetup
                 + "the elephant now moves between the stations by itself.");
     }
 
-    [MenuItem("DigiPhant/Shokunin/Check the game rules")]
+    [MenuItem("DigiPhant/Shokunin/Check the game rules", false, 22)]
     public static void CheckRules()
     {
         var holder = new GameObject("Shokunin Rules Check") { hideFlags = HideFlags.HideAndDontSave };

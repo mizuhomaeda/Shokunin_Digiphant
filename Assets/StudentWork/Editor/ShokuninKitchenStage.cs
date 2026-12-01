@@ -19,10 +19,32 @@ public static class ShokuninKitchenStage
 {
     const string RootName = "Kitchen Stage";
     const string MaterialFolder = "Assets/StudentWork/Materials";
+    const string TextureFolder = "Assets/StudentWork/Textures";
 
-    [MenuItem("DigiPhant/Shokunin/Build kitchen stage")]
+    /// <summary>
+    /// Refuses to run while the game is playing, and says why.
+    ///
+    /// Unity throws every scene edit away when play stops, so a menu command
+    /// run during play looks as though it worked and then takes the whole
+    /// kitchen with it when the game is stopped. Worse, this command reads
+    /// where the camera is to decide which way the kitchen should face, and
+    /// during play the camera has been moved by the camera rig, so the kitchen
+    /// came out turned at an angle.
+    /// </summary>
+    static bool NotWhilePlaying(string what)
+    {
+        if (!EditorApplication.isPlayingOrWillChangePlaymode) return true;
+
+        Debug.LogWarning("Shokunin: " + what + " cannot be run while the game is "
+                       + "playing. Press Play to stop first, then run it again. "
+                       + "Anything changed during play is thrown away when play stops.");
+        return false;
+    }
+
+    [MenuItem("DigiPhant/Shokunin/Build kitchen stage", false, 0)]
     public static void Build()
     {
+        if (!NotWhilePlaying("Build kitchen stage")) return;
         var scene = EditorSceneManager.GetActiveScene();
         if (!scene.IsValid())
         {
@@ -59,6 +81,7 @@ public static class ShokuninKitchenStage
         root.transform.position = Vector3.zero;
 
         HideGroundPlane();
+        BuildLighting(root.transform);
         BuildRoom(root.transform, floorLight, floorDark, wall, wallTile, woodDark);
         BuildCounter(root.transform, wood, woodDark, top, metal, dark, red, yellow, green, blue);
         BuildSideProps(root.transform, wood, woodDark, metal, dark, red, yellow, green, blue, top);
@@ -75,7 +98,7 @@ public static class ShokuninKitchenStage
     /// counter is parallel to the screen. The result is a flat, side-on view
     /// where left and right on screen match left and right of the performer.
     /// </summary>
-    [MenuItem("DigiPhant/Shokunin/Face the kitchen to the camera")]
+    [MenuItem("DigiPhant/Shokunin/Face the kitchen to the camera", false, 1)]
     public static void FaceCamera() => FaceCamera(false);
 
     /// <summary>
@@ -83,11 +106,13 @@ public static class ShokuninKitchenStage
     /// match the side the elephant visually faces, so this is the way out when
     /// the kitchen ends up between the camera and the elephant.
     /// </summary>
-    [MenuItem("DigiPhant/Shokunin/Face the kitchen to the camera (other side)")]
+    [MenuItem("DigiPhant/Shokunin/Face the kitchen to the camera (other side)", false, 2)]
     public static void FaceCameraFlipped() => FaceCamera(true);
 
     static void FaceCamera(bool flip)
     {
+        if (!NotWhilePlaying("Face the kitchen to the camera")) return;
+
         var elephant = FindElephantRoot();
         if (elephant == null)
         {
@@ -101,12 +126,23 @@ public static class ShokuninKitchenStage
             return;
         }
 
-        // The side the camera is already on, so the framing the user set up is
-        // kept. Everything else is placed relative to this one direction.
+        // Which side of the elephant the camera is on, snapped to the nearest
+        // of the four square directions.
+        //
+        // It used to use the direction exactly as it found it, and the counter
+        // then came out at whatever angle the camera happened to be sitting at.
+        // This game is about lining something up left and right, so a counter
+        // at an angle makes left and right lie. Snapping keeps whichever side
+        // the user is viewing from and throws the angle away, which also means
+        // running this command twice gives the same framing both times.
         var toCamera = camera.transform.position - elephant.position;
         toCamera.y = 0f;
         if (toCamera.sqrMagnitude < 0.0001f) toCamera = Vector3.back;
-        toCamera.Normalize();
+
+        toCamera = Mathf.Abs(toCamera.x) > Mathf.Abs(toCamera.z)
+                 ? new Vector3(Mathf.Sign(toCamera.x), 0f, 0f)
+                 : new Vector3(0f, 0f, Mathf.Sign(toCamera.z));
+
         if (flip) toCamera = -toCamera;
 
         // Looking from the camera: the counter first, then the elephant behind
@@ -214,6 +250,42 @@ public static class ShokuninKitchenStage
     /// Floor, walls and skirting. The negative z side is left open so the game
     /// camera can look into the room.
     /// </summary>
+    /// <summary>
+    /// Warm light pooled on the counter, with the back of the room left
+    /// darker. An evenly lit room reads as a canteen; a sushi bar is lit
+    /// where the work happens and dim everywhere else.
+    /// </summary>
+    static void BuildLighting(Transform parent)
+    {
+        var lights = Group("Lighting", parent, Vector3.zero);
+        var warm = new Color(1f, 0.89f, 0.72f);
+
+        for (int i = 0; i < 3; i++)
+        {
+            var spot = new GameObject("Counter Light " + (i + 1));
+            spot.transform.SetParent(lights.transform, false);
+            spot.transform.localPosition = new Vector3(-3.7f + i * 3.7f, 4.6f, 3.2f);
+
+            var light = spot.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = warm;
+            light.range = 9f;
+            light.intensity = 2.4f;
+            light.shadows = LightShadows.None;
+        }
+
+        // One dim light at the back, so the shoji glow rather than going black.
+        var back = new GameObject("Back Glow");
+        back.transform.SetParent(lights.transform, false);
+        back.transform.localPosition = new Vector3(0f, 5.5f, 9.2f);
+        var fill = back.AddComponent<Light>();
+        fill.type = LightType.Point;
+        fill.color = new Color(0.95f, 0.92f, 0.85f);
+        fill.range = 16f;
+        fill.intensity = 0.7f;
+        fill.shadows = LightShadows.None;
+    }
+
     static void BuildRoom(Transform parent, Material light, Material darkTile,
                           Material wall, Material tile, Material skirting)
     {
@@ -282,15 +354,24 @@ public static class ShokuninKitchenStage
                              Material green, Material blue)
     {
         // Sushi colours. They are made here because only the counter uses them.
-        var tuna = Material("Sushi Tuna", new Color(0.80f, 0.23f, 0.25f));
-        var rice = Material("Sushi Rice", new Color(0.98f, 0.97f, 0.94f));
+        // The two foods that are looked at closely carry a generated picture
+        // rather than a flat colour. A cut face of tuna is given a wetter
+        // surface than pressed rice, because fish catches the light and rice
+        // does not.
+        var tuna = Textured("Sushi Tuna", ShokuninFood.Tuna(), 0.52f);
+        var rice = Textured("Sushi Rice", ShokuninFood.Rice(), 0.22f);
         var nori = Material("Sushi Dark Wood", new Color(0.13f, 0.22f, 0.18f));
         var wasabi = Material("Sushi Wasabi", new Color(0.56f, 0.76f, 0.33f));
         var bamboo = Material("Sushi Bamboo", new Color(0.88f, 0.78f, 0.50f));
 
         var counter = Group("Counter", parent, new Vector3(0f, 0f, 3.2f));
-        Box("Counter Body", counter.transform, new Vector3(0f, 0.9f, 0f), new Vector3(11f, 1.8f, 2.0f), woodDark);
-        Box("Counter Top", counter.transform, new Vector3(0f, 1.85f, 0f), new Vector3(11.4f, 0.12f, 2.2f), wood);
+        // The counter reaches twice as far towards the camera as it used to.
+        // The back edge stays where it was, so the stations and the elephant do
+        // not move; the extra depth is all in front of the food, which is the
+        // ground the mice have to crawl across to reach it. On the floor they
+        // were almost invisible from where the players are standing.
+        Box("Counter Body", counter.transform, new Vector3(0f, 0.9f, -1.0f), new Vector3(11f, 1.8f, 4.0f), woodDark);
+        Box("Counter Top", counter.transform, new Vector3(0f, 1.85f, -1.1f), new Vector3(11.4f, 0.12f, 4.4f), wood);
 
         // The three stations sit at these x positions, and the elephant stops
         // in front of each one in this order.
@@ -300,7 +381,8 @@ public static class ShokuninKitchenStage
 
         // A coloured strip under each station, so a player can tell at a
         // glance which station the elephant is standing at.
-        var strips = Group("Station Strips", counter.transform, new Vector3(0f, 0.9f, 1.02f));
+        // On the front panel of the counter, which is further forward now.
+        var strips = Group("Station Strips", counter.transform, new Vector3(0f, 0.9f, -3.02f));
         var indigo = Material("Sushi Indigo", new Color(0.13f, 0.22f, 0.40f));
         var cloth = Material("Sushi Cloth", new Color(0.33f, 0.45f, 0.52f));
         Box("Strip Chop", strips.transform, new Vector3(chopX, 0f, 0f), new Vector3(3.0f, 1.3f, 0.08f), indigo);
@@ -313,10 +395,41 @@ public static class ShokuninKitchenStage
         Box("Tuna Block", chop.transform, new Vector3(-0.45f, 0.26f, 0.05f), new Vector3(0.9f, 0.28f, 0.6f), tuna);
         Box("Tuna Slice A", chop.transform, new Vector3(0.45f, 0.15f, 0.25f), new Vector3(0.5f, 0.06f, 0.3f), tuna);
         Box("Tuna Slice B", chop.transform, new Vector3(0.7f, 0.15f, -0.1f), new Vector3(0.5f, 0.06f, 0.3f), tuna);
-        var knife = Group("Knife", chop.transform, new Vector3(0.1f, 0.2f, -0.45f));
-        knife.transform.localRotation = Quaternion.Euler(0f, 12f, 0f);
-        Box("Knife Blade", knife.transform, Vector3.zero, new Vector3(0.1f, 0.03f, 1.0f), metal);
-        Box("Knife Handle", knife.transform, new Vector3(0f, 0f, -0.68f), new Vector3(0.13f, 0.12f, 0.4f), dark);
+        // A yanagiba, the long thin knife used for slicing fish. The handle
+        // points at the elephant, because that is the end the elephant holds.
+        //
+        // The first version was a short wide blade with a thick block for a
+        // handle, which read as a bread knife. What makes this one read as a
+        // sushi knife is the proportions: a blade much longer than the handle,
+        // narrow, coming to a point at the far end, on a slim round wooden
+        // handle with a dark collar where the two meet.
+        var knife = Group("Knife", chop.transform, new Vector3(0.12f, 0.2f, 0.1f));
+        knife.transform.localRotation = Quaternion.Euler(0f, 192f, 0f);
+
+        Box("Knife Blade", knife.transform, new Vector3(0f, 0f, -0.30f),
+            new Vector3(0.075f, 0.026f, 0.98f), metal);
+
+        // The point. A box turned on its corner, so the blade narrows to a tip
+        // instead of stopping square.
+        var tip = Box("Knife Tip", knife.transform, new Vector3(0f, 0f, -0.86f),
+                      new Vector3(0.053f, 0.026f, 0.053f), metal);
+        tip.transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
+
+        // A paler strip along the cutting edge, which is where a single bevelled
+        // blade is ground and polished.
+        var edge = Material("Kitchen Blade Edge", new Color(0.93f, 0.94f, 0.96f), 0.85f, 0.88f);
+        Box("Knife Edge", knife.transform, new Vector3(-0.031f, -0.008f, -0.30f),
+            new Vector3(0.016f, 0.013f, 0.98f), edge);
+
+        // Both laid on their side, because a cylinder stands up by default and
+        // the handle runs along the blade.
+        var collar = Cylinder("Knife Collar", knife.transform, new Vector3(0f, 0f, 0.235f),
+                              new Vector3(0.082f, 0.028f, 0.082f), dark);
+        collar.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+
+        var grip = Cylinder("Knife Handle", knife.transform, new Vector3(0f, 0f, 0.47f),
+                            new Vector3(0.072f, 0.21f, 0.072f), woodDark);
+        grip.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
         Group("Waste Chop", chop.transform, new Vector3(0f, 0.08f, -0.85f));
 
         // Station 2, roll. A tub of rice, five pressed rice beds, and wasabi.
@@ -476,15 +589,13 @@ public static class ShokuninKitchenStage
         Box("Chair Leg BL", chair.transform, new Vector3(-0.6f, 0.5f, -0.6f), new Vector3(0.12f, 1.0f, 0.12f), wood);
         Box("Chair Leg BR", chair.transform, new Vector3(0.6f, 0.5f, -0.6f), new Vector3(0.12f, 1.0f, 0.12f), wood);
 
-        var mice = Group("Mice", parent, new Vector3(0f, 0f, 1.2f));
-        Mouse("Mouse 1", mice.transform, new Vector3(-1.8f, 0f, -0.4f), mouse, dark);
-        Mouse("Mouse 2", mice.transform, new Vector3(0.4f, 0f, 0.3f), mouse, dark);
-        Mouse("Mouse 3", mice.transform, new Vector3(2.2f, 0f, -0.2f), mouse, dark);
+        // No mice are placed in the scene any more. The only mice are the live
+        // ones the game spawns, because a mouse standing still on the counter
+        // looks like a mouse the player has failed to deal with.
 
-        var spawns = Group("Mouse Spawn Points", parent, Vector3.zero);
-        Marker("Spawn Left", spawns.transform, new Vector3(-9f, 0f, 1.0f));
-        Marker("Spawn Centre", spawns.transform, new Vector3(0f, 0f, -3.0f));
-        Marker("Spawn Right", spawns.transform, new Vector3(9f, 0f, 1.0f));
+        // No spawn markers any more. A mouse climbs on directly in front of
+        // whichever station the elephant is at, worked out from that station,
+        // so its path never crosses another station's food.
 
         var birdRoot = Group("Bird", parent, new Vector3(7.4f, 0f, 1.6f));
         birdRoot.transform.localRotation = Quaternion.Euler(0f, -40f, 0f);
@@ -594,6 +705,27 @@ public static class ShokuninKitchenStage
     /// Reuses a material asset if it is already there, so rebuilding the stage
     /// does not fill the project with copies.
     /// </summary>
+    /// <summary>
+    /// A material carrying one of the generated food pictures. The picture is
+    /// written out as a real image file next to the materials, because a
+    /// material saved in the project cannot point at a picture that only exists
+    /// in memory while the editor is running.
+    /// </summary>
+    static Material Textured(string name, Texture2D generated, float smoothness)
+    {
+        Directory.CreateDirectory(TextureFolder);
+        var imagePath = $"{TextureFolder}/{name}.png";
+
+        File.WriteAllBytes(imagePath, generated.EncodeToPNG());
+        AssetDatabase.ImportAsset(imagePath, ImportAssetOptions.ForceSynchronousImport);
+        var saved = AssetDatabase.LoadAssetAtPath<Texture2D>(imagePath);
+
+        var material = Material(name, Color.white, 0f, smoothness);
+        ShokuninFood.Dress(material, saved, smoothness);
+        EditorUtility.SetDirty(material);
+        return material;
+    }
+
     static Material Material(string name, Color colour, float metallic = 0f, float smoothness = 0.2f)
     {
         Directory.CreateDirectory(MaterialFolder);

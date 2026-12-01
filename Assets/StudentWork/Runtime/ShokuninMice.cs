@@ -31,10 +31,22 @@ public class ShokuninMice : MonoBehaviour
     [Range(1, 30)] public int mostAtOnce = 12;
 
     [Header("How they move")]
-    [Min(0.1f)] public float speed = 1.2f;
+    [Min(0.1f)] public float speed = 0.85f;
 
     [Tooltip("How close to the food counts as reaching it.")]
-    [Min(0.1f)] public float reachDistance = 1.6f;
+    [Min(0.1f)] public float reachDistance = 0.9f;
+
+    [Tooltip("How big a mouse is. They are standing on a counter, not a floor.")]
+    [Min(0.05f)] public float size = 0.42f;
+
+    [Tooltip("The height of the counter top they crawl along.")]
+    public float counterHeight = 1.95f;
+
+    [Tooltip("How far in front of the station they climb onto the counter.")]
+    [Min(0.5f)] public float approachDepth = 2.9f;
+
+    [Tooltip("How far off the line to the camera they may start, in degrees.")]
+    [Range(0f, 80f)] public float approachAngle = 45f;
 
     [Header("The trunk")]
     [Tooltip("One swing clears every mouse inside this radius.")]
@@ -49,7 +61,7 @@ public class ShokuninMice : MonoBehaviour
     ShokuninGame game;
     Transform pack;
     readonly List<Transform> mice = new List<Transform>();
-    readonly List<Transform> spawnPoints = new List<Transform>();
+    readonly List<float> restingHeight = new List<float>();
     readonly Transform[] stations = new Transform[ShokuninGame.StepCount];
     Material coat, trim;
     float nextSpawn;
@@ -57,6 +69,16 @@ public class ShokuninMice : MonoBehaviour
 
     void Awake()
     {
+        // Forced here because a component already saved in the scene keeps the
+        // numbers it was given when it was added. The mice moved from the floor
+        // up onto the counter, so these three have to change for everyone.
+        speed = 0.85f;
+        reachDistance = 0.9f;
+        size = 0.42f;
+        counterHeight = 1.95f;
+        approachDepth = 2.9f;
+        approachAngle = 45f;
+
         game = GetComponent<ShokuninGame>();
         game.ChairChanged += OnChair;
         game.SentBackToStart += ClearAll;
@@ -66,10 +88,6 @@ public class ShokuninMice : MonoBehaviour
 
         coat = FlatMaterial(new Color(0.70f, 0.70f, 0.73f));
         trim = FlatMaterial(new Color(0.24f, 0.25f, 0.28f));
-
-        var spawnRoot = GameObject.Find("Mouse Spawn Points");
-        if (spawnRoot != null)
-            foreach (Transform child in spawnRoot.transform) spawnPoints.Add(child);
 
         var counter = GameObject.Find("Counter");
         if (counter != null)
@@ -104,17 +122,27 @@ public class ShokuninMice : MonoBehaviour
         for (int i = mice.Count - 1; i >= 0; i--)
         {
             var m = mice[i];
-            if (m == null) { mice.RemoveAt(i); continue; }
+            if (m == null) { Forget(i); continue; }
 
-            var target = new Vector3(food.x, m.position.y, food.z);
+            float resting = restingHeight[i];
+            var target = new Vector3(food.x, resting, food.z);
             m.position = Vector3.MoveTowards(m.position, target, speed * Time.deltaTime);
 
             var flat = target - m.position;
             if (flat.sqrMagnitude > 0.001f) m.rotation = Quaternion.LookRotation(flat, Vector3.up);
 
+            // A small bob and roll, so they read as scurrying across the wood
+            // rather than sliding along it. The offset per mouse comes from the
+            // index, so two mice next to each other are not in step.
+            float beat = Time.time * 11f + i * 1.7f;
+            m.position = new Vector3(m.position.x,
+                                     resting + Mathf.Abs(Mathf.Sin(beat)) * 0.035f,
+                                     m.position.z);
+            m.rotation *= Quaternion.Euler(0f, 0f, Mathf.Sin(beat * 0.5f) * 7f);
+
             if (Vector3.Distance(m.position, target) > reachDistance) continue;
 
-            mice.RemoveAt(i);
+            Forget(i);
             Destroy(m.gameObject);
             game.MouseReachedFood();
             return;   // the round state just changed, so the rest waits a frame
@@ -133,10 +161,10 @@ public class ShokuninMice : MonoBehaviour
         for (int i = mice.Count - 1; i >= 0; i--)
         {
             var m = mice[i];
-            if (m == null) { mice.RemoveAt(i); continue; }
+            if (m == null) { Forget(i); continue; }
             var flat = m.position; flat.y = 0f;
             if (Vector3.Distance(flat, centre) > swingRadius) continue;
-            mice.RemoveAt(i);
+            Forget(i);
             Destroy(m.gameObject);
             cleared++;
         }
@@ -153,33 +181,66 @@ public class ShokuninMice : MonoBehaviour
         for (int i = 0; i < mice.Count; i++)
             if (mice[i] != null) Destroy(mice[i].gameObject);
         mice.Clear();
+        restingHeight.Clear();
+    }
+
+    /// <summary>Drops a mouse from both lists, which are kept side by side.</summary>
+    void Forget(int index)
+    {
+        mice.RemoveAt(index);
+        restingHeight.RemoveAt(index);
+    }
+
+    /// <summary>The station the elephant is working at, if the scene has it.</summary>
+    Transform CurrentStation()
+    {
+        return stations[(int)game.CurrentStep];
     }
 
     /// <summary>The spot the mice walk to: the station being worked at.</summary>
     Vector3 FoodPosition()
     {
-        var station = stations[(int)game.CurrentStep];
+        var station = CurrentStation();
         if (station != null) return station.position;
         return transform.position;
     }
 
+    /// <summary>
+    /// A mouse climbs onto the counter on the camera's side of the station the
+    /// elephant is working at, and walks straight back towards it.
+    ///
+    /// The direction is taken from the station's own transform rather than from
+    /// a fixed world direction. The whole kitchen is turned to face the camera
+    /// when it is built, so a fixed direction points somewhere different every
+    /// time the kitchen is rebuilt, and the mice were arriving from behind the
+    /// elephant because of it. The station faces the elephant, so the way back
+    /// out towards the camera is the station's own backward direction, whatever
+    /// angle the kitchen ended up at.
+    ///
+    /// Within that, a mouse starts anywhere up to 45 degrees to either side of
+    /// the straight line from the station to the camera. It then walks in, so
+    /// its path converges on its own station and never passes over the food at
+    /// either of the other two.
+    /// </summary>
     void Spawn()
     {
-        Vector3 start;
-        if (spawnPoints.Count > 0)
-        {
-            start = spawnPoints[Random.Range(0, spawnPoints.Count)].position;
-        }
-        else
-        {
-            // No markers in the scene, so they come in from a ring around the food.
-            var angle = Random.Range(0f, Mathf.PI * 2f);
-            start = FoodPosition() + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 10f;
-        }
+        var station = CurrentStation();
+        var centre = station != null ? station.position : transform.position;
 
-        start.y = 0.2f;
-        start += new Vector3(Random.Range(-0.8f, 0.8f), 0f, Random.Range(-0.8f, 0.8f));
+        // Backward is towards the camera, because the station faces the
+        // elephant on the far side of the counter.
+        var toCamera = station != null ? -station.forward : Vector3.back;
+        var sideways = station != null ? station.right : Vector3.right;
+
+        float turn = Random.Range(-approachAngle, approachAngle) * Mathf.Deg2Rad;
+        var heading = toCamera * Mathf.Cos(turn) + sideways * Mathf.Sin(turn);
+
+        float depth = approachDepth * Random.Range(0.85f, 1f);
+        var start = centre + heading * depth;
+        start.y = counterHeight;
+
         mice.Add(BuildMouse(start));
+        restingHeight.Add(start.y);
     }
 
     Transform BuildMouse(Vector3 position)
@@ -187,6 +248,7 @@ public class ShokuninMice : MonoBehaviour
         var mouse = new GameObject("Mouse").transform;
         mouse.SetParent(pack, false);
         mouse.position = position;
+        mouse.localScale = Vector3.one * size;
 
         Part(PrimitiveType.Sphere, "Body", mouse, new Vector3(0f, 0f, 0f), new Vector3(0.5f, 0.4f, 0.7f), coat);
         Part(PrimitiveType.Sphere, "Head", mouse, new Vector3(0f, 0.05f, 0.4f), new Vector3(0.32f, 0.32f, 0.32f), coat);

@@ -69,8 +69,10 @@ public class ShokuninDropper : MonoBehaviour
                            + "the floating food has nowhere to hang. Build the "
                            + "kitchen stage first.");
 
-        tunaMaterial = FlatMaterial(new Color(0.80f, 0.23f, 0.25f));
-        riceMaterial = FlatMaterial(new Color(0.98f, 0.97f, 0.94f));
+        // The same generated pictures the counter uses, so the piece in the
+        // air is the same fish as the piece it was cut from.
+        tunaMaterial = ShokuninFood.Make("Tuna", ShokuninFood.Tuna(), 0.52f);
+        riceMaterial = ShokuninFood.Make("Rice", ShokuninFood.Rice(), 0.22f);
         // Forced here, not left to the value in the field. A component that is
         // already saved in the scene keeps the number it was given when it was
         // added, so changing the default in this file does nothing to it.
@@ -194,29 +196,6 @@ public class ShokuninDropper : MonoBehaviour
              new Vector3(0.26f, 0.14f, 0.42f), riceMaterial);
 
         piece.gameObject.SetActive(false);
-    }
-
-    void OnGUI()
-    {
-        if (!game.DropIsLive) return;
-
-        float width = Screen.width * 0.45f;
-        var area = new Rect((Screen.width - width) * 0.5f, Screen.height * 0.06f, width, 56f);
-        var style = new GUIStyle(GUI.skin.label)
-        {
-            alignment = TextAnchor.MiddleCenter,
-            fontStyle = FontStyle.Bold,
-            wordWrap = true
-        };
-
-        GUI.color = new Color(0f, 0f, 0f, 0.6f);
-        GUI.DrawTexture(area, Texture2D.whiteTexture);
-        GUI.color = Color.white;
-        GUI.Label(area,
-                  game.CurrentStep == ShokuninGame.Step.Plate
-                      ? "The sushi is sliding in the air.\nDrop it when it is over the tray."
-                      : "The tuna is sliding in the air.\nDrop it when it is over a bed of rice.",
-                  style);
     }
 
     static void Part(PrimitiveType type, string name, Transform parent,

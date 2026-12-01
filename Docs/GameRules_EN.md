@@ -69,7 +69,7 @@ The whole round lasts three minutes. Failing at a station never costs a star. It
 
 ## 6. Mice
 
-A mouse appears about every three seconds. The gap is not exact, so the mice do not come on a beat. Each one walks towards the station the elephant is working at.
+A mouse appears about every three seconds. The gap is not exact, so the mice do not come on a beat. They climb onto the counter at the front edge and at the two ends, and crawl along the wood towards the station the elephant is working at. They are on the counter rather than on the floor, because a mouse on the floor is almost invisible from where the players are standing.
 
 When P2 swings the trunk, every mouse inside a radius is pushed away at once. You do not deal with them one at a time, so it pays to wait until a few of them are close together.
 

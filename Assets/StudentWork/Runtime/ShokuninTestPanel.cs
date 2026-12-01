@@ -112,17 +112,17 @@ public class ShokuninTestPanel : MonoBehaviour
 
     void OnGUI()
     {
-        // The panel sits at the bottom of the screen, in the middle, and is
-        // measured from the screen size every frame. Resizing the Game view
-        // moves it with the window instead of pushing it out of sight.
-        // Everything here is a fraction of the screen, never a fixed number
-        // of pixels. The Game view can be scaled up, which makes the drawing
-        // area wider than the part of it the window actually shows, and a
-        // panel measured in pixels then hangs off the side where it cannot be
-        // clicked. Half the width, parked just above the bottom edge, stays
-        // inside the visible part whatever the scale is.
-        float width = Screen.width * 0.5f;
-        float height = Mathf.Min(Screen.height * 0.3f, 230f);
+        // Back at the bottom of the screen, in the middle, where it was. It is
+        // measured as a fraction of the screen rather than in pixels, because
+        // the Game view can be scaled up, which makes the drawing area wider
+        // than the part of it the window actually shows. A panel in pixels then
+        // hangs off the side where it cannot be clicked.
+        //
+        // It is one button now. Walking a round through only ever needed the
+        // success button, and the rest are still on the keyboard: F fails a
+        // step, T pushes the mice away, C raises the chair, R restarts.
+        float width = Mathf.Max(Screen.width * 0.26f, 220f);
+        float height = Mathf.Min(Screen.height * 0.15f, 118f);
         var area = new Rect((Screen.width - width) * 0.5f,
                             Screen.height - height - Screen.height * 0.05f,
                             width, height);
@@ -131,54 +131,13 @@ public class ShokuninTestPanel : MonoBehaviour
         GUILayout.BeginArea(area, GUI.skin.box);
         GUI.backgroundColor = Color.white;
 
-        GUILayout.BeginHorizontal();
-
-        // Left half: what is going on, and the two choices.
-        GUILayout.BeginVertical(GUILayout.Width(width * 0.5f));
         GUILayout.Label("<b>" + WhatIsHappening() + "</b>",
                         new GUIStyle(GUI.skin.label) { richText = true });
-        GUILayout.Label("Stars " + new string('*', game.Stars)
-                      + new string('.', Mathf.Max(0, game.startingStars - game.Stars))
-                      + "   sushi " + game.PlatesServed + "/" + game.platesToClear
-                      + "   " + Mathf.CeilToInt(game.TimeLeft) + "s");
 
-        GUILayout.Space(4f);
-        GUILayout.BeginHorizontal();
         bool moving = game.Waiting != ShokuninGame.Pending.None;
-        if (GUILayout.Button(moving ? "NEXT (S)\nmove the elephant" : "SUCCESS (S)\none step",
-                             GUILayout.Height(44f))) Success();
-        GUI.enabled = !moving;
-        if (GUILayout.Button("FAIL (F)\none step", GUILayout.Height(44f))) Failure();
-        GUI.enabled = true;
-        GUILayout.EndHorizontal();
+        if (GUILayout.Button(moving ? "NEXT (S)  move the elephant" : "SUCCESS (S)  one step",
+                             GUILayout.Height(46f))) Success();
 
-        GUILayout.BeginHorizontal();
-        if (GUILayout.Button("Mice away (T)", GUILayout.Height(24f))) Swing();
-        if (mice != null && GUILayout.Button(mice.letThemIn ? "Mice off" : "Mice on",
-                                             GUILayout.Height(24f)))
-        {
-            mice.letThemIn = !mice.letThemIn;
-            Say(mice.letThemIn ? "mice are coming again" : "mice are off for testing");
-        }
-        if (GUILayout.Button("Chair (C)", GUILayout.Height(24f))) game.RaiseChair();
-        if (GUILayout.Button("Restart (R)", GUILayout.Height(24f))) game.StartRound();
-        GUILayout.EndHorizontal();
-        if (game.neverEnd) GUILayout.Label("Test mode: the round never ends");
-        GUILayout.Label(dropper == null
-                      ? "No dropper on this object"
-                      : "Food in the air: " + (game.DropIsLive ? "yes" : "no")
-                        + (game.DropIsLive ? "   offset " + dropper.OffsetFromCentre().ToString("0.00") : ""));
-        GUILayout.Label("Mice on the floor: " + (mice != null ? mice.MouseCount : 0));
-        GUILayout.EndVertical();
-
-        // Right half: what just happened.
-        GUILayout.BeginVertical();
-        scroll = GUILayout.BeginScrollView(scroll);
-        for (int i = 0; i < lines.Count; i++) GUILayout.Label(lines[i]);
-        GUILayout.EndScrollView();
-        GUILayout.EndVertical();
-
-        GUILayout.EndHorizontal();
         GUILayout.EndArea();
     }
 }

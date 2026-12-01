@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+
+    <!--
+    Team Shokunin: the layout of the display.
+
+    This file says what is on screen and the stylesheet says what it looks
+    like, so the look can be changed without touching any code. Nothing here
+    takes mouse clicks, because the players are standing in front of a camera.
+
+    The five stars are added by ShokuninHud at startup, so the number of them
+    follows the rules rather than being written out here.
+    -->
+
+    <ui:Style src="project://database/Assets/StudentWork/UI/ShokuninHud.uss" />
+
+    <ui:VisualElement name="root" class="root" picking-mode="Ignore">
+
+        <!-- A dark wash that fades downwards, so white text stays readable over
+             a pale counter without putting it inside a box. -->
+        <ui:VisualElement name="scrim" class="scrim" picking-mode="Ignore" />
+
+        <!-- Red, from the edges inwards, for the moment a star goes out. -->
+        <ui:VisualElement name="alarm" class="alarm" picking-mode="Ignore" />
+
+        <ui:VisualElement name="top" class="top" picking-mode="Ignore">
+
+            <ui:VisualElement name="stars-block" class="corner" picking-mode="Ignore">
+                <ui:Label text="MICHELIN" class="caption" />
+                <ui:VisualElement name="stars" class="stars" picking-mode="Ignore" />
+            </ui:VisualElement>
+
+            <!--
+            The three steps, drawn as arrows pointing right so the order reads
+            as an order. Each one is a five sided box with a point on its right
+            edge, and they overlap slightly, the way a row of steps does on a
+            form. The shape is a picture generated in code, because a stylesheet
+            can only make rectangles.
+            -->
+            <ui:VisualElement name="stations" class="stations" picking-mode="Ignore">
+                <ui:VisualElement name="station-0" class="station" picking-mode="Ignore">
+                    <ui:Label text="CUT" class="station__name" />
+                </ui:VisualElement>
+                <ui:VisualElement name="station-1" class="station" picking-mode="Ignore">
+                    <ui:Label text="NIGIRI" class="station__name" />
+                </ui:VisualElement>
+                <ui:VisualElement name="station-2" class="station" picking-mode="Ignore">
+                    <ui:Label text="SERVE" class="station__name" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement name="stats" class="corner corner--right" picking-mode="Ignore">
+                <ui:VisualElement class="stat" picking-mode="Ignore">
+                    <ui:Label text="SERVED" class="caption caption--right" />
+                    <ui:Label name="served" text="0/3" class="figure" />
+                </ui:VisualElement>
+                <ui:VisualElement class="stat" picking-mode="Ignore">
+                    <ui:Label text="TIME" class="caption caption--right" />
+                    <ui:Label name="time" text="3:00" class="figure" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+        </ui:VisualElement>
+
+        <!-- One short line, in the middle of the screen, when something happens. -->
+        <ui:VisualElement name="toast" class="toast" picking-mode="Ignore">
+            <ui:Label name="toast-line" text="" class="toast__line" />
+            <ui:VisualElement name="toast-rule" class="toast__rule" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <!--
+        The timing bar P1 plays, at the bottom of the screen rather than the top,
+        because the top is where the stars and the clock live and the two were
+        landing on top of each other.
+
+        Three bands, read from the outside in. The track itself is red, and
+        stopping there ruins the slice. Over it sits a yellow band, which still
+        works but is not clean. In the middle is the green band, which is the
+        one to aim at.
+
+        The marker sits outside the track rather than inside it, so it can hang
+        over the top and bottom edges. The track clips what is inside it, which
+        is what keeps the bands inside the rounded ends.
+        -->
+        <ui:VisualElement name="meter" class="meter" picking-mode="Ignore">
+            <ui:Label name="meter-caption" text="CLAP ON THE GREEN" class="meter__caption" />
+
+            <ui:VisualElement name="meter-bar" class="meter__bar" picking-mode="Ignore">
+                <ui:VisualElement name="meter-flare" class="meter__flare" picking-mode="Ignore" />
+
+                <ui:VisualElement name="meter-track" class="meter__track" picking-mode="Ignore">
+                    <ui:VisualElement name="meter-warn" class="meter__warn" picking-mode="Ignore" />
+                    <ui:VisualElement name="meter-good" class="meter__good" picking-mode="Ignore" />
+                    <ui:VisualElement name="meter-gloss" class="meter__gloss" picking-mode="Ignore" />
+                </ui:VisualElement>
+
+                <ui:VisualElement name="meter-marker" class="meter__marker" picking-mode="Ignore">
+                    <ui:VisualElement class="meter__marker-head" picking-mode="Ignore" />
+                    <ui:VisualElement class="meter__marker-stem" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- What the players have to do right now, in one line. -->
+        <ui:VisualElement name="hint" class="hint" picking-mode="Ignore">
+            <ui:Label name="hint-line" text="" class="hint__line" />
+        </ui:VisualElement>
+
+    </ui:VisualElement>
+
+</ui:UXML>

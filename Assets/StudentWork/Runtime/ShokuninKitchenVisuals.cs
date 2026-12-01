@@ -46,6 +46,7 @@ public class ShokuninKitchenVisuals : MonoBehaviour
 
     Transform knife;
     Vector3 knifeHome;
+    Quaternion knifeRest = Quaternion.identity;
     float knifeLeft;
 
     Transform wasabiRoot;    // the lump being ground on the grater
@@ -71,9 +72,11 @@ public class ShokuninKitchenVisuals : MonoBehaviour
     {
         game = GetComponent<ShokuninGame>();
 
-        tunaMaterial = Flat(new Color(0.80f, 0.23f, 0.25f));
-        riceMaterial = Flat(new Color(0.98f, 0.97f, 0.94f));
-        wasabiMaterial = Flat(new Color(0.56f, 0.76f, 0.33f));
+        // The same generated pictures the kitchen builder uses, so a slice cut
+        // during a round matches the block sitting on the board.
+        tunaMaterial = ShokuninFood.Make("Tuna", ShokuninFood.Tuna(), 0.52f);
+        riceMaterial = ShokuninFood.Make("Rice", ShokuninFood.Rice(), 0.22f);
+        wasabiMaterial = ShokuninFood.Make("Wasabi", ShokuninFood.Wasabi(), 0.16f);
 
         FindTheKitchen();
 
@@ -81,6 +84,13 @@ public class ShokuninKitchenVisuals : MonoBehaviour
         game.WasabiPlaced += OnWasabiPlaced;
         game.TunaPlaced += OnTunaPlaced;
         game.SushiPlated += OnSushiPlated;
+
+        // Cleared when the elephant sets off back to the first station, not
+        // when the plate is served. The paper goes up on the serve, and the
+        // finished plate should still be sitting there while it is in the air.
+        var mover = GetComponent<ShokuninStationMover>();
+        if (mover != null) mover.WalkBackStarted += ClearTheTray;
+        else game.PlateServed += _ => ClearTheTray();
         game.PieceLost += OnPieceLost;
         game.CounterCleared += ClearEverything;
     }
@@ -97,7 +107,11 @@ public class ShokuninKitchenVisuals : MonoBehaviour
         if (stations[0] != null)
         {
             knife = stations[0].Find("Knife");
-            if (knife != null) knifeHome = knife.localPosition;
+            if (knife != null)
+            {
+                knifeHome = knife.localPosition;
+                knifeRest = knife.localRotation;
+            }
         }
 
         if (stations[1] != null)
@@ -120,8 +134,17 @@ public class ShokuninKitchenVisuals : MonoBehaviour
         wasabiRoot.SetParent(stations[1], false);
         wasabiRoot.localPosition = grater.localPosition + new Vector3(0f, 0.38f, 0.18f);
         wasabiHome = wasabiRoot.localPosition;
-        Part(PrimitiveType.Capsule, "Root", wasabiRoot, Vector3.zero,
-             new Vector3(0.22f, 0.2f, 0.22f), wasabiMaterial);
+        // A thin tapered root, built as three cylinders of falling width, so
+        // it narrows towards the end the way a rhizome does. One capsule read
+        // as a green pill; the taper is what says root.
+        Part(PrimitiveType.Cylinder, "Root Top", wasabiRoot,
+             new Vector3(0f, 0.11f, 0f), new Vector3(0.125f, 0.11f, 0.125f), wasabiMaterial);
+        Part(PrimitiveType.Cylinder, "Root Middle", wasabiRoot,
+             new Vector3(0f, -0.05f, 0f), new Vector3(0.105f, 0.09f, 0.105f), wasabiMaterial);
+        Part(PrimitiveType.Cylinder, "Root Tip", wasabiRoot,
+             new Vector3(0f, -0.19f, 0f), new Vector3(0.072f, 0.07f, 0.072f), wasabiMaterial);
+        Part(PrimitiveType.Sphere, "Root End", wasabiRoot,
+             new Vector3(0f, -0.26f, 0f), new Vector3(0.072f, 0.06f, 0.072f), wasabiMaterial);
 
         // Held against the sloped plate, the way a hand holds the root.
         wasabiRoot.localRotation = Quaternion.Euler(56f, 0f, 0f);
@@ -156,7 +179,7 @@ public class ShokuninKitchenVisuals : MonoBehaviour
         {
             knife.localPosition = Vector3.Lerp(knife.localPosition, knifeHome, Time.deltaTime * 8f);
             knife.localRotation = Quaternion.Slerp(knife.localRotation,
-                                                   Quaternion.Euler(0f, 12f, 0f), Time.deltaTime * 8f);
+                                                   knifeRest, Time.deltaTime * 8f);
             return;
         }
 
@@ -166,7 +189,11 @@ public class ShokuninKitchenVisuals : MonoBehaviour
         float t = 1f - Mathf.Clamp01(knifeLeft / knifeSeconds);
         float lift = t < 0.5f ? Mathf.Sin(t * Mathf.PI) : Mathf.Sin(t * Mathf.PI);
         knife.localPosition = knifeHome + Vector3.up * (lift * knifeLift);
-        knife.localRotation = Quaternion.Euler(0f, 12f, -lift * 35f);
+        // Tilted away from however the kitchen builder laid the knife down,
+        // rather than from a fixed angle written in here. The knife was turned
+        // round so its handle faces the elephant, and a fixed angle would have
+        // snapped it back the moment it was first used.
+        knife.localRotation = knifeRest * Quaternion.Euler(0f, 0f, -lift * 35f);
     }
 
     // ------------------------------------------------------------ the roll
@@ -241,6 +268,8 @@ public class ShokuninKitchenVisuals : MonoBehaviour
         sushi.SetParent(tray, false);
         Part(PrimitiveType.Sphere, "Rice", sushi, Vector3.zero,
              new Vector3(0.26f, 0.14f, 0.42f), riceMaterial);
+        // A plain slab. The rounded version looked wrong on the rice, so the
+        // shape stays rectangular until there is time to model it properly.
         Part(PrimitiveType.Cube, "Tuna", sushi, new Vector3(0f, 0.1f, 0f),
              new Vector3(0.3f, 0.05f, 0.48f), tunaMaterial);
         // The tray fills up across the round, five to a row.
@@ -282,6 +311,20 @@ public class ShokuninKitchenVisuals : MonoBehaviour
 
         // A nigiri dropped at the plate station leaves the rice beds too.
         if (step == ShokuninGame.Step.Plate) TakeOneRollPiece();
+    }
+
+    /// <summary>
+    /// The tray goes out to the guests, so it comes back empty. Without this
+    /// the finished pieces stayed on the geta and the next plate was built on
+    /// top of the last one, until the tray was buried.
+    ///
+    /// This runs as the elephant turns to walk back, which is late enough that
+    /// the plate is still there to be seen under the paper and early enough
+    /// that the tray is clear long before the elephant could reach it again.
+    /// </summary>
+    void ClearTheTray()
+    {
+        Wipe(platedSushi);
     }
 
     /// <summary>One slice comes off the pile that was cut at the chop station.</summary>
@@ -335,6 +378,9 @@ public class ShokuninKitchenVisuals : MonoBehaviour
         return riceBeds[Mathf.Clamp(index - 1, 0, riceBeds.Count - 1)];
     }
 
+    /// <summary>
+    /// A slice as it comes off the board: flat, straight edged, stacked.
+    /// </summary>
     Transform NewSlice(string name, Transform parent)
     {
         var slice = new GameObject(name).transform;
@@ -376,8 +422,9 @@ public class ShokuninKitchenVisuals : MonoBehaviour
         }
     }
 
-    static void Part(PrimitiveType type, string name, Transform parent,
-                     Vector3 localPosition, Vector3 scale, Material material)
+    /// <summary>Returns the new piece, so a caller can tilt or turn it.</summary>
+    static GameObject Part(PrimitiveType type, string name, Transform parent,
+                           Vector3 localPosition, Vector3 scale, Material material)
     {
         var part = GameObject.CreatePrimitive(type);
         part.name = name;
@@ -386,8 +433,13 @@ public class ShokuninKitchenVisuals : MonoBehaviour
         part.transform.localScale = scale;
         part.GetComponent<Renderer>().sharedMaterial = material;
         Destroy(part.GetComponent<Collider>());
+        return part;
     }
 
+    /// <summary>
+    /// A plain coloured material, for anything that does not carry one of the
+    /// generated food pictures.
+    /// </summary>
     static Material Flat(Color colour)
     {
         var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");

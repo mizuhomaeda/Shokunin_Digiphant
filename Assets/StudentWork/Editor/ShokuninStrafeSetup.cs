@@ -8,7 +8,7 @@ using DigiPhant;
 /// </summary>
 public static class ShokuninStrafeSetup
 {
-    [MenuItem("DigiPhant/Shokunin/Use sideways movement")]
+    [MenuItem("DigiPhant/Shokunin/Use sideways movement", false, 80)]
     public static void Add()
     {
         var locomotion = Object.FindFirstObjectByType<DigiPhantLocomotion>();

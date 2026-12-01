@@ -1,0 +1,233 @@
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.UIElements;
+
+/// <summary>
+/// Team Shokunin: the settings that decide how the game looks, set from one
+/// menu command so that every member's copy looks the same.
+///
+/// Two separate things happen here.
+///
+/// The display is wired up. UI Toolkit needs a panel settings asset to know how
+/// to scale itself and a theme to inherit from, and neither can be made by
+/// hand in a way that survives being pulled by somebody else. Both are created
+/// here if they are missing, and the elephant's game object is given the
+/// document that draws the display.
+///
+/// The camera is turned on properly. Until now the game rendered with no
+/// anti aliasing and with post processing switched off, which is most of why
+/// the picture looked flat and the edges looked stepped. The grade set here is
+/// warm, slightly contrasty and darkened at the corners, so the light pools on
+/// the counter the way it does in a small restaurant.
+/// </summary>
+public static class ShokuninLook
+{
+    const string UiFolder = "Assets/StudentWork/UI";
+    const string LayoutPath = UiFolder + "/ShokuninHud.uxml";
+    const string PanelPath = UiFolder + "/ShokuninPanelSettings.asset";
+    const string ProfilePath = UiFolder + "/ShokuninGrade.asset";
+    const string ThemeFolder = "Assets/UI Toolkit/UnityThemes";
+    const string ThemePath = ThemeFolder + "/UnityDefaultRuntimeTheme.tss";
+
+    [MenuItem("DigiPhant/Shokunin/Polish the look", false, 21)]
+    public static void Polish()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            Debug.LogWarning("Shokunin: Polish the look cannot be run while the game "
+                           + "is playing. Press Play to stop first.");
+            return;
+        }
+
+        var panel = EnsurePanelSettings();
+        AttachDocument(panel);
+        GradeTheCamera();
+        SharpenThePicture();
+
+        AssetDatabase.SaveAssets();
+        EditorSceneManager.MarkAllScenesDirty();
+        Debug.Log("Shokunin: the display is wired up and the camera is graded. "
+                + "Save the scene, then press Play.");
+    }
+
+    // ------------------------------------------------------------ the display
+
+    /// <summary>
+    /// The asset that tells UI Toolkit how big the display is. Sizes in the
+    /// stylesheet are written against 1920 by 1080 and scaled from there, so
+    /// the display keeps its proportions whatever size the window is. This is
+    /// what replaces working every position out as a fraction of the screen.
+    /// </summary>
+    static PanelSettings EnsurePanelSettings()
+    {
+        var panel = AssetDatabase.LoadAssetAtPath<PanelSettings>(PanelPath);
+        bool isNew = panel == null;
+        if (isNew) panel = ScriptableObject.CreateInstance<PanelSettings>();
+
+        panel.themeStyleSheet = EnsureTheme();
+        panel.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+        panel.referenceResolution = new Vector2Int(1920, 1080);
+        panel.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
+        panel.match = 0.5f;
+        panel.sortingOrder = 100f;
+        panel.clearColor = false;
+
+        if (isNew) AssetDatabase.CreateAsset(panel, PanelPath);
+        else EditorUtility.SetDirty(panel);
+
+        return panel;
+    }
+
+    /// <summary>
+    /// A runtime theme for the panel to inherit from. Unity normally writes
+    /// this file the first time somebody makes a panel in the editor, so it
+    /// cannot be relied on to exist in a fresh checkout.
+    /// </summary>
+    static ThemeStyleSheet EnsureTheme()
+    {
+        var theme = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(ThemePath);
+        if (theme != null) return theme;
+
+        if (!AssetDatabase.IsValidFolder("Assets/UI Toolkit"))
+            AssetDatabase.CreateFolder("Assets", "UI Toolkit");
+        if (!AssetDatabase.IsValidFolder(ThemeFolder))
+            AssetDatabase.CreateFolder("Assets/UI Toolkit", "UnityThemes");
+
+        System.IO.File.WriteAllText(ThemePath, "@import url(\"unity-theme://default\");\n");
+        AssetDatabase.ImportAsset(ThemePath);
+        return AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(ThemePath);
+    }
+
+    static void AttachDocument(PanelSettings panel)
+    {
+        var game = Object.FindFirstObjectByType<ShokuninGame>();
+        if (game == null)
+        {
+            Debug.LogWarning("Shokunin: no game in the scene. Run Add game rules first.");
+            return;
+        }
+
+        var document = game.GetComponent<UIDocument>();
+        if (document == null) document = Undo.AddComponent<UIDocument>(game.gameObject);
+
+        Undo.RecordObject(document, "Wire up the display");
+        document.panelSettings = panel;
+        document.visualTreeAsset = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(LayoutPath);
+        document.sortingOrder = 0f;
+        EditorUtility.SetDirty(document);
+
+        if (document.visualTreeAsset == null)
+            Debug.LogWarning("Shokunin: could not find " + LayoutPath);
+    }
+
+    // ------------------------------------------------------------- the camera
+
+    /// <summary>
+    /// The colour grade. Bloom, a film style tone curve, a warm and slightly
+    /// contrasty adjustment, and a vignette. This is the part that does most of
+    /// the work: the same kitchen built out of the same plain boxes reads
+    /// completely differently once the light is allowed to bloom and the
+    /// corners of the frame are allowed to fall away.
+    /// </summary>
+    static void GradeTheCamera()
+    {
+        var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(ProfilePath);
+        bool isNew = profile == null;
+        if (isNew)
+        {
+            profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            AssetDatabase.CreateAsset(profile, ProfilePath);
+        }
+
+        // Written every time rather than only when the file is created, because
+        // a profile that already exists on disk used to be handed back
+        // untouched, and then nothing changed on screen.
+        var bloom = Get<Bloom>(profile);
+        bloom.threshold.Override(0.85f);
+        bloom.intensity.Override(0.55f);
+        bloom.scatter.Override(0.68f);
+        bloom.tint.Override(new Color(1f, 0.93f, 0.82f));
+
+        var tone = Get<Tonemapping>(profile);
+        tone.mode.Override(TonemappingMode.ACES);
+
+        var colour = Get<ColorAdjustments>(profile);
+        colour.postExposure.Override(0.35f);
+        colour.contrast.Override(14f);
+        colour.saturation.Override(6f);
+        colour.colorFilter.Override(new Color(1f, 0.97f, 0.92f));
+
+        var balance = Get<WhiteBalance>(profile);
+        balance.temperature.Override(10f);
+        balance.tint.Override(2f);
+
+        var vignette = Get<Vignette>(profile);
+        vignette.intensity.Override(0.32f);
+        vignette.smoothness.Override(0.42f);
+
+        var curves = Get<ShadowsMidtonesHighlights>(profile);
+        curves.shadows.Override(new Vector4(0.92f, 0.95f, 1.06f, 0f));
+        curves.highlights.Override(new Vector4(1.05f, 1.01f, 0.94f, 0f));
+
+        EditorUtility.SetDirty(profile);
+
+        // One global volume in the scene, so the grade applies everywhere.
+        var holder = GameObject.Find("Shokunin Grade");
+        if (holder == null)
+        {
+            holder = new GameObject("Shokunin Grade");
+            Undo.RegisterCreatedObjectUndo(holder, "Add the grade");
+        }
+
+        var volume = holder.GetComponent<Volume>();
+        if (volume == null) volume = Undo.AddComponent<Volume>(holder);
+        Undo.RecordObject(volume, "Set the grade");
+        volume.isGlobal = true;
+        volume.priority = 0f;
+        volume.sharedProfile = profile;
+        EditorUtility.SetDirty(volume);
+    }
+
+    static T Get<T>(VolumeProfile profile) where T : VolumeComponent
+    {
+        return profile.TryGet<T>(out T found) ? found : profile.Add<T>(true);
+    }
+
+    /// <summary>
+    /// Anti aliasing, which was switched off everywhere. Four samples in the
+    /// pipeline smooths the edges of the geometry, and the camera's own pass
+    /// catches what is left. Both were off, which is why every edge in the
+    /// picture was stepped.
+    /// </summary>
+    static void SharpenThePicture()
+    {
+        foreach (var guid in AssetDatabase.FindAssets("t:UniversalRenderPipelineAsset"))
+        {
+            var path = AssetDatabase.GUIDToAssetPath(guid);
+            var asset = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(path);
+            if (asset == null) continue;
+
+            Undo.RecordObject(asset, "Sharpen the picture");
+            asset.msaaSampleCount = 4;
+            asset.supportsHDR = true;
+            asset.renderScale = 1f;
+            EditorUtility.SetDirty(asset);
+        }
+
+        foreach (var camera in Object.FindObjectsByType<Camera>(FindObjectsSortMode.None))
+        {
+            var data = camera.GetUniversalAdditionalCameraData();
+            if (data == null) continue;
+
+            Undo.RecordObject(data, "Turn on post processing");
+            data.renderPostProcessing = true;
+            data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            data.antialiasingQuality = AntialiasingQuality.High;
+            data.dithering = true;
+            EditorUtility.SetDirty(data);
+        }
+    }
+}

@@ -54,12 +54,18 @@ touch it.
 | 1 | `ShokuninMice.cs` | `ShokuninTrunkInput.cs` |
 | 2 | nothing yet | `ShokuninClapInput.cs`, `ShokuninPropInput.cs` |
 | 3 | new scenes of their own | menu and tutorial scripts |
-| Owner | `ShokuninGame.cs`, the kitchen builder, the camera, the visuals | |
+| Owner | `ShokuninGame.cs`, the kitchen builder, the camera, the visuals, the display | |
 
 Shared, do not edit without asking: `ShokuninGame.cs`, `ShokuninKitchenStage.cs`,
 `ShokuninKitchenVisuals.cs`, `ShokuninCameraRig.cs`, `ShokuninDropper.cs`,
 `ShokuninMeter.cs`, `ShokuninStationMover.cs`, `ShokuninGameSetup.cs`,
+`ShokuninHud.cs`, `ShokuninLook.cs`, everything under `Assets/StudentWork/UI`,
 `bridge.py`, the scene file.
+
+The display is UI Toolkit, not OnGUI. `ShokuninHud.uxml` is what is on screen,
+`ShokuninHud.uss` is what it looks like, and `ShokuninHud.cs` only switches
+style classes. Do not add OnGUI drawing to the game; the two test tools still
+use it and they are the exception, not the pattern.
 
 ---
 
@@ -130,6 +136,9 @@ to run these rather than asking them to arrange things in the scene by hand.
   component.
 - `Check the game rules` walks the rules and prints the result to the console.
   Needs no camera and no players.
+- `Polish the look` wires up the display and grades the camera. `Add game rules`
+  already runs it, so it is only needed on its own after a change to the
+  stylesheet or the colour grade.
 
 The test panel in play mode stands in for all three players. One press of
 SUCCESS or FAIL is one change on screen.

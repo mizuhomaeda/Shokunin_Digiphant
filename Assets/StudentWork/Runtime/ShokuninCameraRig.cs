@@ -28,9 +28,10 @@ public class ShokuninCameraRig : MonoBehaviour
     [Tooltip("How long the camera takes to move between the two shots.")]
     [Min(0.05f)] public float travelSeconds = 0.6f;
 
-    [Tooltip("Push in at these stations. The chop station stays wide.")]
-    public bool zoomOnRoll = true;
-    public bool zoomOnPlate = true;
+    [Tooltip("Push in at these stations. Both are off: every station is framed "
+           + "like the first one.")]
+    public bool zoomOnRoll = false;
+    public bool zoomOnPlate = false;
 
     [Tooltip("Always slide sideways so the station in use is in the middle.")]
     public bool followSideways = true;
@@ -39,13 +40,39 @@ public class ShokuninCameraRig : MonoBehaviour
     Camera view;
     readonly Transform[] stations = new Transform[ShokuninGame.StepCount];
 
+    ShokuninStationMover mover;
+
+    /// <summary>
+    /// The station the camera is looking at, which is not always the station
+    /// the rules are on.
+    ///
+    /// Serving a plate sends the rules straight back to the first station, and
+    /// the camera used to slide back with them while the elephant was still
+    /// standing at the third one celebrating. The camera arrived home before
+    /// the elephant had even started jumping, so nobody saw the jump. It now
+    /// stays where it is until the elephant actually sets off, and the two
+    /// travel together.
+    /// </summary>
+    int shownStep;
+
     Vector3 widePosition;
     Quaternion wideRotation;
     float wideFieldOfView;
 
     void Awake()
     {
+        // All three stations are framed the same way for now. The close shots
+        // at the second and third stations were tight enough that the counter
+        // around them stopped reading, and a shot that changes size between
+        // steps makes the three steps look like three different places.
+        //
+        // Forced here rather than changed above, because a component already
+        // saved in the scene keeps whatever it was given when it was added.
+        zoomOnRoll = false;
+        zoomOnPlate = false;
+
         game = GetComponent<ShokuninGame>();
+        mover = GetComponent<ShokuninStationMover>();
         view = Camera.main;
 
         var counter = GameObject.Find("Counter");
@@ -89,7 +116,10 @@ public class ShokuninCameraRig : MonoBehaviour
         var wantPosition = widePosition;
         float wantFieldOfView = wideFieldOfView;
 
-        var station = stations[(int)game.CurrentStep];
+        // Held on the station the elephant is actually standing at.
+        if (mover == null || !mover.IsCelebrating) shownStep = (int)game.CurrentStep;
+
+        var station = stations[shownStep];
         if (station != null && followSideways)
         {
             float sideways = Vector3.Dot(station.position - CounterCentre(), right);
@@ -119,7 +149,7 @@ public class ShokuninCameraRig : MonoBehaviour
     {
         if (game.CurrentPhase != ShokuninGame.Phase.Cooking) return false;
         if (game.OnChair) return false;
-        switch (game.CurrentStep)
+        switch ((ShokuninGame.Step)shownStep)
         {
             case ShokuninGame.Step.Roll: return zoomOnRoll;
             case ShokuninGame.Step.Plate: return zoomOnPlate;
