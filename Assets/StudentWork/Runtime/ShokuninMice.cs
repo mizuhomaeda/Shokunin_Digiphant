@@ -59,7 +59,22 @@ public class ShokuninMice : MonoBehaviour
     public float SwingReadyIn => Mathf.Max(0f, swingReadyAt - Time.time);
 
     ShokuninGame game;
+    ShokuninStationMover mover;
     Transform pack;
+
+    /// <summary>
+    /// True from the moment a plate is served until the elephant is back at
+    /// the first station.
+    ///
+    /// The round sends the elephant home as soon as a plate goes out, and it
+    /// spends a couple of seconds jumping before it sets off. The mice were
+    /// still coming the whole time, and they aim at whichever station the
+    /// rules are on, which by then is the first one. So a player could lose a
+    /// star during the one stretch of the round where there is nothing they
+    /// can do about it: the elephant is not there yet and its trunk cannot
+    /// reach. They clear out instead, and come back when it arrives.
+    /// </summary>
+    bool waitingForTheElephant;
     readonly List<Transform> mice = new List<Transform>();
     readonly List<float> restingHeight = new List<float>();
     readonly Transform[] stations = new Transform[ShokuninGame.StepCount];
@@ -80,7 +95,9 @@ public class ShokuninMice : MonoBehaviour
         approachAngle = 45f;
 
         game = GetComponent<ShokuninGame>();
+        mover = GetComponent<ShokuninStationMover>();
         game.ChairChanged += OnChair;
+        game.PlateServed += _ => waitingForTheElephant = true;
         game.SentBackToStart += ClearAll;
 
         pack = new GameObject("Live Mice").transform;
@@ -104,6 +121,22 @@ public class ShokuninMice : MonoBehaviour
     {
         if (game.CurrentPhase != ShokuninGame.Phase.Cooking) return;
         if (game.OnChair) return;
+
+        if (waitingForTheElephant)
+        {
+            bool stillComing = mover != null && (mover.IsCelebrating || mover.IsMoving);
+            if (stillComing)
+            {
+                // Anything already on its way goes too, so a mouse that was
+                // halfway across the counter when the plate went out does not
+                // simply carry on.
+                if (mice.Count > 0) ClearAll();
+                nextSpawn = Time.time + Random.Range(shortestGap, longestGap);
+                return;
+            }
+
+            waitingForTheElephant = false;
+        }
 
         if (!letThemIn)
         {
