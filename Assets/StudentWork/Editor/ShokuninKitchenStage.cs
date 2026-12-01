@@ -38,19 +38,19 @@ public static class ShokuninKitchenStage
 
         // Flat, saturated palette. Almost nothing is metallic, because shiny
         // surfaces read as grey under the scene light and kill the toy look.
-        var floorLight = Material("Kitchen Floor Light", new Color(0.95f, 0.91f, 0.82f));
-        var floorDark = Material("Kitchen Floor Dark", new Color(0.46f, 0.68f, 0.66f));
-        var wall = Material("Kitchen Wall", new Color(0.63f, 0.81f, 0.75f));
-        var wallTile = Material("Kitchen Wall Tile", new Color(0.96f, 0.95f, 0.91f));
-        var wood = Material("Kitchen Wood", new Color(0.82f, 0.56f, 0.30f));
-        var woodDark = Material("Kitchen Wood Dark", new Color(0.60f, 0.38f, 0.20f));
-        var top = Material("Kitchen Top", new Color(0.97f, 0.96f, 0.92f));
-        var metal = Material("Kitchen Metal", new Color(0.80f, 0.82f, 0.85f), 0.3f, 0.5f);
-        var dark = Material("Kitchen Dark", new Color(0.24f, 0.25f, 0.28f));
-        var red = Material("Kitchen Red", new Color(0.86f, 0.30f, 0.26f));
-        var yellow = Material("Kitchen Yellow", new Color(0.97f, 0.76f, 0.24f));
-        var green = Material("Kitchen Green", new Color(0.45f, 0.71f, 0.34f));
-        var blue = Material("Kitchen Blue", new Color(0.30f, 0.56f, 0.80f));
+        var floorLight = Material("Kitchen Floor Light", new Color(0.33f, 0.26f, 0.20f));
+        var floorDark = Material("Kitchen Floor Dark", new Color(0.28f, 0.22f, 0.17f));
+        var wall = Material("Kitchen Wall", new Color(0.90f, 0.86f, 0.78f));
+        var wallTile = Material("Kitchen Wall Tile", new Color(0.26f, 0.18f, 0.12f));
+        var wood = Material("Kitchen Wood", new Color(0.88f, 0.80f, 0.64f));
+        var woodDark = Material("Kitchen Wood Dark", new Color(0.30f, 0.21f, 0.14f));
+        var top = Material("Kitchen Top", new Color(0.94f, 0.89f, 0.76f));
+        var metal = Material("Kitchen Metal", new Color(0.62f, 0.63f, 0.65f), 0.3f, 0.5f);
+        var dark = Material("Kitchen Dark", new Color(0.12f, 0.12f, 0.13f));
+        var red = Material("Kitchen Red", new Color(0.63f, 0.18f, 0.18f));
+        var yellow = Material("Kitchen Yellow", new Color(0.86f, 0.78f, 0.58f));
+        var green = Material("Kitchen Green", new Color(0.33f, 0.40f, 0.28f));
+        var blue = Material("Kitchen Blue", new Color(0.13f, 0.22f, 0.40f));
         var mouse = Material("Mouse Grey", new Color(0.70f, 0.70f, 0.73f));
         var bird = Material("Bird Teal", new Color(0.16f, 0.38f, 0.42f));
 
@@ -139,10 +139,10 @@ public static class ShokuninKitchenStage
         var counterCentre = elephant.position
                           + toCamera * (CookSideOffset(elephant) - 3.2f)
                           + Vector3.up * 2.0f;
-        camera.transform.position = counterCentre + toCamera * 8f + Vector3.up * 2.8f;
+        camera.transform.position = counterCentre + toCamera * 5.4f + Vector3.up * 2.2f;
         camera.transform.LookAt(counterCentre, Vector3.up);
         Undo.RecordObject(camera, "Face the kitchen to the camera");
-        camera.fieldOfView = 64f;
+        camera.fieldOfView = 52f;
         camera.nearClipPlane = 0.1f;
 
         Debug.Log("Shokunin: the elephant now stands behind the counter facing the camera. " +
@@ -219,34 +219,51 @@ public static class ShokuninKitchenStage
     {
         var room = Group("Room", parent, Vector3.zero);
 
-        // Chequered floor, built from 2 by 2 tiles.
+        // Plank floor. The boards run towards the camera, in two close
+        // shades, the way a wooden floor in a sushi bar does.
         var floor = Group("Floor", room.transform, Vector3.zero);
-        const int columns = 20;
-        const int rows = 15;
-        const float tileSize = 2f;
+        const int columns = 40;
+        const float plankWidth = 1f;
+        const float plankLength = 30f;
         for (int x = 0; x < columns; x++)
         {
-            for (int z = 0; z < rows; z++)
-            {
-                var px = (x - (columns - 1) * 0.5f) * tileSize;
-                var pz = (z - (rows - 1) * 0.5f) * tileSize + 1.5f;
-                var material = ((x + z) % 2 == 0) ? light : darkTile;
-                // The top of each tile sits 10cm above the savannah ground
-                // plane. Any closer and the two surfaces fight for the same
-                // pixels, and the pattern flickers as the camera moves.
-                Box($"Tile {x}_{z}", floor.transform, new Vector3(px, 0.05f, pz),
-                    new Vector3(tileSize, 0.1f, tileSize), material);
-            }
+            var px = (x - (columns - 1) * 0.5f) * plankWidth;
+            var material = (x % 3 == 0) ? darkTile : light;
+            // The top of each plank sits 10cm above the savannah ground
+            // plane. Any closer and the two surfaces fight for the same
+            // pixels, and the floor flickers as the camera moves.
+            Box($"Plank {x}", floor.transform, new Vector3(px, 0.05f, 1.5f),
+                new Vector3(plankWidth * 0.96f, 0.1f, plankLength), material);
         }
 
         Box("Back Wall", room.transform, new Vector3(0f, 5.0f, 10.4f), new Vector3(24f, 10f, 0.3f), wall);
         Box("Side Wall Left", room.transform, new Vector3(-12f, 5.0f, 1.5f), new Vector3(0.3f, 10f, 26f), wall);
         Box("Side Wall Right", room.transform, new Vector3(12f, 5.0f, 1.5f), new Vector3(0.3f, 10f, 26f), wall);
 
-        // White tile band along the lower part of the walls.
-        Box("Tile Band Back", room.transform, new Vector3(0f, 1.6f, 10.22f), new Vector3(23.6f, 3.2f, 0.1f), tile);
-        Box("Tile Band Left", room.transform, new Vector3(-11.82f, 1.6f, 1.5f), new Vector3(0.1f, 3.2f, 25.6f), tile);
-        Box("Tile Band Right", room.transform, new Vector3(11.82f, 1.6f, 1.5f), new Vector3(0.1f, 3.2f, 25.6f), tile);
+        // A dark wooden rail runs along the walls at counter height, and
+        // light vertical battens stand above it, like the slatted screens in
+        // a small sushi place.
+        Box("Rail Back", room.transform, new Vector3(0f, 2.3f, 10.2f), new Vector3(23.6f, 0.24f, 0.16f), tile);
+        Box("Rail Left", room.transform, new Vector3(-11.8f, 2.3f, 1.5f), new Vector3(0.16f, 0.24f, 25.6f), tile);
+        Box("Rail Right", room.transform, new Vector3(11.8f, 2.3f, 1.5f), new Vector3(0.16f, 0.24f, 25.6f), tile);
+
+        var battens = Group("Battens", room.transform, Vector3.zero);
+        for (int i = 0; i < 24; i++)
+        {
+            Box($"Batten {i}", battens.transform,
+                new Vector3(-11.5f + i * 1f, 1.15f, 10.18f),
+                new Vector3(0.12f, 2.3f, 0.1f), tile);
+        }
+
+        // A short curtain hanging across the top of the back wall, the way a
+        // noren hangs in a doorway.
+        var noren = Group("Noren", room.transform, new Vector3(0f, 0f, 10.1f));
+        for (int i = 0; i < 5; i++)
+        {
+            Box($"Noren Panel {i}", noren.transform,
+                new Vector3(-4.4f + i * 2.2f, 8.2f, 0f),
+                new Vector3(2.1f, 2.2f, 0.08f), skirting);
+        }
 
         // Dark skirting so the wall does not melt into the floor.
         Box("Skirting Back", room.transform, new Vector3(0f, 0.15f, 10.18f), new Vector3(23.6f, 0.3f, 0.16f), skirting);
@@ -264,53 +281,85 @@ public static class ShokuninKitchenStage
                              Material metal, Material dark, Material red, Material yellow,
                              Material green, Material blue)
     {
+        // Sushi colours. They are made here because only the counter uses them.
+        var tuna = Material("Sushi Tuna", new Color(0.80f, 0.23f, 0.25f));
+        var rice = Material("Sushi Rice", new Color(0.98f, 0.97f, 0.94f));
+        var nori = Material("Sushi Dark Wood", new Color(0.13f, 0.22f, 0.18f));
+        var wasabi = Material("Sushi Wasabi", new Color(0.56f, 0.76f, 0.33f));
+        var bamboo = Material("Sushi Bamboo", new Color(0.88f, 0.78f, 0.50f));
+
         var counter = Group("Counter", parent, new Vector3(0f, 0f, 3.2f));
-        Box("Counter Body", counter.transform, new Vector3(0f, 0.9f, 0f), new Vector3(10f, 1.8f, 2.0f), wood);
-        Box("Counter Top", counter.transform, new Vector3(0f, 1.85f, 0f), new Vector3(10.4f, 0.12f, 2.2f), top);
+        Box("Counter Body", counter.transform, new Vector3(0f, 0.9f, 0f), new Vector3(11f, 1.8f, 2.0f), woodDark);
+        Box("Counter Top", counter.transform, new Vector3(0f, 1.85f, 0f), new Vector3(11.4f, 0.12f, 2.2f), wood);
 
-        // Coloured cupboard doors on the customer side of the counter.
-        var doors = Group("Counter Doors", counter.transform, new Vector3(0f, 0.9f, 1.02f));
-        Box("Door 1", doors.transform, new Vector3(-3.6f, 0f, 0f), new Vector3(2.0f, 1.3f, 0.08f), red);
-        Box("Door 2", doors.transform, new Vector3(-1.2f, 0f, 0f), new Vector3(2.0f, 1.3f, 0.08f), yellow);
-        Box("Door 3", doors.transform, new Vector3(1.2f, 0f, 0f), new Vector3(2.0f, 1.3f, 0.08f), blue);
-        Box("Door 4", doors.transform, new Vector3(3.6f, 0f, 0f), new Vector3(2.0f, 1.3f, 0.08f), green);
+        // The three stations sit at these x positions, and the elephant stops
+        // in front of each one in this order.
+        const float chopX = -3.7f;
+        const float rollX = 0f;
+        const float plateX = 3.7f;
 
-        // Cooking station: two burners, a pot and a pan.
-        var cooking = Group("Cooking Station", counter.transform, new Vector3(-3.2f, 1.91f, 0f));
-        Box("Hob Plate", cooking.transform, new Vector3(0f, 0.03f, 0f), new Vector3(2.8f, 0.08f, 1.5f), dark);
-        Cylinder("Burner Left", cooking.transform, new Vector3(-0.7f, 0.08f, 0f), new Vector3(0.9f, 0.02f, 0.9f), metal);
-        Cylinder("Burner Right", cooking.transform, new Vector3(0.7f, 0.08f, 0f), new Vector3(0.9f, 0.02f, 0.9f), metal);
+        // A coloured strip under each station, so a player can tell at a
+        // glance which station the elephant is standing at.
+        var strips = Group("Station Strips", counter.transform, new Vector3(0f, 0.9f, 1.02f));
+        var indigo = Material("Sushi Indigo", new Color(0.13f, 0.22f, 0.40f));
+        var cloth = Material("Sushi Cloth", new Color(0.33f, 0.45f, 0.52f));
+        Box("Strip Chop", strips.transform, new Vector3(chopX, 0f, 0f), new Vector3(3.0f, 1.3f, 0.08f), indigo);
+        Box("Strip Roll", strips.transform, new Vector3(rollX, 0f, 0f), new Vector3(3.0f, 1.3f, 0.08f), cloth);
+        Box("Strip Plate", strips.transform, new Vector3(plateX, 0f, 0f), new Vector3(3.0f, 1.3f, 0.08f), indigo);
 
-        var pot = Group("Soup Pot", cooking.transform, new Vector3(-0.7f, 0.1f, 0f));
-        Cylinder("Pot Body", pot.transform, new Vector3(0f, 0.22f, 0f), new Vector3(0.9f, 0.22f, 0.9f), red);
-        Cylinder("Pot Soup", pot.transform, new Vector3(0f, 0.44f, 0f), new Vector3(0.78f, 0.02f, 0.78f), yellow);
-        Box("Pot Handle Left", pot.transform, new Vector3(-0.52f, 0.3f, 0f), new Vector3(0.18f, 0.08f, 0.1f), dark);
-        Box("Pot Handle Right", pot.transform, new Vector3(0.52f, 0.3f, 0f), new Vector3(0.18f, 0.08f, 0.1f), dark);
+        // Station 1, chop. A block of tuna, a board and a sushi knife.
+        var chop = Group("Station Chop", counter.transform, new Vector3(chopX, 1.91f, 0f));
+        Box("Cutting Board", chop.transform, new Vector3(0f, 0.06f, 0f), new Vector3(2.2f, 0.12f, 1.3f), woodDark);
+        Box("Tuna Block", chop.transform, new Vector3(-0.45f, 0.26f, 0.05f), new Vector3(0.9f, 0.28f, 0.6f), tuna);
+        Box("Tuna Slice A", chop.transform, new Vector3(0.45f, 0.15f, 0.25f), new Vector3(0.5f, 0.06f, 0.3f), tuna);
+        Box("Tuna Slice B", chop.transform, new Vector3(0.7f, 0.15f, -0.1f), new Vector3(0.5f, 0.06f, 0.3f), tuna);
+        var knife = Group("Knife", chop.transform, new Vector3(0.1f, 0.2f, -0.45f));
+        knife.transform.localRotation = Quaternion.Euler(0f, 12f, 0f);
+        Box("Knife Blade", knife.transform, Vector3.zero, new Vector3(0.1f, 0.03f, 1.0f), metal);
+        Box("Knife Handle", knife.transform, new Vector3(0f, 0f, -0.68f), new Vector3(0.13f, 0.12f, 0.4f), dark);
+        Group("Waste Chop", chop.transform, new Vector3(0f, 0.08f, -0.85f));
 
-        var pan = Group("Frying Pan", cooking.transform, new Vector3(0.7f, 0.1f, 0f));
-        Cylinder("Pan Body", pan.transform, new Vector3(0f, 0.08f, 0f), new Vector3(0.95f, 0.07f, 0.95f), dark);
-        Box("Pan Handle", pan.transform, new Vector3(0f, 0.1f, -0.85f), new Vector3(0.12f, 0.07f, 0.9f), woodDark);
+        // Station 2, roll. A tub of rice, five pressed rice beds, and wasabi.
+        var roll = Group("Station Roll", counter.transform, new Vector3(rollX, 1.91f, 0f));
+        // There is no rice tub. The rice is simply always there, as five beds
+        // on the counter, and a tub only stood in front of the first one.
 
-        // Chopping station: board, knife and vegetables.
-        var chopping = Group("Chopping Station", counter.transform, new Vector3(-0.2f, 1.91f, 0f));
-        Box("Cutting Board", chopping.transform, new Vector3(0f, 0.05f, 0f), new Vector3(1.8f, 0.1f, 1.2f), woodDark);
-        var knife = Group("Knife", chopping.transform, new Vector3(-0.55f, 0.14f, 0.2f));
-        knife.transform.localRotation = Quaternion.Euler(0f, 25f, 0f);
-        Box("Knife Blade", knife.transform, Vector3.zero, new Vector3(0.1f, 0.03f, 0.8f), metal);
-        Box("Knife Handle", knife.transform, new Vector3(0f, 0f, -0.55f), new Vector3(0.13f, 0.11f, 0.35f), dark);
-        Sphere("Tomato", chopping.transform, new Vector3(0.35f, 0.22f, 0.25f), new Vector3(0.34f, 0.32f, 0.34f), red);
-        Sphere("Cabbage", chopping.transform, new Vector3(0.62f, 0.25f, -0.2f), new Vector3(0.42f, 0.4f, 0.42f), green);
-        Cylinder("Carrot", chopping.transform, new Vector3(0.1f, 0.14f, -0.35f), new Vector3(0.16f, 0.26f, 0.16f), yellow);
+        // This is nigiri, not rolls. Five hand pressed fingers of rice stand
+        // ready on the counter, and the tuna is laid on top of them one by one.
+        var beds = Group("Rice Beds", roll.transform, new Vector3(0.1f, 0.06f, -0.1f));
+        for (int i = 0; i < 5; i++)
+        {
+            var bed = Sphere("Rice Bed " + (i + 1), beds.transform,
+                             new Vector3(-0.9f + i * 0.45f, 0.08f, 0f),
+                             new Vector3(0.26f, 0.14f, 0.42f), rice);
+            bed.transform.localRotation = Quaternion.Euler(0f, 6f, 0f);
+        }
 
-        // Serving side: plates and the trays the food is handed over on.
-        var serving = Group("Serving Station", counter.transform, new Vector3(3.2f, 1.91f, 0f));
-        Box("Serving Tray A", serving.transform, new Vector3(-0.95f, 0.05f, 0f), new Vector3(1.6f, 0.1f, 1.2f), metal);
-        Box("Serving Tray B", serving.transform, new Vector3(0.95f, 0.05f, 0f), new Vector3(1.6f, 0.1f, 1.2f), metal);
-        var plates = Group("Plate Stack", serving.transform, new Vector3(-0.95f, 0.1f, 0f));
-        Cylinder("Plate 1", plates.transform, new Vector3(0f, 0.04f, 0f), new Vector3(0.9f, 0.03f, 0.9f), top);
-        Cylinder("Plate 2", plates.transform, new Vector3(0f, 0.11f, 0f), new Vector3(0.9f, 0.03f, 0.9f), top);
-        Cylinder("Plate 3", plates.transform, new Vector3(0f, 0.18f, 0f), new Vector3(0.9f, 0.03f, 0.9f), top);
+        // A Japanese grater: a metal plate tilted up out of a shallow dish,
+        // with the ground wasabi collecting at the bottom of it.
+        var grater = Group("Grater", roll.transform, new Vector3(1.35f, 0.05f, 0.55f));
+        grater.transform.localRotation = Quaternion.Euler(0f, -14f, 0f);
+        Box("Grater Dish", grater.transform, new Vector3(0f, 0.05f, -0.28f), new Vector3(0.7f, 0.1f, 0.5f), metal);
+        var plate2 = Box("Grater Plate", grater.transform, new Vector3(0f, 0.26f, 0.2f), new Vector3(0.66f, 0.05f, 0.8f), metal);
+        plate2.transform.localRotation = Quaternion.Euler(-34f, 0f, 0f);
+        Box("Grater Handle", grater.transform, new Vector3(0f, 0.5f, 0.52f), new Vector3(0.66f, 0.12f, 0.1f), woodDark);
+        Sphere("Ground Wasabi", grater.transform, new Vector3(0f, 0.11f, -0.28f), new Vector3(0.3f, 0.08f, 0.26f), wasabi);
+        Group("Waste Roll", roll.transform, new Vector3(0f, 0.08f, -0.85f));
 
+        // Station 3, plate. Plates, a wooden serving tray and soy sauce.
+        var plate = Group("Station Plate", counter.transform, new Vector3(plateX, 1.91f, 0f));
+        var tray = Group("Serving Tray", plate.transform, new Vector3(0f, 0.06f, 0.05f));
+        Box("Tray Board", tray.transform, new Vector3(0f, 0.16f, 0f), new Vector3(2.1f, 0.1f, 1.04f), woodDark);
+        Box("Tray Foot Left", tray.transform, new Vector3(-0.82f, 0.06f, 0f), new Vector3(0.18f, 0.12f, 0.96f), woodDark);
+        Box("Tray Foot Right", tray.transform, new Vector3(0.82f, 0.06f, 0f), new Vector3(0.18f, 0.12f, 0.96f), woodDark);
+        Group("Waste Plate", plate.transform, new Vector3(0f, 0.08f, -0.85f));
+
+        // Where the elephant stands for each station. The rules move it from
+        // one marker to the next, so nothing here is decoration.
+        var stops = Group("Elephant Stops", parent, new Vector3(0f, 0f, 7.4f));
+        Marker("Stop Chop", stops.transform, new Vector3(chopX, 0f, 0f));
+        Marker("Stop Roll", stops.transform, new Vector3(rollX, 0f, 0f));
+        Marker("Stop Plate", stops.transform, new Vector3(plateX, 0f, 0f));
     }
 
     // ---------------------------------------------------------- side props
@@ -319,83 +368,96 @@ public static class ShokuninKitchenStage
     /// Everything that is not the counter: sink, shelf, hanging pots, crates
     /// of vegetables, bin, lamps and the fire extinguisher.
     /// </summary>
+    /// <summary>
+    /// The room behind the sushi counter. Everything a Western kitchen would
+    /// have, the sink unit, the hob, the blackboard menu, the clock and the
+    /// extinguisher, is gone. What stands here instead is what stands behind
+    /// a small Japanese sushi bar: a glass case of fish, a back counter of
+    /// plain wood, shoji panels, sake barrels and paper menu strips.
+    /// </summary>
     static void BuildSideProps(Transform parent, Material wood, Material woodDark, Material metal,
                                Material dark, Material red, Material yellow, Material green,
                                Material blue, Material top)
     {
-        // Sink unit against the back wall, on the left.
-        var sink = Group("Sink Unit", parent, new Vector3(-7.5f, 0f, 9.2f));
-        Box("Sink Body", sink.transform, new Vector3(0f, 0.9f, 0f), new Vector3(4.4f, 1.8f, 1.6f), woodDark);
-        Box("Sink Top", sink.transform, new Vector3(0f, 1.85f, 0f), new Vector3(4.6f, 0.12f, 1.8f), metal);
-        Box("Sink Basin", sink.transform, new Vector3(0f, 1.78f, 0f), new Vector3(2.4f, 0.2f, 1.1f), dark);
-        Cylinder("Tap Body", sink.transform, new Vector3(0f, 2.2f, 0.6f), new Vector3(0.12f, 0.4f, 0.12f), metal);
-        Box("Tap Spout", sink.transform, new Vector3(0f, 2.55f, 0.35f), new Vector3(0.1f, 0.1f, 0.6f), metal);
+        var paper = Material("Sushi Paper", new Color(0.97f, 0.95f, 0.88f));
+        var indigo = Material("Sushi Indigo", new Color(0.13f, 0.22f, 0.40f));
+        var glass = Material("Sushi Glass", new Color(0.86f, 0.93f, 0.95f), 0.1f, 0.85f);
+        var fish = Material("Sushi Fish", new Color(0.86f, 0.47f, 0.45f));
 
-        // Open shelf on the back wall, with pots on it.
-        var shelf = Group("Shelf", parent, new Vector3(2.0f, 4.3f, 9.9f));
-        Box("Shelf Board", shelf.transform, Vector3.zero, new Vector3(10f, 0.16f, 1.0f), wood);
-        Box("Shelf Bracket Left", shelf.transform, new Vector3(-4.2f, -0.3f, 0.2f), new Vector3(0.14f, 0.5f, 0.5f), woodDark);
-        Box("Shelf Bracket Right", shelf.transform, new Vector3(4.2f, -0.3f, 0.2f), new Vector3(0.14f, 0.5f, 0.5f), woodDark);
-        Cylinder("Jar A", shelf.transform, new Vector3(-3.2f, 0.36f, 0f), new Vector3(0.7f, 0.28f, 0.7f), yellow);
-        Cylinder("Jar B", shelf.transform, new Vector3(-1.8f, 0.32f, 0f), new Vector3(0.6f, 0.24f, 0.6f), green);
-        Cylinder("Jar C", shelf.transform, new Vector3(1.6f, 0.4f, 0f), new Vector3(0.75f, 0.32f, 0.75f), blue);
-        Cylinder("Jar D", shelf.transform, new Vector3(3.4f, 0.3f, 0f), new Vector3(0.6f, 0.22f, 0.6f), red);
+        // The glass case of fish that stands on the counter in every sushi
+        // bar, set to the far left so it never covers a station.
+        var showcase = Group("Neta Case", parent, new Vector3(-7.6f, 0f, 3.2f));
+        Box("Case Base", showcase.transform, new Vector3(0f, 0.9f, 0f), new Vector3(4.2f, 1.8f, 2.0f), woodDark);
+        Box("Case Bed", showcase.transform, new Vector3(0f, 1.9f, 0f), new Vector3(4.0f, 0.1f, 1.8f), top);
+        Box("Case Glass Front", showcase.transform, new Vector3(0f, 2.3f, -0.85f), new Vector3(4.0f, 0.9f, 0.05f), glass);
+        Box("Case Glass Back", showcase.transform, new Vector3(0f, 2.3f, 0.85f), new Vector3(4.0f, 0.9f, 0.05f), glass);
+        Box("Case Glass Left", showcase.transform, new Vector3(-1.98f, 2.3f, 0f), new Vector3(0.05f, 0.9f, 1.75f), glass);
+        Box("Case Glass Right", showcase.transform, new Vector3(1.98f, 2.3f, 0f), new Vector3(0.05f, 0.9f, 1.75f), glass);
+        Box("Case Top", showcase.transform, new Vector3(0f, 2.76f, 0f), new Vector3(4.1f, 0.06f, 1.85f), woodDark);
+        for (int i = 0; i < 4; i++)
+        {
+            Box("Block " + (i + 1), showcase.transform,
+                new Vector3(-1.4f + i * 0.95f, 2.08f, 0f),
+                new Vector3(0.7f, 0.26f, 0.5f), i % 2 == 0 ? fish : top);
+        }
 
-        // Pots hanging over the counter.
-        var rack = Group("Pot Rack", parent, new Vector3(-3.2f, 4.6f, 3.2f));
-        var bar = Cylinder("Rack Bar", rack.transform, Vector3.zero, new Vector3(0.08f, 2.6f, 0.08f), metal);
-        bar.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-        HangingPot("Hanging Pot A", rack.transform, new Vector3(-1.6f, -0.5f, 0f), metal, dark);
-        HangingPot("Hanging Pot B", rack.transform, new Vector3(0f, -0.5f, 0f), red, dark);
-        HangingPot("Hanging Pot C", rack.transform, new Vector3(1.6f, -0.5f, 0f), blue, dark);
+        // Plain wooden back counter where the work that is not on show gets
+        // done, with a tub and a cloth on it.
+        var back = Group("Back Counter", parent, new Vector3(2.5f, 0f, 9.2f));
+        Box("Back Counter Body", back.transform, new Vector3(0f, 0.85f, 0f), new Vector3(9f, 1.7f, 1.4f), wood);
+        Box("Back Counter Top", back.transform, new Vector3(0f, 1.74f, 0f), new Vector3(9.2f, 0.1f, 1.6f), top);
+        Cylinder("Hangiri", back.transform, new Vector3(-3.2f, 1.95f, 0f), new Vector3(1.5f, 0.2f, 1.5f), woodDark);
+        Cylinder("Hangiri Rice", back.transform, new Vector3(-3.2f, 2.14f, 0f), new Vector3(1.3f, 0.03f, 1.3f), top);
+        Box("Cloth", back.transform, new Vector3(1.2f, 1.82f, 0f), new Vector3(1.1f, 0.06f, 0.8f), paper);
+        Cylinder("Soy Pot", back.transform, new Vector3(3.0f, 1.95f, 0f), new Vector3(0.5f, 0.2f, 0.5f), dark);
 
-        // Crates of vegetables on the floor, left of the counter.
-        Crate("Crate A", parent, new Vector3(-9.4f, 0f, 5.4f), wood, woodDark, green, red);
-        Crate("Crate B", parent, new Vector3(-9.4f, 0f, 3.4f), wood, woodDark, yellow, green);
+        // Shoji panels on the back wall: white paper in a wooden grid.
+        var shoji = Group("Shoji", parent, new Vector3(0f, 0f, 10.05f));
+        for (int panel = 0; panel < 4; panel++)
+        {
+            float px = -5.4f + panel * 3.6f;
+            Box("Shoji Paper " + panel, shoji.transform, new Vector3(px, 5.4f, 0.1f), new Vector3(3.4f, 4.2f, 0.06f), paper);
+            Box("Shoji Frame " + panel, shoji.transform, new Vector3(px, 5.4f, 0.04f), new Vector3(3.6f, 4.4f, 0.05f), woodDark);
+            for (int bar = 0; bar < 4; bar++)
+            {
+                Box("Shoji Bar H " + panel + "_" + bar, shoji.transform,
+                    new Vector3(px, 3.6f + bar * 1.2f, 0.02f), new Vector3(3.4f, 0.07f, 0.04f), woodDark);
+            }
+            for (int bar = 0; bar < 3; bar++)
+            {
+                Box("Shoji Bar V " + panel + "_" + bar, shoji.transform,
+                    new Vector3(px - 1.1f + bar * 1.1f, 5.4f, 0.02f), new Vector3(0.07f, 4.2f, 0.04f), woodDark);
+            }
+        }
 
-        // Bin on the right.
-        var bin = Group("Bin", parent, new Vector3(9.2f, 0f, 8.4f));
-        Cylinder("Bin Body", bin.transform, new Vector3(0f, 0.6f, 0f), new Vector3(1.3f, 0.6f, 1.3f), green);
-        Cylinder("Bin Lid", bin.transform, new Vector3(0f, 1.24f, 0f), new Vector3(1.4f, 0.06f, 1.4f), dark);
+        // Paper menu strips, the kind that are stuck to the wall in rows.
+        var strips = Group("Menu Strips", parent, new Vector3(-9.6f, 0f, 10.0f));
+        for (int i = 0; i < 6; i++)
+        {
+            Box("Strip " + i, strips.transform,
+                new Vector3((i % 3) * 0.8f, 5.6f - (i / 3) * 2.0f, 0f),
+                new Vector3(0.6f, 1.8f, 0.04f), paper);
+        }
 
-        // Hanging lamps.
-        Lamp("Lamp Left", parent, new Vector3(-4.0f, 0f, 2.0f), metal, yellow);
-        Lamp("Lamp Right", parent, new Vector3(4.0f, 0f, 2.0f), metal, yellow);
+        // Sake barrels stacked against the right wall.
+        var barrels = Group("Sake Barrels", parent, new Vector3(9.6f, 0f, 8.6f));
+        for (int i = 0; i < 3; i++)
+        {
+            float bx = -1.3f + i * 1.3f;
+            Cylinder("Barrel " + i, barrels.transform, new Vector3(bx, 0.62f, 0f), new Vector3(1.2f, 0.62f, 1.2f), paper);
+            Cylinder("Barrel Rope " + i, barrels.transform, new Vector3(bx, 0.62f, 0f), new Vector3(1.25f, 0.1f, 1.25f), indigo);
+            Cylinder("Barrel Lid " + i, barrels.transform, new Vector3(bx, 1.26f, 0f), new Vector3(1.1f, 0.04f, 1.1f), woodDark);
+        }
+        Cylinder("Barrel Top", barrels.transform, new Vector3(-0.65f, 1.9f, 0f), new Vector3(1.2f, 0.62f, 1.2f), paper);
+        Cylinder("Barrel Top Rope", barrels.transform, new Vector3(-0.65f, 1.9f, 0f), new Vector3(1.25f, 0.1f, 1.25f), indigo);
 
-        // Menu board on the back wall, above the counter. The middle is left
-        // fairly empty, because the score and other UI go there later.
-        var menu = Group("Menu Board", parent, new Vector3(-6.6f, 4.4f, 10.1f));
-        Box("Board", menu.transform, Vector3.zero, new Vector3(4.6f, 2.6f, 0.12f), dark);
-        Box("Board Frame", menu.transform, new Vector3(0f, 0f, 0.02f), new Vector3(4.9f, 2.9f, 0.08f), wood);
-        Box("Dish Card 1", menu.transform, new Vector3(-1.2f, 0.7f, -0.08f), new Vector3(1.6f, 0.5f, 0.02f), yellow);
-        Box("Dish Card 2", menu.transform, new Vector3(1.0f, 0.7f, -0.08f), new Vector3(1.4f, 0.5f, 0.02f), red);
-        Box("Dish Card 3", menu.transform, new Vector3(-1.0f, -0.1f, -0.08f), new Vector3(1.4f, 0.5f, 0.02f), green);
-        Box("Dish Card 4", menu.transform, new Vector3(1.2f, -0.1f, -0.08f), new Vector3(1.6f, 0.5f, 0.02f), blue);
-        Box("Dish Card 5", menu.transform, new Vector3(-0.6f, -0.9f, -0.08f), new Vector3(1.8f, 0.5f, 0.02f), top);
-
-        // Clock, so the kitchen reads as a service with a time pressure.
-        var clock = Group("Wall Clock", parent, new Vector3(7.4f, 5.0f, 10.1f));
-        Cylinder("Clock Rim", clock.transform, Vector3.zero, new Vector3(1.5f, 0.08f, 1.5f), dark);
-        clock.transform.GetChild(0).localRotation = Quaternion.Euler(90f, 0f, 0f);
-        Cylinder("Clock Face", clock.transform, new Vector3(0f, 0f, -0.1f), new Vector3(1.3f, 0.06f, 1.3f), top);
-        clock.transform.GetChild(1).localRotation = Quaternion.Euler(90f, 0f, 0f);
-        Box("Clock Hand Hour", clock.transform, new Vector3(0f, 0.2f, -0.18f), new Vector3(0.08f, 0.4f, 0.02f), dark);
-        Box("Clock Hand Minute", clock.transform, new Vector3(0.25f, 0f, -0.18f), new Vector3(0.5f, 0.07f, 0.02f), red);
-
-        // Utensils hanging on a rail on the back wall.
-        var rail = Group("Utensil Rail", parent, new Vector3(2.0f, 3.1f, 10.05f));
-        var bar2 = Cylinder("Rail Bar", rail.transform, Vector3.zero, new Vector3(0.07f, 2.4f, 0.07f), metal);
-        bar2.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-        Box("Spatula", rail.transform, new Vector3(-1.4f, -0.7f, 0f), new Vector3(0.4f, 1.4f, 0.06f), metal);
-        Box("Ladle Handle", rail.transform, new Vector3(0f, -0.7f, 0f), new Vector3(0.12f, 1.4f, 0.06f), dark);
-        Sphere("Ladle Cup", rail.transform, new Vector3(0f, -1.5f, 0f), new Vector3(0.45f, 0.35f, 0.3f), metal);
-        Box("Whisk", rail.transform, new Vector3(1.4f, -0.7f, 0f), new Vector3(0.3f, 1.4f, 0.06f), metal);
-
-        // Fire extinguisher on the right wall, because this is a kitchen run
-        // by an elephant.
-        var fire = Group("Fire Extinguisher", parent, new Vector3(11.5f, 0f, 6.0f));
-        Cylinder("Extinguisher Body", fire.transform, new Vector3(0f, 1.4f, 0f), new Vector3(0.45f, 0.55f, 0.45f), red);
-        Cylinder("Extinguisher Neck", fire.transform, new Vector3(0f, 2.02f, 0f), new Vector3(0.16f, 0.1f, 0.16f), dark);
+        // A shelf of sake bottles over the back counter.
+        var shelf = Group("Shelf", parent, new Vector3(2.5f, 4.0f, 9.9f));
+        Box("Shelf Board", shelf.transform, Vector3.zero, new Vector3(9f, 0.14f, 0.9f), woodDark);
+        SakeBottle("Sake A", shelf.transform, new Vector3(-3.4f, 0.1f, 0f), top, indigo);
+        SakeBottle("Sake B", shelf.transform, new Vector3(-2.2f, 0.1f, 0f), top, red);
+        SakeBottle("Sake C", shelf.transform, new Vector3(2.0f, 0.1f, 0f), top, indigo);
+        SakeBottle("Sake D", shelf.transform, new Vector3(3.2f, 0.1f, 0f), top, green);
     }
 
     // -------------------------------------------------------- performers
@@ -438,11 +500,23 @@ public static class ShokuninKitchenStage
 
     // ----------------------------------------------------------- builders
 
-    static void HangingPot(string name, Transform parent, Vector3 localPosition, Material body, Material handle)
+    /// <summary>A paper lantern on a cord, hung above the counter.</summary>
+    static void Lantern(string name, Transform parent, Vector3 localPosition, Material cord, Material paper)
     {
-        var go = Group(name, parent, localPosition);
-        Cylinder("Hook", go.transform, new Vector3(0f, 0.3f, 0f), new Vector3(0.05f, 0.3f, 0.05f), handle);
-        Cylinder("Body", go.transform, Vector3.zero, new Vector3(0.7f, 0.22f, 0.7f), body);
+        var lantern = Group(name, parent, localPosition);
+        Box("Cord", lantern.transform, new Vector3(0f, 5.2f, 0f), new Vector3(0.05f, 2.2f, 0.05f), cord);
+        Cylinder("Body", lantern.transform, new Vector3(0f, 3.75f, 0f), new Vector3(0.95f, 0.5f, 0.95f), paper);
+        Cylinder("Rim Top", lantern.transform, new Vector3(0f, 4.26f, 0f), new Vector3(0.6f, 0.05f, 0.6f), cord);
+        Cylinder("Rim Bottom", lantern.transform, new Vector3(0f, 3.24f, 0f), new Vector3(0.6f, 0.05f, 0.6f), cord);
+    }
+
+    /// <summary>A sake bottle, standing on the shelf.</summary>
+    static void SakeBottle(string name, Transform parent, Vector3 localPosition, Material body, Material label)
+    {
+        var bottle = Group(name, parent, localPosition);
+        Cylinder("Body", bottle.transform, new Vector3(0f, 0.33f, 0f), new Vector3(0.36f, 0.33f, 0.36f), body);
+        Cylinder("Label", bottle.transform, new Vector3(0f, 0.3f, 0f), new Vector3(0.38f, 0.14f, 0.38f), label);
+        Cylinder("Neck", bottle.transform, new Vector3(0f, 0.78f, 0f), new Vector3(0.14f, 0.14f, 0.14f), body);
     }
 
     static void Crate(string name, Transform parent, Vector3 localPosition,
@@ -524,20 +598,28 @@ public static class ShokuninKitchenStage
     {
         Directory.CreateDirectory(MaterialFolder);
         var path = $"{MaterialFolder}/{name}.mat";
-        var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
-        if (existing != null) return existing;
+        var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+        bool isNew = material == null;
 
-        var shader = Shader.Find("Universal Render Pipeline/Lit");
-        if (shader == null) shader = Shader.Find("Standard");
-        var material = new Material(shader) { name = name };
+        if (isNew)
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null) shader = Shader.Find("Standard");
+            material = new Material(shader) { name = name };
+        }
 
+        // Written every time, not only when the file is created. A material
+        // asset that already exists used to be handed back untouched, so a
+        // colour changed in this file never reached the screen and the kitchen
+        // kept the colours it was first built with.
         if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", colour);
         if (material.HasProperty("_Color")) material.SetColor("_Color", colour);
         if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", metallic);
         if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", smoothness);
         if (material.HasProperty("_Glossiness")) material.SetFloat("_Glossiness", smoothness);
 
-        AssetDatabase.CreateAsset(material, path);
+        if (isNew) AssetDatabase.CreateAsset(material, path);
+        else EditorUtility.SetDirty(material);
         AssetDatabase.SaveAssets();
         return material;
     }
