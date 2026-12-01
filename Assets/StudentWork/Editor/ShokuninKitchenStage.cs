@@ -393,42 +393,85 @@ public static class ShokuninKitchenStage
         var chop = Group("Station Chop", counter.transform, new Vector3(chopX, 1.91f, 0f));
         Box("Cutting Board", chop.transform, new Vector3(0f, 0.06f, 0f), new Vector3(2.2f, 0.12f, 1.3f), woodDark);
         Box("Tuna Block", chop.transform, new Vector3(-0.45f, 0.26f, 0.05f), new Vector3(0.9f, 0.28f, 0.6f), tuna);
-        Box("Tuna Slice A", chop.transform, new Vector3(0.45f, 0.15f, 0.25f), new Vector3(0.5f, 0.06f, 0.3f), tuna);
-        Box("Tuna Slice B", chop.transform, new Vector3(0.7f, 0.15f, -0.1f), new Vector3(0.5f, 0.06f, 0.3f), tuna);
-        // A yanagiba, the long thin knife used for slicing fish. The handle
-        // points at the elephant, because that is the end the elephant holds.
+        // No slices are laid out here any more. The board starts empty, and
+        // every slice on it is one the players cut during the round.
+        // A yanagiba, the long thin knife used for slicing fish.
         //
-        // The first version was a short wide blade with a thick block for a
-        // handle, which read as a bread knife. What makes this one read as a
-        // sushi knife is the proportions: a blade much longer than the handle,
-        // narrow, coming to a point at the far end, on a slim round wooden
-        // handle with a dark collar where the two meet.
-        var knife = Group("Knife", chop.transform, new Vector3(0.12f, 0.2f, 0.1f));
-        knife.transform.localRotation = Quaternion.Euler(0f, 192f, 0f);
+        // Two things make this read as a knife rather than as a stick.
+        //
+        // The blade stands up, spine at the top and cutting edge on the board.
+        // The first version lay flat, and a blade lying flat shows the camera
+        // nothing but its thickness, so no amount of shaping could have helped
+        // it. Standing up, the whole profile faces the camera.
+        //
+        // The blade is a plate, not a bar: thirteen millimetres thick and a
+        // hundred and fifteen tall, so nine times taller than it is thick. It
+        // is built as three slabs stacked from the edge up, each thicker than
+        // the one below it, which gives the wedge cross section a ground blade
+        // has.
+        //
+        // The last fifth of the length is the tip, cut into six pieces whose
+        // tops step down along a quarter circle. Stepping down in a straight
+        // line would give the triangular point of a western knife; the curve
+        // is what makes the spine sweep down to meet the edge.
+        var knife = Group("Knife", chop.transform, new Vector3(0.12f, 0.12f, 0.1f));
 
-        Box("Knife Blade", knife.transform, new Vector3(0f, 0f, -0.30f),
-            new Vector3(0.075f, 0.026f, 0.98f), metal);
+        // Turned so the wooden handle is on the elephant's side of the board
+        // and the blade points towards the camera.
+        knife.transform.localRotation = Quaternion.Euler(0f, 12f, 0f);
 
-        // The point. A box turned on its corner, so the blade narrows to a tip
-        // instead of stopping square.
-        var tip = Box("Knife Tip", knife.transform, new Vector3(0f, 0f, -0.86f),
-                      new Vector3(0.053f, 0.026f, 0.053f), metal);
-        tip.transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
-
-        // A paler strip along the cutting edge, which is where a single bevelled
-        // blade is ground and polished.
         var edge = Material("Kitchen Blade Edge", new Color(0.93f, 0.94f, 0.96f), 0.85f, 0.88f);
-        Box("Knife Edge", knife.transform, new Vector3(-0.031f, -0.008f, -0.30f),
-            new Vector3(0.016f, 0.013f, 0.98f), edge);
+
+        const float BladeHeight = 0.115f;   // spine to edge
+        const float StraightEnd = -0.58f;   // where the tip starts
+        const float TipEnd = -0.80f;        // the point itself
+        const float Heel = 0.22f;           // where the blade meets the collar
+
+        float straightLength = Heel - StraightEnd;
+        float straightMiddle = (Heel + StraightEnd) * 0.5f;
+
+        // The three slabs, from the board upwards. Everything is measured from
+        // y = 0, which is the surface of the board, so the edge rests on it.
+        Box("Blade Edge", knife.transform, new Vector3(0f, 0.011f, straightMiddle),
+            new Vector3(0.004f, 0.022f, straightLength), edge);
+        Box("Blade Middle", knife.transform, new Vector3(0f, 0.0445f, straightMiddle),
+            new Vector3(0.010f, 0.045f, straightLength), metal);
+        Box("Blade Spine", knife.transform, new Vector3(0f, 0.091f, straightMiddle),
+            new Vector3(0.014f, 0.048f, straightLength), metal);
+
+        // The tip. Each piece keeps its edge on the board and loses height.
+        const int TipPieces = 6;
+        float tipLength = StraightEnd - TipEnd;
+        float tipStep = tipLength / TipPieces;
+
+        for (int i = 0; i < TipPieces; i++)
+        {
+            // A quarter circle, so the spine falls away slowly at first and
+            // steeply at the point.
+            float along = (i + 1f) / TipPieces;
+            float height = Mathf.Max(0.012f,
+                                     BladeHeight * Mathf.Sqrt(1f - along * along));
+
+            float thickness = Mathf.Lerp(0.012f, 0.005f, along);
+            float middle = StraightEnd - tipStep * (i + 0.5f);
+
+            // Overlapped slightly, so no gap opens between two pieces.
+            Box("Blade Tip " + (i + 1), knife.transform,
+                new Vector3(0f, height * 0.5f, middle),
+                new Vector3(thickness, height, tipStep * 1.3f), metal);
+        }
 
         // Both laid on their side, because a cylinder stands up by default and
         // the handle runs along the blade.
-        var collar = Cylinder("Knife Collar", knife.transform, new Vector3(0f, 0f, 0.235f),
-                              new Vector3(0.082f, 0.028f, 0.082f), dark);
+        var collar = Cylinder("Knife Collar", knife.transform, new Vector3(0f, 0.052f, 0.252f),
+                              new Vector3(0.095f, 0.028f, 0.095f), dark);
         collar.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
 
-        var grip = Cylinder("Knife Handle", knife.transform, new Vector3(0f, 0f, 0.47f),
-                            new Vector3(0.072f, 0.21f, 0.072f), woodDark);
+        // Forty centimetres of handle against a metre of blade. A blade two
+        // and a half times the length of its handle is most of what separates
+        // a Japanese knife from a western one.
+        var grip = Cylinder("Knife Handle", knife.transform, new Vector3(0f, 0.052f, 0.49f),
+                            new Vector3(0.085f, 0.20f, 0.085f), woodDark);
         grip.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
         Group("Waste Chop", chop.transform, new Vector3(0f, 0.08f, -0.85f));
 

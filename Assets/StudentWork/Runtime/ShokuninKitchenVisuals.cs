@@ -193,7 +193,11 @@ public class ShokuninKitchenVisuals : MonoBehaviour
         // rather than from a fixed angle written in here. The knife was turned
         // round so its handle faces the elephant, and a fixed angle would have
         // snapped it back the moment it was first used.
-        knife.localRotation = knifeRest * Quaternion.Euler(0f, 0f, -lift * 35f);
+        // Pitched so the tip rises and the heel stays near the board, which is
+        // how a long blade is actually drawn through fish. The blade stands on
+        // its edge now, so the old sideways tilt would have tipped it over
+        // flat instead of lifting it.
+        knife.localRotation = knifeRest * Quaternion.Euler(lift * 26f, 0f, 0f);
     }
 
     // ------------------------------------------------------------ the roll

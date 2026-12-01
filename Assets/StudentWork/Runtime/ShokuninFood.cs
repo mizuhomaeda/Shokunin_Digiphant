@@ -38,11 +38,14 @@ public static class ShokuninFood
         if (tuna != null) return tuna;
         tuna = New("Tuna", size);
 
-        var deep = new Color(0.70f, 0.25f, 0.25f);
-        var bright = new Color(0.83f, 0.36f, 0.34f);
+        // Deepened. The paler red was reading as beef as much as the broken
+        // lines were: raw tuna is a dark, slightly blue red, and lean meat is
+        // the lighter pinker one.
+        var deep = new Color(0.56f, 0.13f, 0.15f);
+        var bright = new Color(0.72f, 0.22f, 0.22f);
         // Close to the red it sits on, not white. The lines should be just
         // visible, because a strong pale line reads as fat rather than sinew.
-        var sinew = new Color(0.90f, 0.66f, 0.63f);
+        var sinew = new Color(0.86f, 0.60f, 0.58f);
 
         // The sinew runs at an angle across the cut, not straight along it.
         float angle = 22f * Mathf.Deg2Rad;
