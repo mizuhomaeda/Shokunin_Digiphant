@@ -52,9 +52,10 @@ public class ShokuninConfetti : MonoBehaviour
         // Forced, because a component already saved in the scene keeps the
         // numbers it was given when it was added.
         pieces = 70;
-        seconds = 1.6f;
-        throwSpeed = 4.2f;
+        seconds = 2.1f;
+        throwSpeed = 3.4f;
         height = 1.1f;
+        pieces = 170;
 
         game = GetComponent<ShokuninGame>();
         game.PlateServed += _ => Burst();
@@ -93,8 +94,33 @@ public class ShokuninConfetti : MonoBehaviour
     /// <summary>One plate went out. Throw the paper.</summary>
     public void Burst()
     {
-        var from = tray != null ? tray.position + Vector3.up * height
-                                : transform.position + Vector3.up * height;
+        var centre = tray != null ? tray.position + Vector3.up * height
+                                  : transform.position + Vector3.up * height;
+
+        // How wide to throw it, worked out from what the camera can actually
+        // see rather than from a number picked by eye.
+        //
+        // The burst used to start inside a quarter metre sphere over the plate
+        // station, which is directly in front of the elephant's face, so all
+        // of it happened around the head and the rest of the screen stayed
+        // empty. A plate going out is the one moment this game celebrates and
+        // it was the smallest thing on screen.
+        //
+        // Measuring the frame at the counter's distance means the spread is
+        // right whatever the camera is set to, and it stays right the next
+        // time the framing is changed.
+        var view = Camera.main;
+        float halfWide = 4f, halfTall = 2.2f;
+        Vector3 across = Vector3.right, upward = Vector3.up;
+
+        if (view != null)
+        {
+            float away = Vector3.Distance(view.transform.position, centre);
+            halfTall = Mathf.Tan(view.fieldOfView * 0.5f * Mathf.Deg2Rad) * away;
+            halfWide = halfTall * Mathf.Max(view.aspect, 1f);
+            across = view.transform.right;
+            upward = view.transform.up;
+        }
 
         for (int i = 0; i < pieces; i++)
         {
@@ -110,18 +136,26 @@ public class ShokuninConfetti : MonoBehaviour
                                    Random.Range(0.05f, 0.09f),
                                    0.008f);
             t.localScale = size;
-            t.position = from + Random.insideUnitSphere * 0.25f;
+            // Across eighty percent of the frame, and from the middle of it
+            // upwards, so the paper is already spread out when it appears and
+            // then falls through the shot rather than climbing into it.
+            t.position = centre
+                       + across * (halfWide * 0.8f * Random.Range(-1f, 1f))
+                       + upward * (halfTall * Random.Range(-0.1f, 0.85f))
+                       + Random.insideUnitSphere * 0.2f;
             t.rotation = Random.rotation;
 
             scrap.GetComponent<Renderer>().sharedMaterial =
                 colours[Random.Range(0, colours.Count)];
             Destroy(scrap.GetComponent<Collider>());
 
-            // Thrown up and outwards in a cone, so the paper opens out as it
-            // rises instead of going straight up in a column.
+            // Thrown outwards more than upwards now. The paper no longer has
+            // to climb across the screen to fill it, because it starts spread
+            // across the screen, so what is left for the throw to do is open it
+            // out and let it fall.
             var out1 = new Vector3(Random.Range(-1f, 1f), 0f, Random.Range(-1f, 1f));
-            var up = Vector3.up * Random.Range(0.75f, 1.25f);
-            var drift = (out1 * 0.55f + up).normalized * throwSpeed * Random.Range(0.6f, 1f);
+            var up = Vector3.up * Random.Range(0.25f, 0.85f);
+            var drift = (out1 * 0.9f + up).normalized * throwSpeed * Random.Range(0.5f, 1f);
 
             scraps.Add(new Scrap
             {

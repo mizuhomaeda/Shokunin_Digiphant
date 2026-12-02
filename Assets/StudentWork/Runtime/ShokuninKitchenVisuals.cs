@@ -39,6 +39,11 @@ public class ShokuninKitchenVisuals : MonoBehaviour
     // that make it up. They stay on the beds until the plate station uses
     // them up, one at a time.
     readonly List<List<GameObject>> rollPieces = new List<List<GameObject>>();
+    // Which bed of rice each of those pieces was built on, in the same order.
+    // Needed because a spoiled bed is skipped, so the pieces are not on beds
+    // one to five in order and the bed cannot be worked out from the position
+    // in the list.
+    readonly List<int> rollBeds = new List<int>();
     List<GameObject> pieceInHand = new List<GameObject>();
     readonly List<GameObject> platedSushi = new List<GameObject>();
     // The mess of one lap: fish cut badly, beds buried in wasabi, pieces that
@@ -574,6 +579,7 @@ public class ShokuninKitchenVisuals : MonoBehaviour
         slice.rotation = bedsRoot.rotation;
         pieceInHand.Add(slice.gameObject);
         rollPieces.Add(pieceInHand);
+        rollBeds.Add(index);
         pieceInHand = new List<GameObject>();
 
         // The slice that just landed is one off the pile cut earlier.
@@ -791,6 +797,8 @@ public class ShokuninKitchenVisuals : MonoBehaviour
         Wipe(pieceInHand);
         for (int i = 0; i < rollPieces.Count; i++) Wipe(rollPieces[i]);
         rollPieces.Clear();
+        rollBeds.Clear();
+        LayOutFreshRice();
     }
 
     /// <summary>
@@ -820,13 +828,43 @@ public class ShokuninKitchenVisuals : MonoBehaviour
     }
 
     /// <summary>The newest finished nigiri comes off the rice beds.</summary>
+    /// <summary>
+    /// The elephant has carried one of the finished pieces to the geta, so it
+    /// leaves the roll station.
+    ///
+    /// The whole piece goes, rice and all, and it goes from the left hand end.
+    /// It used to take the last one made and wipe only the fish, which left
+    /// the bed of rice sitting there: it looked as though the elephant were
+    /// peeling the fish off and leaving the rice behind, and the row emptied
+    /// from the wrong end. Taking the leftmost whole piece reads as carrying
+    /// pieces away one at a time, which is what is happening.
+    ///
+    /// The beds come back all five together when the elephant returns to the
+    /// chop station, which is where fresh rice would be laid out.
+    /// </summary>
     void TakeOneRollPiece()
     {
-        int last = rollPieces.Count - 1;
-        if (last < 0) return;
+        if (rollPieces.Count == 0) return;
 
-        Wipe(rollPieces[last]);
-        rollPieces.RemoveAt(last);
+        Wipe(rollPieces[0]);
+        rollPieces.RemoveAt(0);
+
+        if (rollBeds.Count > 0)
+        {
+            var bed = Bed(rollBeds[0]);
+            if (bed != null) bed.gameObject.SetActive(false);
+            rollBeds.RemoveAt(0);
+        }
+    }
+
+    /// <summary>
+    /// Fresh rice. The beds are part of the kitchen rather than something this
+    /// file makes, so they are switched back on rather than built again.
+    /// </summary>
+    void LayOutFreshRice()
+    {
+        for (int i = 0; i < riceBeds.Count; i++)
+            if (riceBeds[i] != null) riceBeds[i].gameObject.SetActive(true);
     }
 
     /// <summary>A fresh round. Only then does the whole counter go clean.</summary>
@@ -836,6 +874,8 @@ public class ShokuninKitchenVisuals : MonoBehaviour
         Wipe(pieceInHand);
         for (int i = 0; i < rollPieces.Count; i++) Wipe(rollPieces[i]);
         rollPieces.Clear();
+        rollBeds.Clear();
+        LayOutFreshRice();
         Wipe(platedSushi);
         Wipe(mess);
         flights.Clear();
