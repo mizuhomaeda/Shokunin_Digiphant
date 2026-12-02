@@ -53,7 +53,10 @@ public class ShokuninKitchenVisuals : MonoBehaviour
     float knifeLeft;
 
     Transform wasabiRoot;    // the lump being ground on the grater
-    Transform bedMarker;     // the arrow over the bed of rice in play
+    Transform bedMarker;     // the arrow over the place the next piece goes
+    Transform landingGuide;  // the dashed outline of how far off is still a hit
+    ShokuninDropper thrower; // read only, for the size of that window
+    float guideWidth = -1f;  // the window the guide was last drawn at
     Transform grater;
     Vector3 wasabiHome;
 
@@ -225,6 +228,7 @@ public class ShokuninKitchenVisuals : MonoBehaviour
         if (!wanted)
         {
             if (bedMarker != null) bedMarker.gameObject.SetActive(false);
+            if (landingGuide != null) landingGuide.gameObject.SetActive(false);
             return;
         }
 
@@ -259,6 +263,14 @@ public class ShokuninKitchenVisuals : MonoBehaviour
         bedMarker.gameObject.SetActive(true);
         bedMarker.SetParent(under, false);
 
+        // The window, drawn, but only on the geta. At the roll station the bed
+        // of rice is itself the thing being aimed at and is about the size of
+        // the window, so an outline around it would be clutter. The geta is
+        // bare wood: there is nothing there to tell anybody how far off still
+        // counts, which is why a drop one slot over felt like an arbitrary
+        // refusal rather than a miss.
+        ShowLandingGuide(game.CurrentStep == ShokuninGame.Step.Plate, under, where);
+
         // Bobbing, because a still arrow over a still bed of rice in a still
         // kitchen is easy to stop seeing.
         //
@@ -270,6 +282,89 @@ public class ShokuninKitchenVisuals : MonoBehaviour
         float bob = Mathf.Sin(Time.time * 3.4f) * 0.015f;
         bedMarker.localPosition = where
                                + new Vector3(0f, clearance + 0.015f + bob, 0f);
+    }
+
+    /// <summary>
+    /// A dashed outline on the geta showing how far from the marked slot a
+    /// piece can still land. Its width is read from the dropper itself, so it
+    /// cannot tell the players one thing while the rules do another.
+    /// </summary>
+    void ShowLandingGuide(bool wanted, Transform under, Vector3 where)
+    {
+        if (!wanted)
+        {
+            if (landingGuide != null) landingGuide.gameObject.SetActive(false);
+            return;
+        }
+
+        if (thrower == null) thrower = GetComponent<ShokuninDropper>();
+
+        float half = thrower != null ? thrower.bedTolerance : 0.22f;
+        float deep = ShokuninNeta.RiceSize.z * 0.62f;
+
+        // Rebuilt rather than scaled when the window changes, which in practice
+        // means once, or again if somebody drags the tolerance in the
+        // Inspector while the game is running to find a value that feels right.
+        if (landingGuide == null || !Mathf.Approximately(guideWidth, half))
+            BuildLandingGuide(half, deep);
+        if (landingGuide == null) return;
+
+        landingGuide.gameObject.SetActive(true);
+        landingGuide.SetParent(under, false);
+
+        // Flat on the board, a hair above it so it does not fight the wood for
+        // the same pixels.
+        landingGuide.localPosition = new Vector3(where.x,
+            where.y - ShokuninNeta.RiceSize.y * 0.5f + 0.012f, where.z);
+
+        // Wider than it is deep, because the judgement is how far along the
+        // counter the piece was let go and nothing else. A circle would promise
+        // a tolerance front to back that does not exist.
+        landingGuide.localScale = Vector3.one;
+    }
+
+    /// <summary>
+    /// Lays the dashes out at the size asked for. The dashes are placed at
+    /// their real positions rather than the whole outline being scaled,
+    /// because a non uniform scale on a parent skews rotated children and the
+    /// dashes would come out as leaning slivers.
+    /// </summary>
+    void BuildLandingGuide(float halfWidth, float halfDepth)
+    {
+        if (landingGuide != null) Destroy(landingGuide.gameObject);
+
+        landingGuide = new GameObject("Landing Guide").transform;
+        landingGuide.SetParent(transform, false);
+        guideWidth = halfWidth;
+
+        var chalk = ShokuninFood.Make("Landing Guide", null, 0.1f);
+        chalk.color = new Color(1f, 0.97f, 0.92f);
+        if (chalk.HasProperty("_BaseColor")) chalk.SetColor("_BaseColor", chalk.color);
+        chalk.EnableKeyword("_EMISSION");
+        if (chalk.HasProperty("_EmissionColor"))
+            chalk.SetColor("_EmissionColor", new Color(0.3f, 0.28f, 0.25f));
+
+        // Sixteen dashes with a gap between each, which reads as a guide drawn
+        // on the board rather than as a part of it.
+        const int Dashes = 16;
+        for (int i = 0; i < Dashes; i++)
+        {
+            float around = i / (float)Dashes * Mathf.PI * 2f;
+            float x = Mathf.Cos(around) * halfWidth;
+            float z = Mathf.Sin(around) * halfDepth;
+
+            var dash = Part(PrimitiveType.Cube, "Dash " + (i + 1), landingGuide,
+                            new Vector3(x, 0f, z),
+                            new Vector3(0.055f, 0.008f, 0.02f), chalk);
+
+            // Turned to lie along the outline. Taken from the tangent of the
+            // ellipse, so the dashes still follow the curve when the window is
+            // much wider than it is deep, which it is.
+            float tx = -Mathf.Sin(around) * halfWidth;
+            float tz = Mathf.Cos(around) * halfDepth;
+            dash.transform.localRotation =
+                Quaternion.LookRotation(new Vector3(tx, 0f, tz), Vector3.up);
+        }
     }
 
     void BuildBedMarker()

@@ -59,21 +59,31 @@ public static class ShokuninKitchenStage
             Undo.DestroyObjectImmediate(existing);
         }
 
-        // The counter is the brightest thing in the room.
+        // The counter is the brightest thing in the room, and the room is dark.
         //
-        // Every sushi bar in the references is built this way: an almost white
-        // hinoki counter, warm plaster walls, and a dark floor. This kitchen
-        // had it the other way round, with the counter the darkest thing in
-        // the frame, which is why it read as a western bar. Only the floor and
-        // a few small lacquered things are dark now.
-        var floorLight = Material("Kitchen Floor Light", new Color(0.26f, 0.21f, 0.17f));
-        var floorDark = Material("Kitchen Floor Dark", new Color(0.22f, 0.18f, 0.14f));
-        var wall = Material("Kitchen Wall", new Color(0.93f, 0.89f, 0.82f));
-        var wallTile = Material("Kitchen Wall Tile", new Color(0.84f, 0.78f, 0.67f));
+        // Both of those are the same decision and the references make it in
+        // one move: an almost white hinoki counter standing in a room whose
+        // walls and floor are nearly black. The counter is not lit brighter
+        // than the walls so much as made of something paler than them.
+        //
+        // This matters more than any lamp setting. A room built out of pale
+        // surfaces cannot be made to look dim by turning the lights down: the
+        // counter goes down with everything else, and the one surface the
+        // players have to read goes with it. Dark walls let the lamps over the
+        // counter stay bright while the room around them falls away, which is
+        // also what makes the corners dark without a vignette painted over the
+        // picture.
+        var floorLight = Material("Kitchen Floor Light", new Color(0.14f, 0.13f, 0.12f));
+        var floorDark = Material("Kitchen Floor Dark", new Color(0.11f, 0.10f, 0.10f));
+        var wall = Material("Kitchen Wall", new Color(0.19f, 0.17f, 0.16f));
+        var wallTile = Material("Kitchen Wall Tile", new Color(0.22f, 0.20f, 0.18f));
         var wood = Material("Kitchen Wood", new Color(0.93f, 0.86f, 0.71f));
         var woodDark = Material("Kitchen Wood Dark", new Color(0.84f, 0.74f, 0.57f));
         var top = Material("Kitchen Top", new Color(0.95f, 0.91f, 0.80f));
-        var wainscot = Material("Kitchen Wainscot", new Color(0.88f, 0.82f, 0.71f));
+        // The one mid tone, so the wall is not a single flat black field. In
+        // the references this is the band of timber that runs along the wall
+        // at counter height.
+        var wainscot = Material("Kitchen Wainscot", new Color(0.33f, 0.28f, 0.23f));
         var frame = Material("Kitchen Frame", new Color(0.86f, 0.80f, 0.68f));
 
         // Paper and plaster that are lit from behind. Emission is what makes a
@@ -283,7 +293,11 @@ public static class ShokuninKitchenStage
     static void BuildLighting(Transform parent)
     {
         var lights = Group("Lighting", parent, Vector3.zero);
-        var warm = new Color(1f, 0.89f, 0.72f);
+        // Warm, not yellow. 0.72 on blue is a strong amber, and with three of
+        // these lighting the room plus a warm grade on top the whole kitchen
+        // came out looking stained. The lamps are allowed to be warm; the room
+        // is not supposed to be a colour.
+        var warm = new Color(1f, 0.94f, 0.87f);
 
         // The room's own light, before any lamp in it. This was left at the
         // default, which fills every surface from the sky evenly and is most
@@ -292,7 +306,11 @@ public static class ShokuninKitchenStage
         // a dark warm trickle is what lets the spotlights below read as
         // spotlights rather than as slightly brighter patches.
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-        RenderSettings.ambientLight = new Color(0.085f, 0.072f, 0.062f);
+        // Darker again, and much closer to grey. This is the light that fills
+        // the parts of the room no lamp reaches, and the corners going dark on
+        // their own is what replaces the vignette that used to be painted over
+        // the picture.
+        RenderSettings.ambientLight = new Color(0.075f, 0.070f, 0.066f);
 
         // One spotlight straight down over each station.
         //
@@ -320,7 +338,7 @@ public static class ShokuninKitchenStage
             light.type = LightType.Spot;
             // A shade warmer than the room, so the pool reads as a lamp close
             // over the work rather than as a brighter patch of the same light.
-            light.color = new Color(1f, 0.86f, 0.64f);
+            light.color = new Color(1f, 0.91f, 0.78f);
             light.range = 10f;
 
             // Tighter than it was, and with the inner angle close to the outer
@@ -373,7 +391,7 @@ public static class ShokuninKitchenStage
         wash.transform.localPosition = new Vector3(0f, 4.4f, 1.2f);
         var spread = wash.AddComponent<Light>();
         spread.type = LightType.Point;
-        spread.color = new Color(1f, 0.90f, 0.76f);
+        spread.color = new Color(1f, 0.95f, 0.89f);
         spread.range = 22f;
         spread.intensity = 0.18f;
         spread.shadows = LightShadows.None;
@@ -387,7 +405,7 @@ public static class ShokuninKitchenStage
         back.transform.localPosition = new Vector3(0f, 5.5f, 9.2f);
         var fill = back.AddComponent<Light>();
         fill.type = LightType.Point;
-        fill.color = new Color(1f, 0.93f, 0.83f);
+        fill.color = new Color(1f, 0.96f, 0.91f);
         fill.range = 16f;
         // The shoji at the back still has to glow, so this one is cut least.
         fill.intensity = 0.45f;

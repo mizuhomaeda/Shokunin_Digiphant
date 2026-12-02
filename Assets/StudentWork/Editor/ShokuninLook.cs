@@ -188,7 +188,10 @@ public static class ShokuninLook
         bloom.threshold.Override(0.85f);
         bloom.intensity.Override(0.55f);
         bloom.scatter.Override(0.68f);
-        bloom.tint.Override(new Color(1f, 0.93f, 0.82f));
+        // Near enough to white. A tinted bloom puts the warmth on every bright
+        // edge in the frame, which is half of what made the picture read as a
+        // photograph somebody had filtered rather than as a warm room.
+        bloom.tint.Override(new Color(1f, 0.97f, 0.94f));
 
         var tone = Get<Tonemapping>(profile);
         tone.mode.Override(TonemappingMode.ACES);
@@ -199,20 +202,33 @@ public static class ShokuninLook
         // lamps over the counter, not from the exposure.
         colour.postExposure.Override(-0.1f);
         colour.contrast.Override(22f);
-        colour.saturation.Override(6f);
-        colour.colorFilter.Override(new Color(1f, 0.97f, 0.92f));
+        colour.saturation.Override(4f);
+        // Was 0.92 on blue, which yellows everything in the frame equally,
+        // including the parts no lamp is anywhere near. The warmth belongs to
+        // the lamps, not to the film.
+        colour.colorFilter.Override(Color.white);
 
         var balance = Get<WhiteBalance>(profile);
-        balance.temperature.Override(10f);
-        balance.tint.Override(2f);
+        // Was 10, which is a visible shift towards amber across the whole
+        // picture. Two is a nudge.
+        balance.temperature.Override(2f);
+        balance.tint.Override(0f);
 
+        // No vignette. Darkening the corners is the most obvious sign in the
+        // list that something was added to the picture afterwards, and with
+        // the warm grade it read as sepia. The room is dark at the edges
+        // because the lamps do not reach there, which is the honest way to get
+        // the same thing.
         var vignette = Get<Vignette>(profile);
-        vignette.intensity.Override(0.42f);
-        vignette.smoothness.Override(0.45f);
+        vignette.intensity.Override(0f);
 
+        // Only a little cool in the shadows, which keeps the dark parts of the
+        // room from going brown. The highlights are left alone: tinting those
+        // warm is what put a yellow cast on the counter, the one surface the
+        // players actually have to look at.
         var curves = Get<ShadowsMidtonesHighlights>(profile);
-        curves.shadows.Override(new Vector4(0.92f, 0.95f, 1.06f, 0f));
-        curves.highlights.Override(new Vector4(1.05f, 1.01f, 0.94f, 0f));
+        curves.shadows.Override(new Vector4(0.96f, 0.98f, 1.05f, 0f));
+        curves.highlights.Override(new Vector4(1f, 1f, 1f, 0f));
 
         EditorUtility.SetDirty(profile);
 
