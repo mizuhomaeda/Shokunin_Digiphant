@@ -97,9 +97,20 @@ public class ShokuninHud : MonoBehaviour
         public Label label;
         public float litUntil;
         public bool todo;
+
+        // A line in the camera's own list and the strip along the bottom of a
+        // player's panel are the same reading shown two ways, so they are one
+        // type with the class and the wording left open.
+        public string onClass = "check--on";
+        public string onText;
+        public string offText;
     }
 
     readonly List<CheckLine> checks = new List<CheckLine>();
+
+    // One per player, by player number less one, and null where the layout
+    // file has no panel for that player.
+    readonly CheckLine[] moves = new CheckLine[3];
     long lastSwipeSeen;
 
     void Awake()
@@ -310,13 +321,16 @@ public class ShokuninHud : MonoBehaviour
         // for a fault in their own move when the camera is not even running.
         titleCheckRows.Clear();
         checks.Clear();
-        AddCheck("Camera turned on");
+        AddCheck("Camera on");
         AddCheck("Everybody in frame");
         AddCheck("Neutral pose set");
-        AddCheck("P2 open hand seen");
-        AddCheck("P2 sweep seen");
-        AddCheck("P1 clap, not built yet", true);
-        AddCheck("P3 prop, not built yet", true);
+
+        // Each player's own reading goes on that player's own panel. The two
+        // moves with no detector written yet stay on the screen so the shape
+        // of the game is visible, and say so rather than sitting dark.
+        AddMove(root, 0, true);
+        AddMove(root, 1, false);
+        AddMove(root, 2, true);
 
         built = true;
 
@@ -695,6 +709,31 @@ public class ShokuninHud : MonoBehaviour
     }
 
     /// <summary>
+    /// The strip along the bottom of one player's panel. It is the same
+    /// reading as a line in the camera's list and is lit by the same code.
+    /// </summary>
+    void AddMove(VisualElement root, int index, bool todo)
+    {
+        if (index < 0 || index >= moves.Length) return;
+
+        var row = root.Q("move-check-" + index);
+        var label = root.Q<Label>("move-state-" + index);
+        if (row == null || label == null) return;
+
+        row.EnableInClassList("move-check--todo", todo);
+        if (todo) label.text = "NOT BUILT YET";
+
+        moves[index] = new CheckLine
+        {
+            row = row,
+            label = label,
+            todo = todo,
+            onText = "SEEN",
+            offText = "TRY IT"
+        };
+    }
+
+    /// <summary>
     /// Asks the camera what it can see and lights the lines that answer yes.
     /// Only runs while the title is up, because during a round the players are
     /// reading the meter and the clock, and because this walks the hands every
@@ -707,13 +746,14 @@ public class ShokuninHud : MonoBehaviour
     /// </summary>
     void ShowMotionCheck()
     {
-        if (!titleIsUp || checks.Count < 5) return;
+        if (!titleIsUp || checks.Count < 3) return;
 
         float now = Time.realtimeSinceStartup;
 
         if (tracking == null)
         {
             for (int i = 0; i < checks.Count; i++) Light(checks[i], false, now);
+            for (int i = 0; i < moves.Length; i++) Light(moves[i], false, now);
             titleCheckStatus.text = "There is no DigiPhant Controls object in the scene, "
                                   + "so nothing can be checked. Press T to swat the mice.";
             return;
@@ -746,8 +786,12 @@ public class ShokuninHud : MonoBehaviour
         Light(checks[0], onCamera, now);
         Light(checks[1], everybody, now);
         Light(checks[2], receiving && tracking.IsCalibrated, now);
-        Light(checks[3], openHand, now);
-        Light(checks[4], swept, now);
+
+        // An open hand the camera can see and a sweep it has counted are two
+        // different answers, and the difference is the whole of why the trunk
+        // was not moving, so P2's strip says which of the two it is.
+        if (moves[1] != null) moves[1].onText = swept ? "SWEEP SEEN" : "OPEN HAND";
+        Light(moves[1], openHand || swept, now);
 
         titleCheckStatus.text =
             !onCamera ? "Camera mode is off. Choose Camera in the panel on the left."
@@ -763,9 +807,12 @@ public class ShokuninHud : MonoBehaviour
     /// </summary>
     void Light(CheckLine line, bool yes, float now)
     {
-        if (line.todo) return;
+        if (line == null || line.todo) return;
         if (yes) line.litUntil = now + checkHoldSeconds;
-        line.row.EnableInClassList("check--on", now < line.litUntil);
+
+        bool lit = now < line.litUntil;
+        line.row.EnableInClassList(line.onClass, lit);
+        if (line.onText != null) line.label.text = lit ? line.onText : line.offText;
     }
 
     void HideScreen()

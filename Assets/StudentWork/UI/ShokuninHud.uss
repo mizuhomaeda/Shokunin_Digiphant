@@ -579,19 +579,20 @@
 
     Anything on these screens that is alive rather than printed sits on slate
     instead of on the sheet. That is the three drawings of what the players'
-    hands do, the motion check beside them, and the whole of the results
-    screen, which is the numbers the round has just produced. Printed things
-    sit on paper and live things sit on slate, and nothing else carries the
-    difference.
+    hands do, and the whole of the results screen, which is the numbers the
+    round has just produced. Printed things sit on paper and live things sit
+    on slate, and nothing else carries the difference.
+
+    The motion check used to be a column of seven lines down the right hand
+    side. It is on the three player panels themselves now: each one says TRY
+    IT until the camera sees that move and SEEN once it has, so the answer is
+    on the picture of the move it answers. Only the three readings that belong
+    to nobody in particular, the camera itself, are still a list.
 
     The cards are sized as a share of the screen with a ceiling, not in fixed
     pixels. A card given a fixed width is wider than the window as soon as the
     window is not 16:9, and what that looks like on screen is the card clipped
     off the left edge.
-
-    Sizes here are larger than they look written down. The screen is read by
-    three people standing two metres back from it, so the floor for anything
-    that is a sentence is the size of the 0/5 reading in the game display.
 */
 
 :root {
@@ -609,6 +610,7 @@
     --on-slate-2: rgba(248, 245, 237, 0.62);
     --on-slate-3: rgba(248, 245, 237, 0.30);
     --slate-hair: rgba(248, 245, 237, 0.16);
+    --seen: rgb(127, 163, 111);
 }
 
 /* ---------------------------------------------------- both screens' ground */
@@ -647,8 +649,8 @@
 }
 
 .title__card {
-    width: 92%;
-    max-width: 1760px;
+    width: 88%;
+    max-width: 1560px;
     translate: 0 14px;
     transition: translate 0.42s ease-out;
 }
@@ -658,8 +660,8 @@
 }
 
 .screen__card {
-    width: 92%;
-    max-width: 1040px;
+    width: 88%;
+    max-width: 1000px;
     scale: 0.94 0.94;
     transition: scale 0.4s ease-out;
 }
@@ -685,21 +687,21 @@
 }
 
 /* The seal, the small red square stamped beside a name. It is the only
-   saturated colour on the screen, at 40px square, and it is drawn rather than
-   written: a stamp with no characters in it reads as a mark, and a stamp with
-   the wrong characters in it reads as a mistake. */
+   saturated colour on the screen, and it is drawn rather than written: a
+   stamp with no characters in it reads as a mark, and a stamp with the wrong
+   characters in it reads as a mistake. */
 .title__seal {
-    width: 40px;
-    height: 40px;
+    width: 36px;
+    height: 36px;
     background-color: var(--vermilion);
-    margin-right: 30px;
+    margin-right: 26px;
     flex-shrink: 0;
 }
 
 .title__name {
     -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Bold.ttf");
-    font-size: 72px;
-    letter-spacing: 18px;
+    font-size: 56px;
+    letter-spacing: 14px;
     color: var(--ink-1);
     margin: 0;
     padding: 0;
@@ -707,10 +709,10 @@
 
 .title__sub {
     -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Medium.ttf");
-    font-size: 23px;
-    letter-spacing: 12px;
+    font-size: 20px;
+    letter-spacing: 11px;
     color: var(--ink-3);
-    margin: 12px 0 0 0;
+    margin: 10px 0 0 0;
     padding: 0;
 }
 
@@ -721,62 +723,57 @@
     margin: 26px 0 0 0;
 }
 
-.title__body {
-    flex-direction: row;
+/* The same line used as a divider between two blocks rather than under one. */
+.title__rule--gap {
+    margin: 22px 0 22px 0;
 }
 
-.title__left {
-    flex-grow: 1;
-    flex-basis: 0;
-    padding: 36px 44px 30px 44px;
+.title__main {
+    padding: 36px 56px 32px 56px;
 }
 
 /* ------------------------------------------- the two rows of three, printed
    The top row is what happens to a plate and the bottom row is what each
    player's hands do. Both are three across, because the game itself runs left
    to right and so does the counter the players are standing at.
+
+   Every tile in both rows is the same height and every label under them keeps
+   the same height whether it runs to one line or two, so the two rows line up
+   with each other instead of nearly lining up.
 */
 .title__caption {
     -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-SemiBold.ttf");
-    font-size: 26px;
-    letter-spacing: 7px;
+    font-size: 22px;
+    letter-spacing: 6px;
     color: var(--ink-3);
     width: 100%;
     margin: 0;
     padding: 0;
 }
 
-.title__caption--light {
-    color: var(--on-slate-3);
-}
-
 .title__cap-rule {
     width: 100%;
     height: 1px;
     background-color: var(--hair-soft);
-    margin: 12px 0 0 0;
-}
-
-.title__cap-rule--light {
-    background-color: var(--slate-hair);
+    margin: 8px 0 0 0;
 }
 
 /* The negative margin takes the gap back off the last column, so the row ends
    flush with the rule above it rather than a gap short of it. */
 .title__three {
     flex-direction: row;
-    margin: 18px -20px 0 0;
+    margin: 18px -28px 0 0;
 }
 
 .title__one {
     flex-grow: 1;
     flex-basis: 0;
-    margin-right: 20px;
+    margin-right: 28px;
 }
 
 /* A step: the picture on wood, because a step is printed on the board. */
 .title__tile {
-    height: 118px;
+    height: 148px;
     background-color: var(--tile);
     border-left-width: 1px;
     border-right-width: 1px;
@@ -791,28 +788,29 @@
    The hands are drawn in white, and a white hand on pale paper has no shape
    at this size, which is the other half of the reason. */
 .title__gfx {
-    height: 128px;
+    height: 170px;
     background-color: var(--slate);
     align-items: center;
     justify-content: center;
 }
 
 .title__pic {
-    width: 140px;
-    height: 98px;
+    width: 170px;
+    height: 119px;
 }
 
 .title__pic--wide {
-    width: 196px;
-    height: 112px;
+    width: 230px;
+    height: 131px;
+    margin-bottom: 26px;
 }
 
 .title__badge {
     position: absolute;
-    left: 14px;
-    top: 10px;
+    left: 16px;
+    top: 12px;
     -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-SemiBold.ttf");
-    font-size: 24px;
+    font-size: 22px;
     letter-spacing: 3px;
     color: var(--ink-3);
     margin: 0;
@@ -826,108 +824,145 @@
 
 .title__label {
     -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Medium.ttf");
-    font-size: 40px;
+    font-size: 30px;
     color: var(--ink-1);
     white-space: normal;
-    margin: 10px 0 0 0;
+    min-height: 44px;
+    margin: 12px 0 0 0;
     padding: 0;
 }
 
-/* --------------------------------------------------------- the motion check
+/* ------------------------------------------ the answer, on the move itself
    Three people in front of a camera have no way of telling a move the camera
    missed from a move the game ignored, and the only way to find out used to
-   be to start a round and lose it. Each line lights up when the camera sees
-   that move, so everybody can try their own before anybody presses START.
+   be to start a round and lose it.
+
+   The reading sits along the bottom of the picture of the move it answers,
+   rather than in a list somewhere else on the screen with the player's name
+   repeated next to it.
 */
-.title__check {
-    width: 520px;
-    background-color: var(--slate);
-    padding: 36px 40px 30px 40px;
-}
-
-.title__check-head {
-    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-SemiBold.ttf");
-    font-size: 26px;
-    letter-spacing: 7px;
-    color: var(--on-slate-3);
-    margin: 0;
-    padding: 0;
-}
-
-.title__check-note,
-.title__check-status {
-    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Medium.ttf");
-    font-size: 26px;
-    color: var(--on-slate-2);
-    white-space: normal;
-    margin: 0;
-    padding: 0;
-}
-
-.title__check-note {
-    margin: 16px 0 20px 0;
-}
-
-.title__check-status {
-    margin: 22px 0 0 0;
-}
-
-/* One line per thing the camera can be asked about. Dim with an empty circle
-   until it happens, white with a filled green circle once it does. The jump
-   between the two is deliberately large, because it is read from two metres
-   back. */
-.check {
+.move-check {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
     flex-direction: row;
     align-items: center;
-    padding: 5px 0 5px 0;
+    padding: 0 18px 14px 18px;
 }
 
-.check__dot {
-    width: 32px;
-    height: 32px;
-    border-radius: 16px;
+.move-check__dot {
+    width: 20px;
+    height: 20px;
+    border-radius: 10px;
     border-left-width: 1px;
     border-right-width: 1px;
     border-top-width: 1px;
     border-bottom-width: 1px;
     border-color: var(--on-slate-3);
     background-color: rgba(0, 0, 0, 0);
-    margin: 0 22px 0 0;
+    margin: 0 12px 0 0;
+    flex-shrink: 0;
+    transition: scale 0.18s ease-out;
+}
+
+.move-check__text {
+    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-SemiBold.ttf");
+    font-size: 20px;
+    letter-spacing: 3px;
+    color: var(--on-slate-3);
+    margin: 0;
+    padding: 0;
+    transition: color 0.18s ease-out;
+}
+
+.move-check.check--on .move-check__dot {
+    background-color: var(--seen);
+    border-color: var(--seen);
+    scale: 1.2 1.2;
+}
+
+.move-check.check--on .move-check__text {
+    color: var(--on-slate-1);
+}
+
+/* A move with no detector written yet. It stays on the screen so the players
+   can see the whole shape of the game, and it is dimmed so nobody stands
+   there waiting for it to light up. */
+.move-check--todo .move-check__dot {
+    border-color: rgba(248, 245, 237, 0.14);
+}
+
+.move-check--todo .move-check__text {
+    color: rgba(248, 245, 237, 0.22);
+}
+
+/* ------------------------------------------------- the camera's own reading
+   These three belong to nobody in particular, so they are the only part of
+   the motion check still written as a list, laid along one line.
+*/
+.title__check {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.title__check-rows {
+    flex-direction: row;
+    align-items: center;
+}
+
+.title__check-status {
+    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Medium.ttf");
+    font-size: 22px;
+    color: var(--ink-2);
+    white-space: normal;
+    flex-shrink: 1;
+    max-width: 620px;
+    -unity-text-align: middle-right;
+    margin: 0 0 0 40px;
+    padding: 0;
+}
+
+.check {
+    flex-direction: row;
+    align-items: center;
+    margin: 0 44px 0 0;
+}
+
+.check__dot {
+    width: 20px;
+    height: 20px;
+    border-radius: 10px;
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-color: var(--ink-3);
+    background-color: rgba(0, 0, 0, 0);
+    margin: 0 12px 0 0;
     flex-shrink: 0;
     transition: scale 0.18s ease-out;
 }
 
 .check__label {
     -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Medium.ttf");
-    font-size: 38px;
-    color: var(--on-slate-3);
-    white-space: normal;
-    flex-shrink: 1;
+    font-size: 22px;
+    color: var(--ink-3);
     margin: 0;
     padding: 0;
     transition: color 0.18s ease-out;
 }
 
 .check--on .check__dot {
-    background-color: rgb(127, 163, 111);
-    border-color: rgb(127, 163, 111);
-    scale: 1.14 1.14;
+    background-color: var(--seen);
+    border-color: var(--seen);
+    scale: 1.2 1.2;
 }
 
 .check--on .check__label {
     -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-SemiBold.ttf");
-    color: var(--on-slate-1);
-}
-
-/* A move with no detector written yet. It stays on the list so the players
-   can see the whole shape of the game, and it is dimmed so nobody stands
-   there waiting for it to light up. */
-.check--todo .check__dot {
-    border-color: rgba(248, 245, 237, 0.14);
-}
-
-.check--todo .check__label {
-    color: rgba(248, 245, 237, 0.20);
+    color: var(--ink-1);
 }
 
 /* ------------------------------------------------- the bar along the bottom
@@ -939,18 +974,18 @@
     flex-direction: row;
     align-items: flex-end;
     justify-content: space-between;
-    padding: 26px 44px 30px 44px;
+    padding: 24px 56px 26px 56px;
     border-top-width: 1px;
     border-color: var(--hair);
 }
 
 .title__stake {
     -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Medium.ttf");
-    font-size: 32px;
+    font-size: 24px;
     color: var(--ink-2);
     white-space: normal;
     flex-shrink: 1;
-    max-width: 1000px;
+    max-width: 760px;
     margin: 0;
     padding: 0;
 }
@@ -963,10 +998,10 @@
 
 .title__note {
     -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-SemiBold.ttf");
-    font-size: 24px;
+    font-size: 18px;
     letter-spacing: 4px;
     color: var(--ink-3);
-    margin: 14px 0 0 0;
+    margin: 10px 0 0 0;
     padding: 0;
 }
 
@@ -990,23 +1025,23 @@
 */
 .screen__sheet {
     background-color: var(--slate);
-    padding: 60px 76px 48px 76px;
+    padding: 54px 72px 44px 72px;
     align-items: center;
 }
 
 .screen__kicker {
     -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-SemiBold.ttf");
-    font-size: 28px;
+    font-size: 26px;
     letter-spacing: 9px;
     color: var(--on-slate-3);
     -unity-text-align: middle-center;
-    margin: 0 0 20px 0;
+    margin: 0 0 18px 0;
     padding: 0;
 }
 
 .screen__title {
     -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Bold.ttf");
-    font-size: 92px;
+    font-size: 80px;
     letter-spacing: 4px;
     color: var(--on-slate-1);
     -unity-text-align: middle-center;
@@ -1020,7 +1055,7 @@
 
 .screen__note {
     -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Medium.ttf");
-    font-size: 32px;
+    font-size: 28px;
     color: var(--on-slate-2);
     -unity-text-align: middle-center;
     white-space: normal;
@@ -1030,15 +1065,15 @@
 
 .screen__stars {
     flex-direction: row;
-    margin: 36px 0 40px 0;
+    margin: 32px 0 36px 0;
 }
 
 /* The stars are the reading the three of them actually came for, so they are
    the largest thing on the card after the heading. */
 .screen__stars .star {
-    width: 60px;
-    height: 60px;
-    margin-right: 16px;
+    width: 56px;
+    height: 56px;
+    margin-right: 14px;
 }
 
 .screen__rows {
@@ -1063,7 +1098,7 @@
 
 .screen__label {
     -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-SemiBold.ttf");
-    font-size: 28px;
+    font-size: 26px;
     letter-spacing: 4px;
     color: var(--on-slate-3);
     margin: 0;
@@ -1072,26 +1107,26 @@
 
 .screen__value {
     -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Bold.ttf");
-    font-size: 48px;
+    font-size: 44px;
     color: var(--on-slate-1);
     -unity-text-align: middle-right;
-    min-width: 110px;
+    min-width: 100px;
     margin: 0;
     padding: 0;
 }
 
 .screen__buttons {
     flex-direction: row;
-    margin: 40px 0 0 0;
+    margin: 36px 0 0 0;
 }
 
 .screen__countdown {
     -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Medium.ttf");
-    font-size: 24px;
+    font-size: 22px;
     letter-spacing: 3px;
     color: var(--on-slate-3);
     -unity-text-align: middle-center;
-    margin: 26px 0 0 0;
+    margin: 24px 0 0 0;
     padding: 0;
 }
 
@@ -1109,8 +1144,8 @@
 */
 .button {
     -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-SemiBold.ttf");
-    font-size: 28px;
-    letter-spacing: 6px;
+    font-size: 26px;
+    letter-spacing: 5px;
     color: var(--on-slate-2);
     background-color: rgba(0, 0, 0, 0);
     background-image: none;
@@ -1120,7 +1155,7 @@
     border-bottom-width: 1px;
     border-color: rgba(248, 245, 237, 0.34);
     border-radius: 0;
-    padding: 22px 48px 22px 48px;
+    padding: 20px 44px 20px 44px;
     margin: 0 11px 0 11px;
     transition: background-color 0.18s ease-out, color 0.18s ease-out,
                 border-color 0.18s ease-out, scale 0.18s ease-out;
@@ -1155,9 +1190,9 @@
    paper on ink. It is the only thing on the start screen to press, so it is
    wide enough that nobody has to look for it. */
 .button--wide {
-    font-size: 38px;
-    letter-spacing: 11px;
-    padding: 24px 84px 24px 84px;
+    font-size: 30px;
+    letter-spacing: 8px;
+    padding: 22px 68px 22px 68px;
     margin: 0;
 }
 

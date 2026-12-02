@@ -254,6 +254,11 @@
         player's hands do and sits on slate, because a move is something that
         happens rather than something that is printed, and because a hand has
         to be drawn in white to have any shape at this size.
+
+        The answer to "did the camera see that" is on the three panels
+        themselves rather than in a list elsewhere on the screen. It used to
+        be a column of seven lines down the right hand side, which meant
+        reading a player's own name in two places to find out about one move.
         -->
         <ui:VisualElement name="title" class="title">
             <ui:VisualElement name="title-card" class="title__card">
@@ -268,95 +273,104 @@
                         <ui:VisualElement class="title__rule" picking-mode="Ignore" />
                     </ui:VisualElement>
 
-                    <ui:VisualElement class="title__body" picking-mode="Ignore">
-
-                        <ui:VisualElement class="title__left" picking-mode="Ignore">
-
-                            <!--
-                            How a plate happens, in the order it happens. The
-                            three moves below say who does what; this says what
-                            the three of them are for. Without it the moves read
-                            as three unrelated jobs rather than one production
-                            line.
-                            -->
-                            <ui:Label text="ONE PLATE, LEFT TO RIGHT" class="title__caption" />
-                            <ui:VisualElement class="title__cap-rule" picking-mode="Ignore" />
-
-                            <ui:VisualElement class="title__three" picking-mode="Ignore">
-                                <ui:VisualElement class="title__one" picking-mode="Ignore">
-                                    <ui:VisualElement class="title__tile" picking-mode="Ignore">
-                                        <ui:Label text="I" class="title__badge" />
-                                        <ui:VisualElement name="step-pic-0" class="title__pic" picking-mode="Ignore" />
-                                    </ui:VisualElement>
-                                    <ui:Label text="Cut five slices" class="title__label" />
-                                </ui:VisualElement>
-                                <ui:VisualElement class="title__one" picking-mode="Ignore">
-                                    <ui:VisualElement class="title__tile" picking-mode="Ignore">
-                                        <ui:Label text="II" class="title__badge" />
-                                        <ui:VisualElement name="step-pic-1" class="title__pic" picking-mode="Ignore" />
-                                    </ui:VisualElement>
-                                    <ui:Label text="Wasabi, then the fish" class="title__label" />
-                                </ui:VisualElement>
-                                <ui:VisualElement class="title__one" picking-mode="Ignore">
-                                    <ui:VisualElement class="title__tile" picking-mode="Ignore">
-                                        <ui:Label text="III" class="title__badge" />
-                                        <ui:VisualElement name="step-pic-2" class="title__pic" picking-mode="Ignore" />
-                                    </ui:VisualElement>
-                                    <ui:Label text="Five pieces, one plate" class="title__label" />
-                                </ui:VisualElement>
-                            </ui:VisualElement>
-
-                            <ui:VisualElement class="title__rule" picking-mode="Ignore" />
-
-                            <!--
-                            What each pair of hands does, drawn rather than
-                            described. A move written down has to be turned
-                            back into a movement by whoever reads it, and three
-                            people standing in front of a camera for the first
-                            time have enough to do.
-                            -->
-                            <ui:Label text="WHAT YOUR HANDS DO" class="title__caption" />
-                            <ui:VisualElement class="title__cap-rule" picking-mode="Ignore" />
-
-                            <ui:VisualElement class="title__three" picking-mode="Ignore">
-                                <ui:VisualElement class="title__one" picking-mode="Ignore">
-                                    <ui:VisualElement class="title__gfx" picking-mode="Ignore">
-                                        <ui:Label text="P1" class="title__badge title__badge--light" />
-                                        <ui:VisualElement name="move-pic-0" class="title__pic--wide" picking-mode="Ignore" />
-                                    </ui:VisualElement>
-                                    <ui:Label text="Clap on the green" class="title__label" />
-                                </ui:VisualElement>
-                                <ui:VisualElement class="title__one" picking-mode="Ignore">
-                                    <ui:VisualElement class="title__gfx" picking-mode="Ignore">
-                                        <ui:Label text="P2" class="title__badge title__badge--light" />
-                                        <ui:VisualElement name="move-pic-1" class="title__pic--wide" picking-mode="Ignore" />
-                                    </ui:VisualElement>
-                                    <ui:Label text="Sweep an open hand" class="title__label" />
-                                </ui:VisualElement>
-                                <ui:VisualElement class="title__one" picking-mode="Ignore">
-                                    <ui:VisualElement class="title__gfx" picking-mode="Ignore">
-                                        <ui:Label text="P3" class="title__badge title__badge--light" />
-                                        <ui:VisualElement name="move-pic-2" class="title__pic--wide" picking-mode="Ignore" />
-                                    </ui:VisualElement>
-                                    <ui:Label text="Show the right tool" class="title__label" />
-                                </ui:VisualElement>
-                            </ui:VisualElement>
-
-                        </ui:VisualElement>
+                    <ui:VisualElement class="title__main" picking-mode="Ignore">
 
                         <!--
-                        The motion check. Three people in front of a camera
-                        have no way of telling a move the camera missed from a
-                        move the game ignored, and the only way to find out
-                        used to be to start a round and lose it.
+                        How a plate happens, in the order it happens. The three
+                        moves below say who does what; this says what the three
+                        of them are for. Without it the moves read as three
+                        unrelated jobs rather than one production line.
+                        -->
+                        <ui:Label text="ONE PLATE, LEFT TO RIGHT" class="title__caption" />
+                        <ui:VisualElement class="title__cap-rule" picking-mode="Ignore" />
 
-                        The lines are built by ShokuninHud rather than written
-                        out here, because what can be checked changes as each
-                        player's input gets built.
+                        <ui:VisualElement class="title__three" picking-mode="Ignore">
+                            <ui:VisualElement class="title__one" picking-mode="Ignore">
+                                <ui:VisualElement class="title__tile" picking-mode="Ignore">
+                                    <ui:Label text="I" class="title__badge" />
+                                    <ui:VisualElement name="step-pic-0" class="title__pic" picking-mode="Ignore" />
+                                </ui:VisualElement>
+                                <ui:Label text="Cut five slices" class="title__label" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="title__one" picking-mode="Ignore">
+                                <ui:VisualElement class="title__tile" picking-mode="Ignore">
+                                    <ui:Label text="II" class="title__badge" />
+                                    <ui:VisualElement name="step-pic-1" class="title__pic" picking-mode="Ignore" />
+                                </ui:VisualElement>
+                                <ui:Label text="Wasabi, then the fish" class="title__label" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="title__one" picking-mode="Ignore">
+                                <ui:VisualElement class="title__tile" picking-mode="Ignore">
+                                    <ui:Label text="III" class="title__badge" />
+                                    <ui:VisualElement name="step-pic-2" class="title__pic" picking-mode="Ignore" />
+                                </ui:VisualElement>
+                                <ui:Label text="Five pieces, one plate" class="title__label" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+
+                        <ui:VisualElement class="title__rule title__rule--gap" picking-mode="Ignore" />
+
+                        <!--
+                        What each pair of hands does, drawn rather than
+                        described. A move written down has to be turned back
+                        into a movement by whoever reads it, and three people
+                        standing in front of a camera for the first time have
+                        enough to do.
+
+                        The strip along the bottom of each panel is that
+                        player's own motion check. It says TRY IT until the
+                        camera sees the move and SEEN once it has.
+                        -->
+                        <ui:Label text="WHAT YOUR HANDS DO" class="title__caption" />
+                        <ui:VisualElement class="title__cap-rule" picking-mode="Ignore" />
+
+                        <ui:VisualElement class="title__three" picking-mode="Ignore">
+                            <ui:VisualElement class="title__one" picking-mode="Ignore">
+                                <ui:VisualElement class="title__gfx" picking-mode="Ignore">
+                                    <ui:Label text="P1" class="title__badge title__badge--light" />
+                                    <ui:VisualElement name="move-pic-0" class="title__pic--wide" picking-mode="Ignore" />
+                                    <ui:VisualElement name="move-check-0" class="move-check" picking-mode="Ignore">
+                                        <ui:VisualElement class="move-check__dot" picking-mode="Ignore" />
+                                        <ui:Label name="move-state-0" text="TRY IT" class="move-check__text" />
+                                    </ui:VisualElement>
+                                </ui:VisualElement>
+                                <ui:Label text="Clap on the green" class="title__label" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="title__one" picking-mode="Ignore">
+                                <ui:VisualElement class="title__gfx" picking-mode="Ignore">
+                                    <ui:Label text="P2" class="title__badge title__badge--light" />
+                                    <ui:VisualElement name="move-pic-1" class="title__pic--wide" picking-mode="Ignore" />
+                                    <ui:VisualElement name="move-check-1" class="move-check" picking-mode="Ignore">
+                                        <ui:VisualElement class="move-check__dot" picking-mode="Ignore" />
+                                        <ui:Label name="move-state-1" text="TRY IT" class="move-check__text" />
+                                    </ui:VisualElement>
+                                </ui:VisualElement>
+                                <ui:Label text="Sweep an open hand" class="title__label" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="title__one" picking-mode="Ignore">
+                                <ui:VisualElement class="title__gfx" picking-mode="Ignore">
+                                    <ui:Label text="P3" class="title__badge title__badge--light" />
+                                    <ui:VisualElement name="move-pic-2" class="title__pic--wide" picking-mode="Ignore" />
+                                    <ui:VisualElement name="move-check-2" class="move-check" picking-mode="Ignore">
+                                        <ui:VisualElement class="move-check__dot" picking-mode="Ignore" />
+                                        <ui:Label name="move-state-2" text="TRY IT" class="move-check__text" />
+                                    </ui:VisualElement>
+                                </ui:VisualElement>
+                                <ui:Label text="Show the right tool" class="title__label" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+
+                        <ui:VisualElement class="title__rule title__rule--gap" picking-mode="Ignore" />
+
+                        <!--
+                        The three readings that belong to nobody in
+                        particular: whether the camera is on, whether it can
+                        see everybody, and whether neutral has been set. They
+                        are built by ShokuninHud rather than written out here,
+                        because what can be checked changes as each player's
+                        input gets built.
                         -->
                         <ui:VisualElement name="title-check" class="title__check" picking-mode="Ignore">
-                            <ui:Label text="MOTION CHECK" class="title__check-head" />
-                            <ui:Label text="Try your move. The line lights up when the camera sees it." class="title__check-note" />
                             <ui:VisualElement name="title-check-rows" class="title__check-rows" picking-mode="Ignore" />
                             <ui:Label name="title-check-status" text="" class="title__check-status" />
                         </ui:VisualElement>

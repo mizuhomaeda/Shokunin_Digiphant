@@ -25,6 +25,7 @@ public static class ShokuninPictures
     static readonly Color Fish = new Color(0.722f, 0.251f, 0.165f);
     static readonly Color Wasabi = new Color(0.310f, 0.480f, 0.275f);
     static readonly Color Gold = new Color(0.784f, 0.569f, 0.184f);
+    static readonly Color Card = new Color(0.624f, 0.604f, 0.565f);
 
     static Texture2D knife, nigiri, plate, clap, sweep, prop;
 
@@ -52,7 +53,7 @@ public static class ShokuninPictures
         if (nigiri != null) return nigiri;
         var c = new Canvas(400, 280, 200f);
 
-        c.Rect(44f, 84f, 112f, 36f, 18f, Paper);
+        c.Rect(38f, 82f, 124f, 40f, 20f, Paper);
         c.Disc(100f, 70f, 11f, Wasabi);
         c.Rect(34f, 54f, 132f, 26f, 13f, Fish);
 
@@ -77,7 +78,12 @@ public static class ShokuninPictures
 
     // ------------------------------------------- what the players' hands do
 
-    /// <summary>Two hands meeting, with the strike marked. Drawn for slate.</summary>
+    /// <summary>
+    /// Two hands meeting, with the strike marked. A pictogram, so it is one
+    /// silhouette per hand and nothing else: fingers, knuckles and a wrist
+    /// drawn at this size turn into a smudge, and a smudge beside the words
+    /// CLAP ON THE GREEN is worse than no picture at all.
+    /// </summary>
     public static Texture2D Clap()
     {
         if (clap != null) return clap;
@@ -85,85 +91,84 @@ public static class ShokuninPictures
 
         // Both hands lean in towards the strike, which is what tells this
         // apart from two hands simply held up.
-        c.Turn(-14f, 92f, 100f);
-        c.Rect(54f, 70f, 76f, 54f, 16f, Paper);
-        c.Rect(58f, 52f, 16f, 22f, 8f, Paper);
-        c.Rect(80f, 46f, 16f, 28f, 8f, Paper);
-        c.Rect(102f, 52f, 16f, 22f, 8f, Paper);
-        c.Rect(66f, 122f, 44f, 28f, 6f, Paper);
+        c.Turn(-12f, 130f, 88f);
+        c.Rect(26f, 56f, 104f, 62f, 20f, Paper);
+        c.Rect(12f, 46f, 38f, 26f, 13f, Paper);
+        c.Rect(30f, 118f, 56f, 34f, 10f, Paper);
         c.Straight();
 
-        c.Turn(14f, 188f, 100f);
-        c.Rect(150f, 70f, 76f, 54f, 16f, Paper);
-        c.Rect(162f, 52f, 16f, 22f, 8f, Paper);
-        c.Rect(184f, 46f, 16f, 28f, 8f, Paper);
-        c.Rect(206f, 52f, 16f, 22f, 8f, Paper);
-        c.Rect(170f, 122f, 44f, 28f, 6f, Paper);
+        c.Turn(12f, 150f, 88f);
+        c.Rect(150f, 56f, 104f, 62f, 20f, Paper);
+        c.Rect(230f, 46f, 38f, 26f, 13f, Paper);
+        c.Rect(194f, 118f, 56f, 34f, 10f, Paper);
         c.Straight();
 
-        c.Line(140f, 46f, 140f, 20f, 5f, Gold);
-        c.Line(112f, 52f, 94f, 32f, 5f, Gold);
-        c.Line(168f, 52f, 186f, 32f, 5f, Gold);
+        c.Line(140f, 46f, 140f, 16f, 7f, Gold);
+        c.Line(116f, 54f, 94f, 28f, 7f, Gold);
+        c.Line(164f, 54f, 186f, 28f, 7f, Gold);
+        c.Line(100f, 78f, 72f, 68f, 7f, Gold);
+        c.Line(180f, 78f, 208f, 68f, 7f, Gold);
 
         return clap = c.Bake("Shokunin Clap");
     }
 
-    /// <summary>An open hand with the sweep trailing behind it.</summary>
+    /// <summary>
+    /// An open hand, with an arrow sweeping into it. The arrow is the part
+    /// that does the work: a hand on its own says hand, and an arrow behind
+    /// it says which way the hand goes.
+    /// </summary>
     public static Texture2D Sweep()
     {
         if (sweep != null) return sweep;
         var c = new Canvas(560, 320, 280f);
 
-        c.Rect(146f, 42f, 22f, 58f, 11f, Paper);
-        c.Rect(172f, 30f, 22f, 70f, 11f, Paper);
-        c.Rect(198f, 34f, 22f, 66f, 11f, Paper);
-        c.Rect(224f, 46f, 22f, 54f, 11f, Paper);
-        c.Rect(146f, 86f, 100f, 48f, 18f, Paper);
+        c.Rect(150f, 20f, 22f, 48f, 11f, Paper);
+        c.Rect(176f, 10f, 22f, 58f, 11f, Paper);
+        c.Rect(202f, 14f, 22f, 54f, 11f, Paper);
+        c.Rect(228f, 24f, 22f, 44f, 11f, Paper);
+        c.Rect(150f, 58f, 100f, 56f, 20f, Paper);
 
-        c.Turn(-24f, 139f, 107f);
-        c.Rect(118f, 96f, 42f, 22f, 11f, Paper);
+        c.Turn(-22f, 144f, 82f);
+        c.Rect(124f, 70f, 40f, 24f, 12f, Paper);
         c.Straight();
 
-        c.Rect(176f, 130f, 44f, 26f, 6f, Paper);
+        c.Rect(180f, 110f, 44f, 36f, 10f, Paper);
 
-        // Three arcs, each one fainter than the one in front of it, which
-        // is what gives the hand a direction instead of a wobble.
-        Trail(c, 104f, 1.00f);
-        Trail(c, 82f, 0.58f);
-        Trail(c, 60f, 0.30f);
+        c.Line(16f, 118f, 50f, 104f, 9f, Gold);
+        c.Line(50f, 104f, 82f, 88f, 9f, Gold);
+        c.Line(82f, 88f, 110f, 70f, 9f, Gold);
+        c.Poly(Gold, 140f, 58f, 102f, 46f, 104f, 86f);
 
         return sweep = c.Bake("Shokunin Sweep");
     }
 
-    static void Trail(Canvas c, float x, float strength)
-    {
-        var mark = Fade(Gold, strength);
-        c.Line(x, 54f, x - 13f, 80f, 5f, mark);
-        c.Line(x - 13f, 80f, x, 106f, 5f, mark);
-    }
-
-    /// <summary>A card held up to the camera with a knife printed on it.</summary>
+    /// <summary>
+    /// A card held up to the camera with a knife printed on it.
+    ///
+    /// The card is grey and the hand is white rather than both being white,
+    /// because the fingers come over the front of the card and white on white
+    /// is a hand that is not there.
+    /// </summary>
     public static Texture2D Prop()
     {
         if (prop != null) return prop;
         var c = new Canvas(560, 320, 280f);
 
-        c.Rect(78f, 14f, 124f, 86f, 3f, Paper);
+        c.Rect(104f, 12f, 150f, 104f, 4f, Card);
 
-        c.Rect(92f, 46f, 62f, 12f, 2f, Ink);
-        c.Poly(Ink, 154f, 46f, 184f, 52f, 154f, 58f);
-        c.Rect(92f, 60f, 40f, 7f, 3f, Fade(Ink, 0.5f));
+        c.Rect(118f, 44f, 78f, 15f, 2f, Ink);
+        c.Poly(Ink, 196f, 44f, 232f, 51.5f, 196f, 59f);
+        c.Rect(118f, 61f, 52f, 10f, 5f, Fade(Ink, 0.55f));
 
-        // The fingers come over the front edge of the card, which is the
-        // detail that says it is being held up rather than floating.
-        c.Rect(104f, 84f, 16f, 22f, 8f, Paper);
-        c.Rect(126f, 80f, 16f, 26f, 8f, Paper);
-        c.Rect(148f, 84f, 16f, 22f, 8f, Paper);
-        c.Rect(112f, 96f, 56f, 34f, 12f, Paper);
-        c.Rect(124f, 126f, 32f, 30f, 6f, Paper);
+        c.Rect(34f, 52f, 72f, 52f, 18f, Paper);
+        c.Rect(54f, 34f, 32f, 20f, 10f, Paper);
+        c.Rect(96f, 40f, 46f, 18f, 9f, Paper);
+        c.Rect(96f, 64f, 50f, 18f, 9f, Paper);
+        c.Rect(96f, 88f, 44f, 18f, 9f, Paper);
+        c.Rect(40f, 104f, 52f, 38f, 10f, Paper);
 
-        c.Line(224f, 40f, 246f, 24f, 5f, Gold);
-        c.Line(230f, 64f, 252f, 60f, 5f, Gold);
+        c.Line(258f, 38f, 274f, 26f, 7f, Gold);
+        c.Line(262f, 64f, 278f, 60f, 7f, Gold);
 
         return prop = c.Bake("Shokunin Prop");
     }
