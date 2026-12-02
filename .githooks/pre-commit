@@ -1,0 +1,60 @@
+#!/bin/sh
+#
+# Team Shokunin: refuses the one commit that costs the team a day.
+#
+# Turn it on once per clone, from the top of the repository:
+#
+#   git config core.hooksPath .githooks
+#
+# To commit anyway, when you genuinely mean to:
+#
+#   git commit --no-verify
+#
+# This runs before every commit and looks only at what is staged. It is a
+# normal shell script in the repository, so anybody can read it, and anybody
+# can turn it off again with: git config --unset core.hooksPath
+
+staged=$(git diff --cached --name-only --diff-filter=ACM)
+
+# ------------------------------------------------------------- Unity scenes
+#
+# Unity writes these and a conflict in one cannot be resolved by hand. Every
+# object in them is rebuilt by the menu commands under DigiPhant > Shokunin,
+# so there is nothing in a scene that has to travel through git.
+scenes=$(printf '%s\n' "$staged" | grep -E '\.unity$')
+if [ -n "$scenes" ]; then
+    echo "Shokunin: this commit contains a Unity scene, which is refused."
+    echo
+    printf '%s\n' "$scenes" | sed 's/^/    /'
+    echo
+    echo "Unity writes those files, not people, and two of us committing one"
+    echo "produces a conflict that cannot be resolved. Everything in the scene"
+    echo "is rebuilt from the menu: DigiPhant > Shokunin > Build kitchen stage,"
+    echo "then Face the kitchen to the camera, then Add game rules."
+    echo
+    echo "Take it out of the commit:"
+    printf '%s\n' "$scenes" | sed 's/^/    git restore --staged /'
+    echo
+    echo "If you really mean to commit it, say so: git commit --no-verify"
+    exit 1
+fi
+
+# -------------------------------------------------------------- the bridge
+#
+# Shared by all three members and running on all three machines. Changing it
+# is allowed. Changing it without telling anybody is what breaks the team.
+bridge=$(printf '%s\n' "$staged" | grep -E '(^|/)bridge\.py$')
+if [ -n "$bridge" ]; then
+    echo "Shokunin: this commit changes bridge.py."
+    echo
+    echo "All three of us run that file and a change there breaks everyone at"
+    echo "once. Tell the team in chat what changed before you push it."
+    echo
+    echo "FEATURES must stay at eight entries, matching"
+    echo "DigiPhantController.FeatureCount, or Unity stops reading the camera."
+    echo
+    echo "This is a warning, not a refusal. The commit is going ahead."
+    echo
+fi
+
+exit 0

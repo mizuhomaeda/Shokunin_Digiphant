@@ -1,0 +1,43 @@
+# Team Shokunin: the rules git itself enforces.
+#
+# This file is committed, so it reaches everybody on the team automatically.
+# It needs two one-time commands per clone to take full effect, which are also
+# in Docs/Git_Rules.md:
+#
+#   git config core.hooksPath .githooks
+#   git config merge.ours.driver true
+#
+# Without them nothing breaks. The rules just stop being enforced and go back
+# to being rules somebody has to remember.
+
+* text=auto
+
+# ---------------------------------------------------------------- the scenes
+#
+# Unity writes these files, people do not. They are tens of thousands of lines
+# of generated YAML in which objects refer to each other by number, so two
+# people's versions cannot be stitched together: the result opens without an
+# error and is missing half the kitchen.
+#
+# "merge=ours" tells git never to try. On a pull your own scene is kept whole
+# and the incoming one is ignored. Nothing is lost by that, because everything
+# in the scene is built by the menu commands under DigiPhant > Shokunin. The
+# way to get somebody else's scene changes is to run their menu command, not
+# to merge their file.
+#
+# "-diff" stops git printing forty thousand lines of YAML at you.
+*.unity merge=ours
+*.unity -diff
+
+# Generated the same way, by Polish the look, and kept for the same reason.
+Assets/StudentWork/UI/*.asset merge=ours
+
+# ------------------------------------------------- what is NOT in this file
+#
+# Per file ownership cannot live here. "ours" and "theirs" mean whoever is
+# running the merge, not whoever owns the file, so a line saying "Member 1's
+# version of the mice always wins" would mean the opposite on Member 1's own
+# machine.
+#
+# Each person sets their own, in .git/info/attributes, which is local to their
+# clone and never committed. Docs/Git_Rules.md has the commands.

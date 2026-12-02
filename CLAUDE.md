@@ -20,6 +20,16 @@ players' real inputs, the look of the kitchen, and the menus.
 Read `Docs/GameRules_EN.md` for the rules of the game itself. Read
 `Docs/HandOff_EN.md` for the human version of this file.
 
+Read `Docs/Git_Rules.md` before your first commit in this repository. It
+carries the two commands that make git enforce the rules below instead of
+leaving them to be remembered, and the ownership table. `.githooks/pre-commit`
+refuses a commit containing a Unity scene; never pass `--no-verify` to get
+around it.
+
+Read `Docs/MediaPipe_Setup_And_P3.md` before touching anything to do with the
+camera. It says what MediaPipe is here, that it installs per machine and not
+through GitHub, and how P3's prop recognition is meant to be added.
+
 ---
 
 ## Hard rules
