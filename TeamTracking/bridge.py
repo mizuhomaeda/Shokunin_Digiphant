@@ -93,6 +93,145 @@ def palm_length(hand):
                      (hand[HAND_MIDDLE_BASE].x, hand[HAND_MIDDLE_BASE].y))
 
 
+def open_palm(hand):
+    # A clipped fingertip can still have a guessed landmark outside the image.
+    if len(hand) != 21 or any(not (.005 < p.x < .995 and .005 < p.y < .995) for p in hand):
+        return False
+    points = [(p.x, p.y, p.z) for p in hand]
+    palm = math.dist(points[0], points[9])
+    if palm < 1e-6:
+        return False
+
+    for base in (1, 5, 9, 13, 17):
+        joints = points[base:base + 4]
+        length = sum(math.dist(a, b) for a, b in zip(joints, joints[1:]))
+        if length < 1e-6 or math.dist(joints[0], joints[-1]) < .74 * length:
+            return False
+        if base != 1 and math.dist(points[0], joints[-1]) < 1.15 * palm:
+            return False
+    return math.dist(points[4], points[5]) > .24 * palm
+
+
+def face_visible(pose):
+    return all(min(pose[i].visibility, pose[i].presence) >= .5 and
+               0 < pose[i].x < 1 and 0 < pose[i].y < 1
+               for i in (0, 2, 5, 9, 10))
+
+
+def hand_frame(hand, world_hand, wrist, is_open):
+    """Build a compact landmark and gesture payload for one anatomical hand."""
+    image = [(point.x, point.y, point.z) for point in hand]
+    world = [(point.x, point.y, point.z) for point in world_hand]
+    if len(image) != 21 or not all(math.isfinite(v) for point in image for v in point):
+        return None
+    if len(world) != 21 or not all(math.isfinite(v) for point in world for v in point):
+        world = []
+    geometry = world or image
+    palm = math.dist(geometry[0], geometry[9])
+    fist = pinch = False
+    if palm > 1e-6:
+        reaches = [math.dist(geometry[0], geometry[i]) / palm for i in HAND_FINGERTIPS]
+        fist = not is_open and sum(reach < 1.22 for reach in reaches) >= 3 and max(reaches) < 1.50
+        pinch = not fist and math.dist(geometry[4], geometry[8]) < .27 * palm
+
+    return {
+        'side': 0 if wrist == 15 else 1,
+        'image': [round(v, 5) for point in image for v in point],
+        'world': [round(v, 5) for point in world for v in point],
+        'openPalm': is_open,
+        'closedFist': fist,
+        'pinching': pinch,
+    }
+
+
+class PalmSwipes:
+    """Track each visible palm separately and publish short-lived swipe events."""
+
+    def __init__(self):
+        self.samples = {}
+        self.events = {}
+        self.preview_hands = {}
+
+    def reset(self):
+        self.samples.clear()
+        self.events.clear()
+        self.preview_hands.clear()
+
+    def update(self, poses, assignments, hands, moment, world_hands=()):
+        candidates = []
+        for slot, index in assignments.items():
+            pose = poses[index]
+            for wrist in (15, 16):
+                point = pose[wrist]
+                for hand_index, hand in enumerate(hands):
+                    distance = math.hypot(point.x - hand[0].x, point.y - hand[0].y)
+                    if distance < HAND_MATCH_DISTANCE:
+                        penalty = .12 if min(point.visibility, point.presence) < .5 else 0
+                        candidates.append((distance + penalty, slot, wrist, hand_index))
+                    elif min(point.visibility, point.presence) < .5:
+                        # A close-up hand can be clear to the hand model even
+                        # when the pose model cannot place its wrist.
+                        centre = shoulder_centre_x(pose)
+                        offset = hand[0].x - centre
+                        if abs(offset) < .35 and (offset >= 0) == (wrist == 15):
+                            candidates.append((.35 + abs(offset), slot, wrist, hand_index))
+
+        current = {}
+        self.preview_hands.clear()
+        used_hands = set()
+        matched_wrists = set()
+        counts = dict.fromkeys(assignments, 0)
+        frames = {slot: [] for slot in assignments}
+        for _, slot, wrist, hand_index in sorted(candidates):
+            key = (slot, wrist)
+            if key in matched_wrists or hand_index in used_hands:
+                continue
+            matched_wrists.add(key)
+            used_hands.add(hand_index)
+            hand = hands[hand_index]
+            is_open = open_palm(hand)
+            world_hand = world_hands[hand_index] if hand_index < len(world_hands) else ()
+            frame = hand_frame(hand, world_hand, wrist, is_open)
+            if frame is None:
+                continue
+            frames[slot].append(frame)
+            self.preview_hands[hand_index] = (slot, frame)
+            if not is_open:
+                continue
+            counts[slot] += 1
+            pose = poses[assignments[slot]]
+            width = max(math.hypot(pose[11].x - pose[12].x, pose[11].y - pose[12].y), .03)
+            centre = shoulder_centre_x(pose)
+            # The preview is unmirrored. Map motion to the performer's own left and right.
+            coordinates = tuple((centre - hand[i].x) / width for i in (4, 8, 12, 16, 20))
+            history = [(time, values) for time, values in self.samples.get(key, ())
+                       if moment - time <= .32]
+            current[key] = history + [(moment, coordinates)]
+            if not history:
+                continue
+            delta = [value - previous for value, previous in zip(coordinates, history[0][1])]
+            # All five tips must be visible. One can lag behind as the hand turns.
+            side = 1 if sum(d >= .14 for d in delta) >= 4 else -1 if sum(d <= -.14 for d in delta) >= 4 else 0
+            previous_event = self.events.get(slot)
+            if side and (previous_event is None or moment - previous_event[0] >= .4):
+                self.events[slot] = (moment, round(moment * 1000), side, wrist)
+                current[key] = [(moment, coordinates)]
+
+        self.samples = current
+        return {slot: self.packet_fields(slot, count, face_visible(poses[assignments[slot]]), frames[slot], moment)
+                for slot, count in counts.items()}
+
+    def packet_fields(self, slot, count, has_face, hands, moment):
+        fields = {'openPalmCount': count, 'faceVisible': has_face, 'hands': hands}
+        event = self.events.get(slot)
+        if event and moment - event[0] <= .22:
+            fields.update(palmSwipeId=event[1], palmSwipeDirection=event[2])
+            for hand in hands:
+                if hand['side'] == (0 if event[3] == 15 else 1):
+                    hand.update(swipeId=event[1], swipeDirection=event[2])
+        return fields
+
+
 def detect_hands(hand_result):
     """Collect (wrist position, openness, score, palm length) for every detected hand."""
     hands = []
@@ -296,8 +435,8 @@ def main():
         min_tracking_confidence=.5)
     hand_options = vision.HandLandmarkerOptions(
         base_options=python.BaseOptions(model_asset_path=str(args.hand_model)),
-        running_mode=vision.RunningMode.VIDEO, num_hands=2 * args.people,
-        min_hand_detection_confidence=.5, min_hand_presence_confidence=.5,
+        running_mode=vision.RunningMode.VIDEO, num_hands=8,
+        min_hand_detection_confidence=.4, min_hand_presence_confidence=.4,
         min_tracking_confidence=.5) if use_hands else None
     tracker = PerformerTracker(args.people)
     camera = cv2.VideoCapture(args.camera)
@@ -315,10 +454,13 @@ def main():
              (12, 14), (14, 16), (23, 25), (25, 27), (24, 26), (26, 28),
              (27, 29), (29, 31), (27, 31), (28, 30), (30, 32), (28, 32),
              (0, 7), (0, 8), (7, 11), (8, 12)]
+    finger_edges = [(0, base) for base in (1, 5, 9, 13, 17)]
+    finger_edges += [(i, i + 1) for base in (1, 5, 9, 13, 17) for i in range(base, base + 3)]
     colors = [(100, 230, 100), (255, 180, 80), (100, 160, 255), (220, 100, 230)]
     previous_timestamp = -1
     last_preview = 0.0
     histories = {}
+    palm_swipes = PalmSwipes()
     last_print = 0.0
     lost_since = None
     print('Stand side by side, all visible. IDs start left-to-right in the unmirrored preview.')
@@ -342,15 +484,18 @@ def main():
                                 if type(upper) is bool and upper != args.upper_body_only:
                                     args.upper_body_only = upper
                                     tracker.reset()
+                                    palm_swipes.reset()
                                     print('Movement mode changed. Set neutral pose in Unity.')
                                 if command.get('reset') is True:
                                     tracker.reset()
+                                    palm_swipes.reset()
                         except (ValueError, UnicodeError):
                             pass
                     count = requested_count(data) if address == ('127.0.0.1', args.port) else None
                     if count is not None and count != args.people:
                         args.people = count
                         tracker = PerformerTracker(count)
+                        palm_swipes.reset()
                         print(f'Unity selected {count} people. Reassigning; set neutral pose in Unity.')
                 ok, frame = camera.read()
                 if not ok:
@@ -360,7 +505,8 @@ def main():
                 previous_timestamp = timestamp
                 image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
                 result = detector.detect_for_video(image, timestamp)
-                hands = detect_hands(hand_detector.detect_for_video(image, timestamp)) if hand_detector else []
+                hand_result = hand_detector.detect_for_video(image, timestamp) if hand_detector else None
+                hands = detect_hands(hand_result)
                 observations = []
                 rejected = []
                 for landmarks in result.pose_landmarks:
@@ -384,6 +530,7 @@ def main():
                         lost_since = time.monotonic()
                     elif time.monotonic() - lost_since > RECOVER_AFTER:
                         tracker.reset()
+                        palm_swipes.reset()
                         lost_since = None
                         print('tracking recovered: performers reassigned. '
                               'Set neutral pose again in Unity.', flush=True)
@@ -398,9 +545,15 @@ def main():
                     observations[index][2].extend((score, score))
                 for slot in [s for s in histories if s not in assignments]:
                     histories.pop(slot, None)
-                packet = {'version': 1, 'performerCount': args.people, 'upperBodyOnly': args.upper_body_only, 'people': [dict(slot=slot, values=observations[i][1], confidence=observations[i][2])
+                palm_fields = palm_swipes.update([o[3] for o in observations], assignments,
+                                                 hand_result.hand_landmarks if hand_result else [],
+                                                 timestamp / 1000,
+                                                 hand_result.hand_world_landmarks if hand_result else [])
+                packet = {'version': 1, 'performerCount': args.people, 'upperBodyOnly': args.upper_body_only, 'people': [dict(slot=slot, values=observations[i][1], confidence=observations[i][2],
+                                                      **palm_fields[slot])
                                                  for slot, i in assignments.items()]}
-                sender.sendto(json.dumps(packet, allow_nan=False).encode(), ('127.0.0.1', args.port))
+                sender.sendto(json.dumps(packet, allow_nan=False, separators=(',', ':')).encode(),
+                              ('127.0.0.1', args.port))
                 if args.print_values and time.monotonic() - last_print >= .25:
                     last_print = time.monotonic()
                     if packet['people']:
@@ -445,6 +598,27 @@ def main():
                                     (20, 20, 20), thickness + 2, cv2.LINE_AA)
                         cv2.putText(frame, label, anchor, cv2.FONT_HERSHEY_SIMPLEX, font_scale,
                                     color, thickness, cv2.LINE_AA)
+                for index, hand in enumerate(hand_result.hand_landmarks if hand_result else ()):
+                    assigned = palm_swipes.preview_hands.get(index)
+                    tracked = assigned[1] if assigned else {}
+                    if tracked.get('pinching'):
+                        color = (230, 110, 255)
+                    elif tracked.get('closedFist'):
+                        color = (90, 145, 255)
+                    else:
+                        color = (255, 240, 80) if open_palm(hand) else (40, 175, 255)
+                    points = {i: (min(w - 1, int(p.x * w)), min(h - 1, int(p.y * h)))
+                              for i, p in enumerate(hand) if 0 <= p.x <= 1 and 0 <= p.y <= 1}
+                    for a, b in finger_edges:
+                        if a in points and b in points:
+                            cv2.line(frame, points[a], points[b], color, thickness, cv2.LINE_AA)
+                    for i in (4, 8, 12, 16, 20):
+                        if i in points:
+                            cv2.circle(frame, points[i], radius + 1, color, -1, cv2.LINE_AA)
+                    if assigned and 0 in points:
+                        side = 'L' if tracked['side'] == 0 else 'R'
+                        cv2.putText(frame, f'P{assigned[0]} {side}', points[0],
+                                    cv2.FONT_HERSHEY_SIMPLEX, .55, color, 2, cv2.LINE_AA)
                 message = f'{len(assignments)}/{args.people} assigned' if args.no_window else f'{len(assignments)}/{args.people} assigned | R: reassign | Q: quit'
                 if tracker.positions is None:
                     message = f'Waiting for {args.people} visible people' if args.no_window else f'Stand side by side: waiting for {args.people} visible people | Q: quit'
@@ -467,6 +641,7 @@ def main():
                     break
                 if key == ord('r'):
                     tracker.reset()
+                    palm_swipes.reset()
     finally:
         sender.sendto(b'{"version":1,"people":[]}', ('127.0.0.1', args.port))
         sender.close()

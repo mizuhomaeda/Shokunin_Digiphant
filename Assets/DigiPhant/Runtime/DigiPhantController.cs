@@ -15,6 +15,11 @@ namespace DigiPhant
         public int slot;
         public float[] values;
         public float[] confidence;
+        public int openPalmCount;
+        public bool faceVisible;
+        public long palmSwipeId;
+        public int palmSwipeDirection;
+        public HandFrame[] hands;
     }
     [Serializable] public class PoseFrame
     {
@@ -58,11 +63,18 @@ namespace DigiPhant
         public string Status { get; private set; } = "Test sliders ready";
         public int ReceivedFrames { get; private set; }
         public bool IsCalibrated { get; private set; }
+        public bool RequirePalmCalibration { get; set; }
         float calibrationDeadline = -1;
         public bool CalibrationPending => calibrationDeadline >= 0;
         readonly float[,] values = new float[4, FeatureCount];
         readonly float[,] confidence = new float[4, FeatureCount];
         readonly float[,] neutral = new float[4, FeatureCount];
+        readonly int[] openPalmCount = new int[4];
+        readonly bool[] faceVisible = new bool[4];
+        readonly long[] palmSwipeId = new long[4];
+        readonly int[] palmSwipeDirection = new int[4];
+        readonly long[] consumedPalmSwipe = new long[4];
+        readonly HandFrame[,] hands = new HandFrame[4, 2];
         readonly float[] lastSeen = { -1000, -1000, -1000, -1000 };
         readonly Dictionary<Transform, Quaternion> rest = new Dictionary<Transform, Quaternion>();
         UdpClient socket;
@@ -152,6 +164,7 @@ namespace DigiPhant
             GetComponent<DigiPhantLocomotion>()?.StopMotion();
             IsCalibrated = false;
             Array.Clear(confidence, 0, confidence.Length);
+            ClearPalmReadings();
             Array.Clear(neutral, 0, neutral.Length);
             for (int i = 0; i < 4; i++) lastSeen[i] = -1000;
         }
@@ -164,12 +177,14 @@ namespace DigiPhant
             if (frame.performerCount != 0 && frame.performerCount != performerCount)
             {
                 Array.Clear(confidence, 0, confidence.Length);
+                ClearPalmReadings();
                 Status = "Updating camera group size...";
                 return false;
             }
             if (frame.upperBodyOnly != upperBodyOnly)
             {
                 Array.Clear(confidence, 0, confidence.Length);
+                ClearPalmReadings();
                 Status = "Updating camera movement mode...";
                 return false;
             }
@@ -182,17 +197,53 @@ namespace DigiPhant
                     if (!Finite(p.values[k]) || !Finite(p.confidence[k]) || p.confidence[k] < 0 || p.confidence[k] > 1) return false;
             }
             Array.Clear(confidence, 0, confidence.Length);
+            ClearPalmReadings();
             foreach (var p in frame.people)
             {
                 int i = p.slot - 1;
                 lastSeen[i] = now;
+                openPalmCount[i] = Mathf.Clamp(p.openPalmCount, 0, 2);
+                faceVisible[i] = p.faceVisible;
+                if (p.palmSwipeId > 0 && (p.palmSwipeDirection == -1 || p.palmSwipeDirection == 1))
+                {
+                    palmSwipeId[i] = p.palmSwipeId;
+                    palmSwipeDirection[i] = p.palmSwipeDirection;
+                }
                 for (int k = 0; k < FeatureCount; k++)
                 { values[i, k] = Mathf.Clamp(p.values[k], -3, 3); confidence[i, k] = p.confidence[k]; }
+                ReadHands(i, p.hands);
             }
             ReceivedFrames++;
             return true;
         }
         static bool Finite(float v) => !float.IsNaN(v) && !float.IsInfinity(v);
+
+        void ReadHands(int slot, HandFrame[] frames)
+        {
+            if (frames == null || frames.Length > 2) return;
+            foreach (var hand in frames)
+            {
+                if (hand == null || hand.side < 0 || hand.side > 1 ||
+                    !ValidLandmarks(hand.image) || hands[slot, hand.side] != null) continue;
+
+                if (!ValidLandmarks(hand.world)) hand.world = null;
+                if (hand.swipeId <= 0 || (hand.swipeDirection != -1 && hand.swipeDirection != 1))
+                {
+                    hand.swipeId = 0;
+                    hand.swipeDirection = 0;
+                }
+                hands[slot, hand.side] = hand;
+            }
+        }
+
+        static bool ValidLandmarks(float[] coordinates)
+        {
+            if (coordinates == null || coordinates.Length != TrackedHand.LandmarkCount * 3) return false;
+            foreach (float coordinate in coordinates)
+                if (!Finite(coordinate)) return false;
+            return true;
+        }
+
         public void PollCamera(float now)
         {
             if (socket == null) return;
@@ -251,6 +302,47 @@ namespace DigiPhant
             value = values[performer - 1, (int)movement] - neutral[performer - 1, (int)movement];
             return true;
         }
+
+        void ClearPalmReadings()
+        {
+            Array.Clear(openPalmCount, 0, openPalmCount.Length);
+            Array.Clear(faceVisible, 0, faceVisible.Length);
+            Array.Clear(palmSwipeId, 0, palmSwipeId.Length);
+            Array.Clear(palmSwipeDirection, 0, palmSwipeDirection.Length);
+            Array.Clear(hands, 0, hands.Length);
+        }
+
+        /// <summary>Returns the latest camera hand for a performer slot, including before neutral calibration.</summary>
+        public bool TryGetHand(int performer, HandSide side, out TrackedHand hand) =>
+            TryGetHand(performer, side, Time.realtimeSinceStartup, out hand);
+
+        public bool TryGetHand(int performer, HandSide side, float now, out TrackedHand hand)
+        {
+            hand = default;
+            int slot = performer - 1;
+            int sideIndex = (int)side;
+            if (inputMode != InputMode.Camera || slot < 0 || slot >= performerCount || slot >= hands.GetLength(0) ||
+                sideIndex < 0 || sideIndex > 1 || now - lastSeen[slot] > trackingTimeout)
+                return false;
+
+            var frame = hands[slot, sideIndex];
+            if (frame == null) return false;
+            hand = new TrackedHand(frame);
+            return true;
+        }
+
+        public bool TryConsumePalmSwipe(int performer, float now, out int direction)
+        {
+            direction = 0;
+            int slot = performer - 1;
+            if (inputMode != InputMode.Camera || !IsCalibrated || slot < 0 ||
+                slot >= performerCount || !IsTracked(performer, now) ||
+                palmSwipeId[slot] <= consumedPalmSwipe[slot]) return false;
+
+            consumedPalmSwipe[slot] = palmSwipeId[slot];
+            direction = palmSwipeDirection[slot];
+            return true;
+        }
         public void BeginCalibrationCountdown(float now)
         {
             if (inputMode != InputMode.Camera) return;
@@ -274,6 +366,16 @@ namespace DigiPhant
         public bool CalibrateAt(float now)
         {
             calibrationDeadline = -1;
+            if (RequirePalmCalibration)
+            {
+                int performer = performerCount == 1 ? 1 : 2;
+                if (!IsTracked(performer, now) || !faceVisible[performer - 1] || openPalmCount[performer - 1] == 0)
+                {
+                    Status = $"Neutral pose needs P{performer}'s face and one open hand with all five fingertips visible.";
+                    return false;
+                }
+            }
+
             // Require every mapped input, so occluded landmarks cannot silently become neutral.
             foreach (var c in controls)
             {
@@ -286,6 +388,8 @@ namespace DigiPhant
             if (locomotion != null && locomotion.isActiveAndEnabled && !locomotion.InputsVisible(now))
             { Status = "Calibration needs speed and steering inputs visible"; return false; }
             Array.Copy(values, neutral, values.Length);
+            for (int i = 0; i < palmSwipeId.Length; i++)
+                consumedPalmSwipe[i] = Math.Max(consumedPalmSwipe[i], palmSwipeId[i]);
             IsCalibrated = true;
             Status = "Neutral pose saved";
             return true;
@@ -360,6 +464,15 @@ namespace DigiPhant
             {
                 for (int i = 1; i <= performerCount; i++)
                     Label("Performer " + i + (IsTracked(i, Time.realtimeSinceStartup) ? " · visible" : " · waiting / lost"));
+                if (RequirePalmCalibration)
+                {
+                    int palmPerformer = performerCount == 1 ? 1 : 2;
+                    bool tracked = IsTracked(palmPerformer, Time.realtimeSinceStartup);
+                    int visiblePalms = tracked ? openPalmCount[palmPerformer - 1] : 0;
+                    string face = tracked && faceVisible[palmPerformer - 1] ? "visible" : "waiting";
+                    Label($"Trunk swat · P{palmPerformer} · face {face} · open palms {visiblePalms}/2");
+                    Label("For neutral, hold your face and one whole open hand in frame. Afterward, move your fingertips sideways to swat.");
+                }
                 if (!IsCalibrated) Label("Set neutral pose to begin controlling the elephant.");
                 if (CalibrationPending)
                 {
