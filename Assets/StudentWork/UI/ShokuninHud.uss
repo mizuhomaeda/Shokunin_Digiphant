@@ -67,11 +67,20 @@
     top: 0;
     right: 0;
     flex-direction: row;
-    justify-content: space-between;
+    /* Everything on the right half. The tracking panel draws a black column
+       down the left of the screen while the game is running, and anything the
+       display puts over there is behind it and cannot be read. */
+    justify-content: flex-end;
     align-items: flex-start;
     padding-top: 52px;
     padding-left: 60px;
     padding-right: 60px;
+}
+
+/* The two right hand columns: lives, then progress. */
+.top__right {
+    flex-direction: row;
+    align-items: flex-start;
 }
 
 .corner {
@@ -1064,4 +1073,38 @@
 
 .check--todo .check__label {
     color: rgba(28, 24, 22, 0.24);
+}
+
+/* ------------------------------------------- the stars, now on the right
+
+   They were in the top left corner, behind the black tracking panel, for
+   long enough that the one reading which says how close the shop is to
+   closing was the one reading nobody could see. These rules put them in
+   their own column immediately left of the numbers.
+*/
+
+/* Pulls the gap off the last star, so the row's right edge lines up with the
+   numbers beside it instead of sitting twelve pixels short. */
+.stars {
+    margin-right: -12px;
+}
+
+#stars-block {
+    margin-right: 46px;
+}
+
+/* Clear of the right hand column and of the arrows beside it. */
+#stations {
+    margin-right: 56px;
+}
+
+/* A star going out, at the end of its three beats. It leaves the row rather
+   than dimming in place: tipped right over, dropped below the line the other
+   four are still sitting on, and knocked sideways. A star that only fades can
+   be mistaken for one that was never lit. */
+.star--lost {
+    scale: 0.78 0.78;
+    rotate: 42deg;
+    translate: -6px 22px;
+    opacity: 0.22;
 }

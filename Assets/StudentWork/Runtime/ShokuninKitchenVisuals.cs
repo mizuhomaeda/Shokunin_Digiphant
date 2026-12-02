@@ -272,27 +272,46 @@ public class ShokuninKitchenVisuals : MonoBehaviour
         // A dab of the ground wasabi travels from the grater onto the rice.
         var dab = new GameObject("Wasabi " + index).transform;
         dab.SetParent(transform, false);
-        // Half the width it was, and flatter. The slice lies straight on the
-        // top of the rice now, so anything much thicker than this pushes up
-        // through the fish and shows on the surface.
+
+        // Big enough to read as a mound of wasabi on the rice. It was shrunk
+        // and flattened before, to stop it pushing up through the slice that
+        // goes on next, and at that size it could not be seen at all: the one
+        // thing the player had just earned was invisible.
+        //
+        // It is hidden when the fish lands instead, in OnTunaPlaced. Wasabi
+        // goes between the rice and the fish, so once the fish is on there is
+        // nothing left for it to show, and trying to keep it visible under a
+        // solid slice is what made it have to be tiny.
         Part(PrimitiveType.Sphere, "Dab", dab, Vector3.zero,
-             new Vector3(0.07f, 0.03f, 0.07f), wasabiMaterial);
+             new Vector3(0.13f, 0.07f, 0.13f), wasabiMaterial);
         dab.position = grater.position + Vector3.up * 0.3f;
         pieceInHand.Add(dab.gameObject);
 
         // Landed food is parented to the group, never to a rice bed itself,
         // because the beds are squashed spheres and would squash the food.
         //
-        // It lands a little under the top of the rice, so the slice that goes
-        // on next covers it. A dab of wasabi is meant to be between the rice
-        // and the fish, not sitting on top of the finished piece.
-        Fly(dab, dab.position, bed.position + Vector3.up * 0.055f, bedsRoot);
+        // Sat into the top of the rice rather than balanced on it, so it looks
+        // pressed on. Half of it stands proud, which is the part that is meant
+        // to be seen, and it is narrower than the rice so it never hangs over
+        // the side.
+        Fly(dab, dab.position, bed.position + Vector3.up * 0.075f, bedsRoot);
     }
 
     void OnTunaPlaced(int index)
     {
         var bed = Bed(index);
         if (bed == null) return;
+
+        // The wasabi underneath has done its job. Everything still in
+        // pieceInHand at this point is this piece's own dab, because the list
+        // is handed over to rollPieces and started again at the bottom of this
+        // method, so hiding all of it hides exactly the right dab.
+        //
+        // A bed that was ruined instead keeps its wasabi, because that heap is
+        // the failure the player is meant to see, and a ruined bed never gets
+        // here.
+        foreach (var under in pieceInHand)
+            if (under != null) under.SetActive(false);
 
         var slice = NewNeta("Tuna On Rice " + index, bedsRoot);
         // Clear of the wasabi underneath it. At the same height the two

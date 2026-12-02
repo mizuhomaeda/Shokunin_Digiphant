@@ -28,11 +28,6 @@
 
         <ui:VisualElement name="top" class="top" picking-mode="Ignore">
 
-            <ui:VisualElement name="stars-block" class="corner" picking-mode="Ignore">
-                <ui:Label text="MICHELIN" class="caption" />
-                <ui:VisualElement name="stars" class="stars" picking-mode="Ignore" />
-            </ui:VisualElement>
-
             <!--
             The three steps, drawn as arrows pointing right so the order reads
             as an order. Each one is a five sided box with a point on its right
@@ -53,11 +48,33 @@
             </ui:VisualElement>
 
             <!--
-            The geta count is here because a plate only goes out at five, and
-            without it there is no way to tell a geta with one piece on it from
-            a geta with four. It is the number the players are working towards.
+            Everything on the right, in two columns.
+
+            The stars used to sit in the top left corner, where nobody ever saw
+            them: the tracking panel draws a black column down the left of the
+            screen while the game is running, and the stars were behind it. The
+            one reading that says how close the shop is to closing was the one
+            reading that could not be read.
+
+            They are their own column, immediately left of the numbers, rather
+            than being stacked in with them. Stars are lives and the numbers are
+            progress, and a row of five shapes has to be taken in at a glance
+            rather than read.
             -->
-            <ui:VisualElement name="stats" class="corner corner--right" picking-mode="Ignore">
+            <ui:VisualElement name="top-right" class="top__right" picking-mode="Ignore">
+
+                <ui:VisualElement name="stars-block" class="corner corner--right" picking-mode="Ignore">
+                    <ui:Label text="MICHELIN" class="caption caption--right" />
+                    <ui:VisualElement name="stars" class="stars" picking-mode="Ignore" />
+                </ui:VisualElement>
+
+                <!--
+                The geta count is here because a plate only goes out at five,
+                and without it there is no way to tell a geta with one piece on
+                it from a geta with four. It is the number the players are
+                working towards.
+                -->
+                <ui:VisualElement name="stats" class="corner corner--right" picking-mode="Ignore">
                 <ui:VisualElement class="stat" picking-mode="Ignore">
                     <ui:Label text="ON THE GETA" class="caption caption--right" />
                     <ui:Label name="geta" text="0/5" class="figure figure--small" />
@@ -69,7 +86,9 @@
                 <ui:VisualElement class="stat" picking-mode="Ignore">
                     <ui:Label text="TIME" class="caption caption--right" />
                     <ui:Label name="time" text="3:00" class="figure" />
+                    </ui:VisualElement>
                 </ui:VisualElement>
+
             </ui:VisualElement>
 
         </ui:VisualElement>

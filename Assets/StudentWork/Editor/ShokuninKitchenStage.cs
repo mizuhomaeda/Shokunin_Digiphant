@@ -191,8 +191,20 @@ public static class ShokuninKitchenStage
         camera.transform.position = counterCentre + toCamera * 5.4f + Vector3.up * 2.2f;
         camera.transform.LookAt(counterCentre, Vector3.up);
         Undo.RecordObject(camera, "Face the kitchen to the camera");
-        camera.fieldOfView = 52f;
+
+        // Was 52, which the team read as standing too far back. Narrowing the
+        // view is how this shot gets closer: the camera sits at a fixed spot
+        // inside the room, and walking it forward instead would put it through
+        // the front edge of the counter. 43 is about twenty percent tighter.
+        camera.fieldOfView = 43f;
         camera.nearClipPlane = 0.1f;
+
+        // LookAt above has already thrown away any roll, and the yaw is snapped
+        // to the nearest wall, so running this command is the way back from a
+        // camera that was dragged to a strange angle by hand. Perspective is
+        // forced for the same reason: it is the one camera setting that can be
+        // switched by accident and cannot be undone by aiming it again.
+        camera.orthographic = false;
 
         Debug.Log("Shokunin: the elephant now stands behind the counter facing the camera. " +
                   "Save the scene to keep this view. If it faces away, use the 'other side' menu item.");
