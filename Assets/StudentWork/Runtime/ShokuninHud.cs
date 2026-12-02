@@ -278,6 +278,21 @@ public class ShokuninHud : MonoBehaviour
             screenStarList.Add(piece);
         }
 
+        // The six pictures on the start screen: the three things that happen
+        // to a plate, and the three things the players do with their hands.
+        // A move written down has to be turned back into a movement by
+        // whoever reads it, and three people standing in front of a camera
+        // for the first time have enough to do already.
+        //
+        // They are looked up without being required, so a layout file without
+        // them still builds and simply has no drawings on it.
+        Picture(root, "step-pic-0", ShokuninPictures.Knife());
+        Picture(root, "step-pic-1", ShokuninPictures.Nigiri());
+        Picture(root, "step-pic-2", ShokuninPictures.Plate());
+        Picture(root, "move-pic-0", ShokuninPictures.Clap());
+        Picture(root, "move-pic-1", ShokuninPictures.Sweep());
+        Picture(root, "move-pic-2", ShokuninPictures.Prop());
+
         // The end of stage screen is the only part of the display anybody
         // clicks, so it is the only part that is given back the mouse. The
         // root ignores it, which is what stops the display swallowing clicks
@@ -898,6 +913,16 @@ public class ShokuninHud : MonoBehaviour
         toast.AddToClassList("toast--up");
         toast.schedule.Execute(() => toast.RemoveFromClassList("toast--up"))
              .ExecuteLater((long)(messageSeconds * 1000f));
+    }
+
+    /// <summary>
+    /// Puts one of the drawn pictures on the element of that name, and does
+    /// nothing at all if the layout file has no such element.
+    /// </summary>
+    static void Picture(VisualElement root, string name, Texture2D picture)
+    {
+        var spot = root.Q(name);
+        if (spot != null) spot.style.backgroundImage = new StyleBackground(picture);
     }
 
     // ------------------------------------------------- the generated pictures

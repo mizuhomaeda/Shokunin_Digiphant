@@ -189,146 +189,189 @@
         </ui:VisualElement>
 
         <!--
-        The end of stage screen, for both endings. It is one layout rather than
-        two, because a cleared stage and a closed shop report exactly the same
+        The results screen, for both endings. It is one layout rather than two,
+        because a cleared stage and a closed shop report exactly the same
         numbers and differ only in the heading and in whether there is a next
         stage to go to.
+
+        A sheet of slate on the same wood board as the start screen, so the two
+        screens either side of a round are recognisably one object.
 
         This is the only part of the display that is clicked, so it is the only
         part that takes the mouse.
         -->
         <ui:VisualElement name="screen" class="screen">
             <ui:VisualElement name="screen-card" class="screen__card">
+                <ui:VisualElement name="screen-sheet" class="screen__sheet">
 
-                <ui:Label name="screen-kicker" text="STAGE 1" class="screen__kicker" />
-                <ui:Label name="screen-title" text="SERVICE DONE" class="screen__title" />
-                <ui:Label name="screen-note" text="" class="screen__note" />
+                    <ui:Label name="screen-kicker" text="STAGE 1" class="screen__kicker" />
+                    <ui:Label name="screen-title" text="SERVICE DONE" class="screen__title" />
+                    <ui:Label name="screen-note" text="" class="screen__note" />
 
-                <ui:VisualElement name="screen-stars" class="screen__stars" picking-mode="Ignore" />
+                    <ui:VisualElement name="screen-stars" class="screen__stars" picking-mode="Ignore" />
 
-                <ui:VisualElement class="screen__rows" picking-mode="Ignore">
-                    <ui:VisualElement class="screen__row" picking-mode="Ignore">
-                        <ui:Label text="PLATES SERVED" class="screen__label" />
-                        <ui:Label name="screen-plates" text="0" class="screen__value" />
+                    <ui:VisualElement class="screen__rows" picking-mode="Ignore">
+                        <ui:VisualElement class="screen__row screen__row--first" picking-mode="Ignore">
+                            <ui:Label text="PLATES SERVED" class="screen__label" />
+                            <ui:Label name="screen-plates" text="0" class="screen__value" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="screen__row" picking-mode="Ignore">
+                            <ui:Label text="FISH YOU WASTED" class="screen__label" />
+                            <ui:Label name="screen-fish" text="0" class="screen__value" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="screen__row" picking-mode="Ignore">
+                            <ui:Label text="GERMS" class="screen__label" />
+                            <ui:Label name="screen-germs" text="0" class="screen__value" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="screen__row" picking-mode="Ignore">
+                            <ui:Label text="MICE THAT GOT THROUGH" class="screen__label" />
+                            <ui:Label name="screen-mice" text="0" class="screen__value" />
+                        </ui:VisualElement>
                     </ui:VisualElement>
-                    <ui:VisualElement class="screen__row" picking-mode="Ignore">
-                        <ui:Label text="FISH YOU WASTED" class="screen__label" />
-                        <ui:Label name="screen-fish" text="0" class="screen__value" />
+
+                    <ui:VisualElement name="screen-buttons" class="screen__buttons">
+                        <ui:Button name="screen-next" text="NEXT STAGE" class="button button--primary" />
+                        <ui:Button name="screen-home" text="BACK TO THE START" class="button" />
                     </ui:VisualElement>
-                    <ui:VisualElement class="screen__row" picking-mode="Ignore">
-                        <ui:Label text="GERMS" class="screen__label" />
-                        <ui:Label name="screen-germs" text="0" class="screen__value" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="screen__row" picking-mode="Ignore">
-                        <ui:Label text="MICE THAT GOT THROUGH" class="screen__label" />
-                        <ui:Label name="screen-mice" text="0" class="screen__value" />
-                    </ui:VisualElement>
+
+                    <ui:Label name="screen-countdown" text="" class="screen__countdown" />
+
                 </ui:VisualElement>
-
-                <ui:VisualElement name="screen-buttons" class="screen__buttons">
-                    <ui:Button name="screen-next" text="NEXT STAGE" class="button button--primary" />
-                    <ui:Button name="screen-home" text="BACK TO THE START" class="button" />
-                </ui:VisualElement>
-
-                <ui:Label name="screen-countdown" text="" class="screen__countdown" />
-
             </ui:VisualElement>
         </ui:VisualElement>
 
         <!--
-        The title screen, which is where the game opens and where both end of
-        stage screens come back to. Nothing runs behind it, so three people
-        can take their places in front of the camera without the clock eating
-        the round while they do.
+        The start screen, which is where the game opens and where both endings
+        come back to. Nothing runs behind it, so three people can take their
+        places in front of the camera without the clock eating the round while
+        they do.
 
         The kitchen is deliberately left showing through, because it is the
-        best picture this game has. The card sits over it rather than hiding
-        it, with one vermilion stripe down the left edge in place of the noren
-        that would hang across the door of the shop.
+        best picture this game has.
+
+        Two rows of three. The top row is what happens to a plate and sits on
+        wood, because it is printed on the board. The bottom row is what each
+        player's hands do and sits on slate, because a move is something that
+        happens rather than something that is printed, and because a hand has
+        to be drawn in white to have any shape at this size.
         -->
         <ui:VisualElement name="title" class="title">
             <ui:VisualElement name="title-card" class="title__card">
+                <ui:VisualElement name="title-sheet" class="title__sheet">
 
-                <ui:VisualElement class="title__stripe" picking-mode="Ignore" />
-
-                <ui:VisualElement class="title__body" picking-mode="Ignore">
-                    <ui:VisualElement class="title__seal" picking-mode="Ignore" />
-                    <ui:Label text="THREE PLAYERS, ONE ELEPHANT" class="title__kicker" />
-                    <ui:Label text="SHOKUNIN" class="title__name" />
-                    <ui:Label text="DIGIPHANT SUSHI" class="title__sub" />
-
-                    <ui:VisualElement class="title__rule" picking-mode="Ignore" />
-
-                    <!--
-                    How a plate happens, in the order it happens. The three
-                    roles below say who does what; this says what the three of
-                    them are for. Without it the roles read as three unrelated
-                    jobs rather than one production line.
-                    -->
-                    <ui:Label text="ONE PLATE, LEFT TO RIGHT" class="title__caption" />
-
-                    <ui:VisualElement class="title__steps" picking-mode="Ignore">
-                        <ui:VisualElement class="title__step" picking-mode="Ignore">
-                            <ui:Label text="1" class="title__step-no" />
-                            <ui:Label text="Cut five slices of tuna" class="title__step-what" />
+                    <ui:VisualElement class="title__head" picking-mode="Ignore">
+                        <ui:VisualElement class="title__line" picking-mode="Ignore">
+                            <ui:VisualElement class="title__seal" picking-mode="Ignore" />
+                            <ui:Label text="SHOKUNIN" class="title__name" />
                         </ui:VisualElement>
-                        <ui:VisualElement class="title__step" picking-mode="Ignore">
-                            <ui:Label text="2" class="title__step-no" />
-                            <ui:Label text="Wasabi on the rice, then the fish on top" class="title__step-what" />
+                        <ui:Label text="DIGIPHANT SUSHI" class="title__sub" />
+                        <ui:VisualElement class="title__rule" picking-mode="Ignore" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="title__body" picking-mode="Ignore">
+
+                        <ui:VisualElement class="title__left" picking-mode="Ignore">
+
+                            <!--
+                            How a plate happens, in the order it happens. The
+                            three moves below say who does what; this says what
+                            the three of them are for. Without it the moves read
+                            as three unrelated jobs rather than one production
+                            line.
+                            -->
+                            <ui:Label text="ONE PLATE, LEFT TO RIGHT" class="title__caption" />
+                            <ui:VisualElement class="title__cap-rule" picking-mode="Ignore" />
+
+                            <ui:VisualElement class="title__three" picking-mode="Ignore">
+                                <ui:VisualElement class="title__one" picking-mode="Ignore">
+                                    <ui:VisualElement class="title__tile" picking-mode="Ignore">
+                                        <ui:Label text="I" class="title__badge" />
+                                        <ui:VisualElement name="step-pic-0" class="title__pic" picking-mode="Ignore" />
+                                    </ui:VisualElement>
+                                    <ui:Label text="Cut five slices" class="title__label" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="title__one" picking-mode="Ignore">
+                                    <ui:VisualElement class="title__tile" picking-mode="Ignore">
+                                        <ui:Label text="II" class="title__badge" />
+                                        <ui:VisualElement name="step-pic-1" class="title__pic" picking-mode="Ignore" />
+                                    </ui:VisualElement>
+                                    <ui:Label text="Wasabi, then the fish" class="title__label" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="title__one" picking-mode="Ignore">
+                                    <ui:VisualElement class="title__tile" picking-mode="Ignore">
+                                        <ui:Label text="III" class="title__badge" />
+                                        <ui:VisualElement name="step-pic-2" class="title__pic" picking-mode="Ignore" />
+                                    </ui:VisualElement>
+                                    <ui:Label text="Five pieces, one plate" class="title__label" />
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+
+                            <ui:VisualElement class="title__rule" picking-mode="Ignore" />
+
+                            <!--
+                            What each pair of hands does, drawn rather than
+                            described. A move written down has to be turned
+                            back into a movement by whoever reads it, and three
+                            people standing in front of a camera for the first
+                            time have enough to do.
+                            -->
+                            <ui:Label text="WHAT YOUR HANDS DO" class="title__caption" />
+                            <ui:VisualElement class="title__cap-rule" picking-mode="Ignore" />
+
+                            <ui:VisualElement class="title__three" picking-mode="Ignore">
+                                <ui:VisualElement class="title__one" picking-mode="Ignore">
+                                    <ui:VisualElement class="title__gfx" picking-mode="Ignore">
+                                        <ui:Label text="P1" class="title__badge title__badge--light" />
+                                        <ui:VisualElement name="move-pic-0" class="title__pic--wide" picking-mode="Ignore" />
+                                    </ui:VisualElement>
+                                    <ui:Label text="Clap on the green" class="title__label" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="title__one" picking-mode="Ignore">
+                                    <ui:VisualElement class="title__gfx" picking-mode="Ignore">
+                                        <ui:Label text="P2" class="title__badge title__badge--light" />
+                                        <ui:VisualElement name="move-pic-1" class="title__pic--wide" picking-mode="Ignore" />
+                                    </ui:VisualElement>
+                                    <ui:Label text="Sweep an open hand" class="title__label" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="title__one" picking-mode="Ignore">
+                                    <ui:VisualElement class="title__gfx" picking-mode="Ignore">
+                                        <ui:Label text="P3" class="title__badge title__badge--light" />
+                                        <ui:VisualElement name="move-pic-2" class="title__pic--wide" picking-mode="Ignore" />
+                                    </ui:VisualElement>
+                                    <ui:Label text="Show the right tool" class="title__label" />
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+
                         </ui:VisualElement>
-                        <ui:VisualElement class="title__step" picking-mode="Ignore">
-                            <ui:Label text="3" class="title__step-no" />
-                            <ui:Label text="Five finished pieces sends one plate out" class="title__step-what" />
+
+                        <!--
+                        The motion check. Three people in front of a camera
+                        have no way of telling a move the camera missed from a
+                        move the game ignored, and the only way to find out
+                        used to be to start a round and lose it.
+
+                        The lines are built by ShokuninHud rather than written
+                        out here, because what can be checked changes as each
+                        player's input gets built.
+                        -->
+                        <ui:VisualElement name="title-check" class="title__check" picking-mode="Ignore">
+                            <ui:Label text="MOTION CHECK" class="title__check-head" />
+                            <ui:Label text="Try your move. The line lights up when the camera sees it." class="title__check-note" />
+                            <ui:VisualElement name="title-check-rows" class="title__check-rows" picking-mode="Ignore" />
+                            <ui:Label name="title-check-status" text="" class="title__check-status" />
+                        </ui:VisualElement>
+
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="title__foot">
+                        <ui:Label name="title-brief" text="A mistake costs you time. A mouse reaching the food costs you a star, and five lost stars close the shop." class="title__stake" />
+                        <ui:VisualElement class="title__startcol">
+                            <ui:Button name="title-start" text="START" class="button button--primary button--wide" />
+                            <ui:Label text="TAKE YOUR PLACES FIRST" class="title__note" />
                         </ui:VisualElement>
                     </ui:VisualElement>
 
-                    <ui:VisualElement class="title__rule" picking-mode="Ignore" />
-
-                    <ui:Label text="WHO DOES WHAT, ALL THE WAY THROUGH" class="title__caption" />
-
-                    <ui:VisualElement class="title__roles" picking-mode="Ignore">
-                        <ui:VisualElement class="title__role" picking-mode="Ignore">
-                            <ui:Label text="P1" class="title__who" />
-                            <ui:Label text="Clap when the marker is on the green" class="title__what" />
-                        </ui:VisualElement>
-                        <ui:VisualElement class="title__role" picking-mode="Ignore">
-                            <ui:Label text="P2" class="title__who" />
-                            <ui:Label text="Open a hand and sweep it to swat the mice" class="title__what" />
-                        </ui:VisualElement>
-                        <ui:VisualElement class="title__role" picking-mode="Ignore">
-                            <ui:Label text="P3" class="title__who" />
-                            <ui:Label text="Hold up the tool the station asks for" class="title__what" />
-                        </ui:VisualElement>
-                    </ui:VisualElement>
-
-                    <ui:VisualElement class="title__rule" picking-mode="Ignore" />
-
-                    <ui:Label name="title-brief" text="A mistake costs you time. A mouse reaching the food costs you a star, and five lost stars close the shop." class="title__brief" />
-
-                    <ui:Button name="title-start" text="START" class="button button--primary button--wide" />
-
-                    <ui:Label text="TAKE YOUR PLACES BEFORE YOU PRESS START" class="title__note" />
                 </ui:VisualElement>
-
-                <!--
-                The motion check. Three people in front of a camera have no way
-                of telling a move the camera missed from a move the game
-                ignored, and the only way to find out used to be to start a
-                round and lose it. Each line here lights up when the camera
-                actually sees that move, so everybody can try their own move
-                and watch it register before anybody presses START.
-
-                The lines are built by ShokuninHud rather than written out
-                here, because what can be checked changes as each player's
-                input gets built.
-                -->
-                <ui:VisualElement name="title-check" class="title__check" picking-mode="Ignore">
-                    <ui:Label text="MOTION CHECK" class="title__check-head" />
-                    <ui:Label text="Try your move. The line turns white when the camera sees it." class="title__check-note" />
-                    <ui:VisualElement name="title-check-rows" class="title__check-rows" picking-mode="Ignore" />
-                    <ui:Label name="title-check-status" text="" class="title__check-status" />
-                </ui:VisualElement>
-
             </ui:VisualElement>
         </ui:VisualElement>
 
