@@ -1,25 +1,15 @@
 # The pictograms on the start screen
 
-Six flat pictures, drawn as SVG here and exported to PNG in
+Flat pictures, drawn as SVG here and exported to PNG in
 `Assets/StudentWork/UI/Icons/`, which is what the stylesheet points at.
 
-The three food pictures are solid shapes in the game's own colours, because
-food is a thing. The three move pictures are line drawings, because a move is
-something somebody does, and they are built on Phosphor Icons rather than
-drawn by hand: a hand drawn from scratch at this size comes out as a smudge.
+Three pictures, one per step of a plate. They are solid shapes in the game's
+own colours, because food is a thing and a thing can be drawn.
 
-| picture | made from |
-| --- | --- |
-| step-cut | drawn here |
-| step-nigiri | drawn here |
-| step-plate | drawn here |
-| move-clap | Phosphor `hands-clapping` |
-| move-sweep | Phosphor `hand-palm` and `arrow-right` |
-| move-prop | Phosphor `hand-palm` and `knife`, on a card drawn here |
-
-Phosphor Icons is MIT licensed and the licence is in `phosphor/LICENSE`. The
-icon files it was built from are in `phosphor/` so the pictures can be made
-again without a network connection.
+There were three more, one per player, drawing each gesture. Every version
+of them looked wrong, drawn by hand and built from an icon set alike, so the
+three player panels carry the move in words instead. The words are in the
+layout file, not here.
 
 To change one, edit its SVG and run:
 

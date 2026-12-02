@@ -796,27 +796,24 @@
    The hands are drawn in white, and a white hand on pale paper has no shape
    at this size, which is the other half of the reason. */
 .title__gfx {
-    height: 170px;
+    height: 204px;
     background-color: var(--slate);
     align-items: center;
     justify-content: center;
+    padding: 26px 24px 46px 24px;
 }
 
-/* The six pictograms. They are drawn as flat shapes in Docs/Icons and
-   brought in as pictures, rather than being generated in code the way the
-   stars and the station arrows are: a hand is a shape somebody has to look at
-   while they draw it, and a drawing nobody can look at while it is being made
-   comes out as a smudge. The source files are in the repository beside the
-   pictures, so a shape can be changed and the picture made again. */
-.title__pic,
-.title__pic--wide {
+/* The three food pictures. They are drawn as flat shapes in Docs/Icons and
+   brought in as pictures, in the game's own colours, because food is a thing
+   and a thing can be drawn.
+
+   A move is not. The three panels underneath used to carry a drawing of each
+   gesture and every version of it looked wrong, so they carry the move in
+   words instead: the move itself in white, what it is for underneath it, and
+   the camera's answer along the bottom. */
+.title__pic {
     width: 210px;
     height: 120px;
-}
-
-/* Clear of the reading along the bottom of the panel. */
-.title__pic--wide {
-    margin-bottom: 26px;
 }
 
 #step-pic-0 {
@@ -831,16 +828,29 @@
     background-image: url("project://database/Assets/StudentWork/UI/Icons/step-plate.png");
 }
 
-#move-pic-0 {
-    background-image: url("project://database/Assets/StudentWork/UI/Icons/move-clap.png");
+/* The move, in the player's own words, large enough to be read from where
+   that player is standing. */
+.title__move {
+    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Bold.ttf");
+    font-size: 38px;
+    letter-spacing: 2px;
+    color: var(--on-slate-1);
+    white-space: normal;
+    -unity-text-align: middle-center;
+    margin: 0;
+    padding: 0;
 }
 
-#move-pic-1 {
-    background-image: url("project://database/Assets/StudentWork/UI/Icons/move-sweep.png");
-}
-
-#move-pic-2 {
-    background-image: url("project://database/Assets/StudentWork/UI/Icons/move-prop.png");
+/* What the move is for. A move with no reason attached is a move people do
+   once and then stop doing. */
+.title__when {
+    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Medium.ttf");
+    font-size: 26px;
+    color: var(--on-slate-2);
+    white-space: normal;
+    -unity-text-align: middle-center;
+    margin: 12px 0 0 0;
+    padding: 0;
 }
 
 .title__badge {

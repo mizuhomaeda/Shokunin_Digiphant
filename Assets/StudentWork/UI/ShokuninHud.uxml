@@ -328,35 +328,35 @@
                             <ui:VisualElement class="title__one" picking-mode="Ignore">
                                 <ui:VisualElement class="title__gfx" picking-mode="Ignore">
                                     <ui:Label text="P1" class="title__badge title__badge--light" />
-                                    <ui:VisualElement name="move-pic-0" class="title__pic--wide" picking-mode="Ignore" />
+                                    <ui:Label text="CLAP" class="title__move" />
+                                    <ui:Label text="when the marker is on the green" class="title__when" />
                                     <ui:VisualElement name="move-check-0" class="move-check" picking-mode="Ignore">
                                         <ui:VisualElement class="move-check__dot" picking-mode="Ignore" />
                                         <ui:Label name="move-state-0" text="TRY IT" class="move-check__text" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>
-                                <ui:Label text="Clap on the green" class="title__label" />
                             </ui:VisualElement>
                             <ui:VisualElement class="title__one" picking-mode="Ignore">
                                 <ui:VisualElement class="title__gfx" picking-mode="Ignore">
                                     <ui:Label text="P2" class="title__badge title__badge--light" />
-                                    <ui:VisualElement name="move-pic-1" class="title__pic--wide" picking-mode="Ignore" />
+                                    <ui:Label text="SWEEP" class="title__move" />
+                                    <ui:Label text="an open hand, to swat the mice" class="title__when" />
                                     <ui:VisualElement name="move-check-1" class="move-check" picking-mode="Ignore">
                                         <ui:VisualElement class="move-check__dot" picking-mode="Ignore" />
                                         <ui:Label name="move-state-1" text="TRY IT" class="move-check__text" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>
-                                <ui:Label text="Sweep an open hand" class="title__label" />
                             </ui:VisualElement>
                             <ui:VisualElement class="title__one" picking-mode="Ignore">
                                 <ui:VisualElement class="title__gfx" picking-mode="Ignore">
                                     <ui:Label text="P3" class="title__badge title__badge--light" />
-                                    <ui:VisualElement name="move-pic-2" class="title__pic--wide" picking-mode="Ignore" />
+                                    <ui:Label text="SHOW A TOOL" class="title__move" />
+                                    <ui:Label text="the one the station asks for" class="title__when" />
                                     <ui:VisualElement name="move-check-2" class="move-check" picking-mode="Ignore">
                                         <ui:VisualElement class="move-check__dot" picking-mode="Ignore" />
                                         <ui:Label name="move-state-2" text="TRY IT" class="move-check__text" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>
-                                <ui:Label text="Show the right tool" class="title__label" />
                             </ui:VisualElement>
                         </ui:VisualElement>
 
