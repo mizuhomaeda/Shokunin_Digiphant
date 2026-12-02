@@ -103,7 +103,7 @@
     font-size: 30px;
     letter-spacing: 2px;
     color: rgba(244, 241, 234, 0.78);
-    margin-bottom: 12px;
+    margin-bottom: 0;
     margin-left: 0;
     margin-right: 0;
     padding: 0;
@@ -139,7 +139,15 @@
 .stat {
     flex-direction: column;
     align-items: flex-end;
+    /* The gap between one reading and the next. Left alone: it is the gap
+       inside a reading that was doing the damage. */
     margin-bottom: 30px;
+}
+
+/* Closed right up under its own label. A line box carries space of its own
+   above the letters, so taking the margin to zero is not enough on its own. */
+.stat .figure {
+    margin-top: -8px;
 }
 
 /* ------------------------------------------------------------- the stars */
@@ -198,9 +206,12 @@
 }
 
 .station {
-    width: 168px;
-    height: 46px;
-    margin-right: -16px;
+    /* Grown with the lettering inside it. The arrow has to stay comfortably
+       bigger than the word, or the point of one arrow ends up touching the
+       letters of the next and the row reads as a single smear. */
+    width: 244px;
+    height: 68px;
+    margin-right: -22px;
     justify-content: center;
     align-items: center;
     -unity-background-image-tint-color: rgba(9, 12, 20, 0.78);
@@ -211,11 +222,15 @@
 
 .station__name {
     -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-SemiBold.ttf");
-    font-size: 15px;
-    letter-spacing: 5px;
-    color: var(--faint);
+    font-size: 28px;
+    letter-spacing: 3px;
+    /* Stronger than --faint. These three words are the only thing on screen
+       saying which part of the job is happening. */
+    color: rgba(244, 241, 234, 0.72);
     -unity-text-align: middle-center;
-    margin: 0 0 0 10px;
+    /* Nudged right, so the word sits in the body of the arrow rather than over
+       the notch cut out of its left edge. */
+    margin: 0 0 0 14px;
     padding: 0;
     transition: color 0.3s ease-out;
 }

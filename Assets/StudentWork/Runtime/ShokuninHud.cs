@@ -252,7 +252,7 @@ public class ShokuninHud : MonoBehaviour
 
         // The arrow shape behind each step. One picture, tinted per step by the
         // stylesheet, stretched to the size the stylesheet gives the element.
-        var arrowTexture = Images.StepArrow(256, 72);
+        var arrowTexture = Images.StepArrow(384, 112);
         var arrow = new StyleBackground(arrowTexture);
         stations.Clear();
         for (int i = 0; i < ShokuninGame.StepCount; i++)
