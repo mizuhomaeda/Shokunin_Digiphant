@@ -87,12 +87,19 @@ public class ShokuninGame : MonoBehaviour
     ///    waits a beat and then slides on, or walks back, by itself. Until now
     ///    something had to call Advance, and nothing in the finished game ever
     ///    did, so a real round stopped dead at the end of the first station.
+    /// 6  One bed of rice gets one attempt, in order, left to right. A bed
+    ///    that was buried in wasabi is finished with and the next slice goes
+    ///    to the next bed along. The working bed used to be counted from the
+    ///    successes alone, so a ruined bed was handed the next slice as well:
+    ///    two heaps of wasabi could pile onto one bed, fish could be laid on
+    ///    top of a ruined one, and the last bed of the five was never offered
+    ///    at all.
     ///
     /// Raise this number whenever the rules change in a way a player would
     /// notice, and write the same number into both rules documents in the
     /// same commit.
     /// </summary>
-    public const string RulesVersion = "5";
+    public const string RulesVersion = "6";
 
     public const int StepCount = 3;
 
@@ -198,6 +205,14 @@ public class ShokuninGame : MonoBehaviour
 
     /// <summary>Beds of rice ruined by too much wasabi, as a bit per bed.</summary>
     public int SpoiledBeds { get; private set; }
+
+    /// <summary>
+    /// How many beds of rice the roll station has finished with, however they
+    /// ended. It counts ruined beds as well as good ones, which is the whole
+    /// point of it: five slices of fish meet five beds of rice, one each, and
+    /// a bed that was buried in wasabi has had its turn.
+    /// </summary>
+    public int BedsUsed { get; private set; }
 
     /// <summary>True if this bed of rice has had too much wasabi put on it.</summary>
     public bool BedIsSpoiled(int bed) => bed >= 1 && bed <= 32
@@ -318,6 +333,7 @@ public class ShokuninGame : MonoBehaviour
         chairLeft = 0f;
         Stock = 0;
         MadeHere = 0;
+        BedsUsed = 0;
         WasabiIsOn = false;
         Held = Prop.None;
         Waiting = Pending.None;
@@ -415,7 +431,13 @@ public class ShokuninGame : MonoBehaviour
         PieceFinished?.Invoke(CurrentStep, perfect);
 
         if (CurrentStep == Step.Chop) SliceCut?.Invoke(MadeHere);
-        else TunaPlaced?.Invoke(MadeHere);
+        else
+        {
+            // The bed the wasabi went on, named the same way both times, so
+            // the fish cannot land on a different bed from its own wasabi.
+            TunaPlaced?.Invoke(BedInUse);
+            BedDone();
+        }
 
         CheckStation();
     }
@@ -459,6 +481,7 @@ public class ShokuninGame : MonoBehaviour
             int bed = BedInUse;
             Stock--;
             MarkBedSpoiled(bed);
+            BedDone();
             WastedFish++;
             PieceLost?.Invoke(CurrentStep);
             BedSpoiled?.Invoke(bed);
@@ -470,6 +493,7 @@ public class ShokuninGame : MonoBehaviour
         if (Stock <= 0) return;
         Stock--;
         WasabiIsOn = false;
+        BedDone();
 
         if (CurrentStep == Step.Plate) ContaminatedSushi++;
         else WastedFish++;
@@ -493,6 +517,7 @@ public class ShokuninGame : MonoBehaviour
 
         Stock--;
         WasabiIsOn = false;
+        BedDone();
 
         if (CurrentStep == Step.Plate) ContaminatedSushi++;
         else WastedFish++;
@@ -503,8 +528,23 @@ public class ShokuninGame : MonoBehaviour
         CheckStation();
     }
 
-    /// <summary>Which bed of rice the roll station is working on, counting from one.</summary>
-    int BedInUse => Mathf.Clamp(MadeHere + 1, 1, Mathf.Max(1, piecesPerPlate));
+    /// <summary>
+    /// Which bed of rice the roll station is working on, counting from one.
+    ///
+    /// Counted from the beds finished with, not from the pieces made. Counting
+    /// the successes meant a ruined bed stayed the working bed, so the next
+    /// slice went to the bed that had just been written off.
+    /// </summary>
+    int BedInUse => Mathf.Clamp(BedsUsed + 1, 1, Mathf.Max(1, piecesPerPlate));
+
+    /// <summary>
+    /// This bed is finished with, whatever happened to it. Only the roll
+    /// station lays food on beds of rice, so only the roll station counts.
+    /// </summary>
+    void BedDone()
+    {
+        if (CurrentStep == Step.Roll) BedsUsed++;
+    }
 
     void MarkBedSpoiled(int bed)
     {
@@ -627,6 +667,7 @@ public class ShokuninGame : MonoBehaviour
     {
         Stock = MadeHere;
         MadeHere = 0;
+        BedsUsed = 0;
         WasabiIsOn = false;
         Held = Prop.None;
         HeldPropChanged?.Invoke(Held);
@@ -651,6 +692,7 @@ public class ShokuninGame : MonoBehaviour
     {
         Stock = 0;
         MadeHere = 0;
+        BedsUsed = 0;
         SpoiledBeds = 0;
         WasabiIsOn = false;
         Held = Prop.None;
@@ -667,6 +709,7 @@ public class ShokuninGame : MonoBehaviour
         PlatesServed++;
         PlatedPieces -= pieces;
         MadeHere = 0;
+        BedsUsed = 0;
         WasabiIsOn = false;
         Held = Prop.None;
         HeldPropChanged?.Invoke(Held);

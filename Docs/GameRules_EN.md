@@ -1,7 +1,7 @@
 # Sushi Chef Elephant: Game Rules
 
 DES INV 202 / DesComp Project 2, Team Shokunin
-Rules version 5
+Rules version 6
 Last updated 2026-12-01
 
 ---
@@ -49,6 +49,8 @@ The rice is already laid out on the screen. It never runs out, so the players do
 First P3 holds up the picture of the wasabi. The meter appears, and the wasabi is shown being ground while the meter moves. When the marker is on the green band, P1 claps or jumps, and the right amount of wasabi goes on one bed of rice.
 
 Then P3 holds up the picture of the sliced tuna. The slice moves left and right above the rice. When it is right over a bed of rice, P1 claps or jumps, and the slice lands on it. This is not meant to be a hard target.
+
+One bed of rice gets one attempt, and the beds are worked left to right. A bed buried in wasabi is finished with, and the next slice goes to the next bed along, so there is no trying the same ruined bed again. Five slices of fish meet five beds of rice, one each.
 
 This repeats until the five slices brought from the chop station are used up. P2 keeps pushing the mice away the whole time. Once the slices are used up, the elephant moves on as long as at least one piece came out right, and at the next station it gets as many tries as it has pieces.
 
