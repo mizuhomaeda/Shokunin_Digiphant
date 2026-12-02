@@ -197,10 +197,28 @@ public static class ShokuninKitchenStage
         // The counter sits at z 3.2 inside the set, and the set's origin is
         // CookSideOffset in front of the elephant, so this lands on the counter
         // itself however long the elephant turns out to be.
+        // The three numbers that decide the framing, named so they can be
+        // adjusted without reading the arithmetic around them.
+        //
+        // AimHeight was 2.0, level with the counter, which put the counter in
+        // the middle of the frame and left the bottom tenth of the screen
+        // empty while the elephant's head ran into the row of station arrows
+        // along the top. Aiming higher tilts the whole shot up, and everything
+        // in it therefore sits lower: the head comes down clear of the arrows
+        // and the counter comes down into the empty strip.
+        //
+        // Distance was 5.4. Closer, so the counter fills more of the width.
+        // The camera moves towards the back wall rather than the shot being
+        // narrowed again, because the field of view is already at 43.
+        const float AimHeight = 2.6f;
+        const float Distance = 4.6f;
+        const float CameraLift = 2.1f;
+
         var counterCentre = elephant.position
                           + toCamera * (CookSideOffset(elephant) - 3.2f)
-                          + Vector3.up * 2.0f;
-        camera.transform.position = counterCentre + toCamera * 5.4f + Vector3.up * 2.2f;
+                          + Vector3.up * AimHeight;
+        camera.transform.position = counterCentre + toCamera * Distance
+                                  + Vector3.up * CameraLift;
         camera.transform.LookAt(counterCentre, Vector3.up);
         Undo.RecordObject(camera, "Face the kitchen to the camera");
 
