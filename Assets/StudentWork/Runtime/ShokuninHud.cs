@@ -633,8 +633,8 @@ public class ShokuninHud : MonoBehaviour
                 // difference is only which way the elephant walks.
                 handoffWord.text = "DONE";
                 handoffWhere.text = waiting == ShokuninGame.Pending.Back
-                    ? "GOING BACK FOR MORE FISH"
-                    : "MOVING TO " + NextStationName();
+                    ? "BACK TO CUT FOR MORE FISH"
+                    : "NEXT UP: " + NextStationName();
             }
         }
 
@@ -654,7 +654,7 @@ public class ShokuninHud : MonoBehaviour
         switch (game.CurrentStep)
         {
             case ShokuninGame.Step.Chop: return "NIGIRI";
-            case ShokuninGame.Step.Roll: return "THE GETA";
+            case ShokuninGame.Step.Roll: return "SERVE";
             default: return "THE NEXT STATION";
         }
     }
@@ -1059,8 +1059,13 @@ public class ShokuninHud : MonoBehaviour
             {
                 float angle = Mathf.PI / 2f + i * Mathf.PI / 5f;
                 float radius = (i % 2 == 0) ? 0.48f : 0.195f;
+
+                // Plus, not minus. SetPixel counts rows from the bottom of the
+                // texture, and subtracting here put the first point of the star
+                // at the bottom, so every star in the game stood on its point
+                // with two points in the air.
                 points[i] = new Vector2(0.5f + Mathf.Cos(angle) * radius,
-                                        0.5f - Mathf.Sin(angle) * radius) * size;
+                                        0.5f + Mathf.Sin(angle) * radius) * size;
             }
 
             var clear = new Color(1f, 1f, 1f, 0f);

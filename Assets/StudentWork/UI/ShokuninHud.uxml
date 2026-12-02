@@ -69,14 +69,19 @@
                 </ui:VisualElement>
 
                 <!--
-                The geta count is here because a plate only goes out at five,
-                and without it there is no way to tell a geta with one piece on
-                it from a geta with four. It is the number the players are
-                working towards.
+                How far along the current plate is. A plate only goes out at
+                five, and without this there is no way to tell one piece
+                waiting from four. It is the number the players are working
+                towards.
+
+                It said ON THE GETA, which is the right word for the board the
+                sushi sits on and a word nobody outside Japan knows. The
+                display is read at a glance by people who have never played
+                this before, so it is not the place to teach vocabulary.
                 -->
                 <ui:VisualElement name="stats" class="corner corner--right" picking-mode="Ignore">
                 <ui:VisualElement class="stat" picking-mode="Ignore">
-                    <ui:Label text="ON THE GETA" class="caption caption--right" />
+                    <ui:Label text="THIS PLATE" class="caption caption--right" />
                     <ui:Label name="geta" text="0/5" class="figure figure--small" />
                 </ui:VisualElement>
                 <ui:VisualElement class="stat" picking-mode="Ignore">
@@ -261,7 +266,7 @@
                         </ui:VisualElement>
                         <ui:VisualElement class="title__step" picking-mode="Ignore">
                             <ui:Label text="3" class="title__step-no" />
-                            <ui:Label text="Five on the geta sends a plate out" class="title__step-what" />
+                            <ui:Label text="Five finished pieces sends one plate out" class="title__step-what" />
                         </ui:VisualElement>
                     </ui:VisualElement>
 
