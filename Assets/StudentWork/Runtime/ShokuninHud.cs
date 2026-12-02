@@ -59,6 +59,8 @@ public class ShokuninHud : MonoBehaviour
     VisualElement root, scrim, alarm, toast;
     VisualElement meterRoot, meterBar, meterGood, meterWarn, meterGloss, meterFlare, meterMarker;
     VisualElement hint, bubble;
+    VisualElement handoff, handoffSweep;
+    Label handoffWord, handoffWhere;
     VisualElement screen, screenStars;
     VisualElement title, topBlock, titleCheckRows;
     Label titleCheckStatus;
@@ -79,6 +81,10 @@ public class ShokuninHud : MonoBehaviour
     int shownWalkAway = -1;
     bool screenIsUp;
     bool titleIsUp;
+
+    /// <summary>What the hand off is currently announcing, so it is only set up once.</summary>
+    ShokuninGame.Pending shownWaiting = ShokuninGame.Pending.None;
+    float handoffStarted;
 
     /// <summary>
     /// One line on the motion check. A move that has happened recently stays
@@ -179,6 +185,11 @@ public class ShokuninHud : MonoBehaviour
         hint = root.Q("hint");
         hintLine = root.Q<Label>("hint-line");
 
+        handoff = root.Q("handoff");
+        handoffWord = root.Q<Label>("handoff-word");
+        handoffWhere = root.Q<Label>("handoff-where");
+        handoffSweep = root.Q("handoff-sweep");
+
         var row = root.Q("stars");
 
         // Everything the display needs is checked in one go, and anything
@@ -195,6 +206,9 @@ public class ShokuninHud : MonoBehaviour
                                  ("meter-good", meterGood), ("meter-gloss", meterGloss),
                                  ("meter-flare", meterFlare), ("meter-marker", meterMarker),
                                  ("hint", hint), ("hint-line", hintLine), ("stars", row),
+                                 ("handoff", handoff), ("handoff-word", handoffWord),
+                                 ("handoff-where", handoffWhere),
+                                 ("handoff-sweep", handoffSweep),
                                  ("bubble", bubble), ("bubble-line", bubbleLine),
                                  ("screen", screen), ("screen-stars", screenStars),
                                  ("screen-kicker", screenKicker),
@@ -331,6 +345,7 @@ public class ShokuninHud : MonoBehaviour
         ShowStations();
         ShowStars();
         ShowMeter();
+        ShowHandoff();
         ShowHint();
         RunWalkAway();
     }
@@ -345,9 +360,15 @@ public class ShokuninHud : MonoBehaviour
     /// </summary>
     void ShowMeter()
     {
+        // Taken off screen entirely once the station is finished, rather than
+        // left in its waiting state. The waiting state hides the green band,
+        // the yellow band and the marker, which left the bare red track lying
+        // there saying nothing anybody could read. The station is over; the
+        // meter has nothing left to say about it.
         bool uses = meter != null
                  && game.CurrentPhase == ShokuninGame.Phase.Cooking
-                 && game.UsesMeter;
+                 && game.UsesMeter
+                 && game.Waiting == ShokuninGame.Pending.None;
 
         meterRoot.EnableInClassList("meter--up", uses);
         if (!uses) return;
@@ -576,6 +597,66 @@ public class ShokuninHud : MonoBehaviour
     void OnStart()
     {
         game.Begin();
+    }
+
+    // ----------------------------------------------------------- the hand off
+
+    /// <summary>
+    /// The beat between a station finishing and the elephant setting off.
+    ///
+    /// Nothing the players do has any effect during it, which is exactly why
+    /// it needs saying out loud: a second of a game not responding reads as a
+    /// game that has broken, not as a game that has been beaten. This says
+    /// that the station is done, says where the elephant is going next, and
+    /// draws the length of the wait as a bar so it is watched rather than
+    /// endured.
+    /// </summary>
+    void ShowHandoff()
+    {
+        var waiting = game.Waiting;
+
+        if (waiting != shownWaiting)
+        {
+            shownWaiting = waiting;
+            bool up = waiting != ShokuninGame.Pending.None;
+
+            handoff.EnableInClassList("handoff--up", up);
+            handoff.EnableInClassList("handoff--back",
+                                      waiting == ShokuninGame.Pending.Back);
+
+            if (up)
+            {
+                handoffStarted = Time.time;
+
+                // Going back is not a failure in this game, so neither line
+                // says it is. The station really is finished either way; the
+                // difference is only which way the elephant walks.
+                handoffWord.text = "DONE";
+                handoffWhere.text = waiting == ShokuninGame.Pending.Back
+                    ? "GOING BACK FOR MORE FISH"
+                    : "MOVING TO " + NextStationName();
+            }
+        }
+
+        if (waiting == ShokuninGame.Pending.None) return;
+
+        float pause = Mathf.Max(0.05f, game.pauseBeforeMoving);
+        float through = Mathf.Clamp01((Time.time - handoffStarted) / pause);
+        handoffSweep.style.width = Length.Percent(through * 100f);
+    }
+
+    /// <summary>
+    /// The station the elephant is about to arrive at, named the way the row
+    /// of arrows at the top of the screen names it, so the two agree.
+    /// </summary>
+    string NextStationName()
+    {
+        switch (game.CurrentStep)
+        {
+            case ShokuninGame.Step.Chop: return "NIGIRI";
+            case ShokuninGame.Step.Roll: return "THE GETA";
+            default: return "THE NEXT STATION";
+        }
     }
 
     // ------------------------------------------------------ the motion check

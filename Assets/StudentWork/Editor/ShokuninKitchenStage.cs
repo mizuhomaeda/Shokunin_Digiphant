@@ -388,9 +388,12 @@ public static class ShokuninKitchenStage
     /// has a flat ceiling. It is what tells you the counter is the important
     /// part of the room before you have looked at anything on it.
     ///
-    /// It may well sit above the top of the shot, in which case it costs
-    /// nothing and can stay. It is built as its own group so it can be
-    /// switched off from the menu without rebuilding the kitchen.
+    /// Built switched off, and left that way unless somebody asks for it.
+    /// With the camera where it is, the frame sits above the top of the shot
+    /// and all that reaches the picture is the shadow it throws down the back
+    /// wall, which reads as a fault rather than as a beam. It is its own group
+    /// so "Ceiling frame on or off" can bring it back without rebuilding the
+    /// kitchen, for a wider shot or a different camera height.
     /// </summary>
     static void BuildCeilingFrame(Transform parent, Material frame, Material glow)
     {
@@ -424,6 +427,10 @@ public static class ShokuninKitchenStage
                      new Vector3(-5.1f + i * 3.4f, Height + 0.02f, -1.4f),
                      new Vector3(0.5f, 0.03f, 0.5f), glow);
         }
+
+        // Off by default. Everything above is still built, so turning it on is
+        // one menu command and not a rebuild.
+        box.SetActive(false);
     }
 
     [MenuItem("DigiPhant/Shokunin/Ceiling frame on or off", false, 3)]
@@ -431,7 +438,13 @@ public static class ShokuninKitchenStage
     {
         if (!NotWhilePlaying("Ceiling frame on or off")) return;
 
-        var box = GameObject.Find(CeilingFrameName);
+        // Looked up through the stage root rather than with GameObject.Find,
+        // which only ever returns active objects. The frame is built switched
+        // off, so Find would report it missing and there would be no way back
+        // to switching it on.
+        var stage = GameObject.Find(RootName);
+        var found = stage != null ? stage.transform.Find(CeilingFrameName) : null;
+        var box = found != null ? found.gameObject : null;
         if (box == null)
         {
             Debug.LogWarning("Shokunin: there is no ceiling frame in the scene. "

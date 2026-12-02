@@ -1108,3 +1108,74 @@
     translate: -6px 22px;
     opacity: 0.22;
 }
+
+/* ------------------------------------------------------------- the hand off
+
+   The beat between a station being finished and the elephant setting off. It
+   is the only moment in the round where nothing the players do has any
+   effect, so it is the one moment that has to say so out loud.
+
+   Centred and large, because it is read from across a room by people who are
+   standing up with their hands in the air.
+*/
+
+.handoff {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 34%;
+    align-items: center;
+    opacity: 0;
+    scale: 0.9 0.9;
+    transition: opacity 0.16s ease-out, scale 0.22s ease-out;
+    transform-origin: center;
+}
+
+.handoff--up {
+    opacity: 1;
+    scale: 1 1;
+}
+
+.handoff__word {
+    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Bold.ttf");
+    font-size: 86px;
+    letter-spacing: 10px;
+    color: var(--paper);
+    -unity-text-align: middle-center;
+    margin: 0;
+    padding: 0;
+}
+
+/* Where the elephant is going, under where it has been. Amber, the colour the
+   rest of the display uses for something the players still have. */
+.handoff__where {
+    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-SemiBold.ttf");
+    font-size: 19px;
+    letter-spacing: 6px;
+    color: var(--amber);
+    -unity-text-align: middle-center;
+    margin: 10px 0 0 0;
+    padding: 0;
+}
+
+/* Going back is not a failure in this game, so it is not red. It is the same
+   announcement in a cooler colour, with the reason underneath. */
+.handoff--back .handoff__where {
+    color: rgb(150, 196, 214);
+}
+
+/* The pause, drawn. A bar that fills while the beat runs, so the wait is
+   something the players watch finish instead of something they endure. */
+.handoff__track {
+    width: 260px;
+    height: 3px;
+    background-color: var(--ghost);
+    margin-top: 26px;
+    overflow: hidden;
+}
+
+.handoff__sweep {
+    height: 3px;
+    width: 0;
+    background-color: var(--paper);
+}

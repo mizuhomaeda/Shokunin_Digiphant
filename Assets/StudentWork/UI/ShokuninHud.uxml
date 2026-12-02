@@ -93,6 +93,26 @@
 
         </ui:VisualElement>
 
+        <!--
+        The hand off, shown for the beat between a station finishing and the
+        elephant setting off.
+
+        That pause used to be a second of nothing at all, which reads as the
+        game having broken rather than as the game having been beaten. Three
+        people who have just got their fifth slice need telling that they got
+        it, and telling where the elephant is about to go, before it goes.
+
+        The bar under the words wipes across while the pause runs, so the
+        length of the wait is something the players can see rather than guess.
+        -->
+        <ui:VisualElement name="handoff" class="handoff" picking-mode="Ignore">
+            <ui:Label name="handoff-word" text="DONE" class="handoff__word" />
+            <ui:Label name="handoff-where" text="" class="handoff__where" />
+            <ui:VisualElement name="handoff-track" class="handoff__track" picking-mode="Ignore">
+                <ui:VisualElement name="handoff-sweep" class="handoff__sweep" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
         <!-- One short line, in the middle of the screen, when something happens. -->
         <ui:VisualElement name="toast" class="toast" picking-mode="Ignore">
             <ui:Label name="toast-line" text="" class="toast__line" />

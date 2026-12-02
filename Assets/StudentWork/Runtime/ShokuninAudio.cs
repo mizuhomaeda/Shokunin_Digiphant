@@ -49,7 +49,7 @@ public class ShokuninAudio : MonoBehaviour
     float rushMix;
 
     AudioClip cut, grate, punyu, plate, miss, nearly, star, cleared, closed, back;
-    AudioClip good, perfect, swat, squeakIn, squeakOut, chair;
+    AudioClip good, perfect, swat, squeakIn, squeakOut, chair, station;
 
     /// <summary>
     /// The mice belong to another member and have no event for one arriving or
@@ -61,6 +61,9 @@ public class ShokuninAudio : MonoBehaviour
     Transform pack;
     int miceSeen;
     float swungAt = -10f;
+
+    /// <summary>So the station chime fires once, on the beat it starts.</summary>
+    ShokuninGame.Pending heardWaiting = ShokuninGame.Pending.None;
 
     // The yo scale over two octaves, in hertz. Index 0 is D4.
     static readonly float[] Scale = { 293.665f, 329.628f, 391.995f, 440f,
@@ -145,6 +148,21 @@ public class ShokuninAudio : MonoBehaviour
     {
         Music();
         Mice();
+        Station();
+    }
+
+    /// <summary>
+    /// The chime for a station that has nothing left to do. The rules raise no
+    /// event for it, so the waiting state is watched instead, which is the same
+    /// thing the display does to put its hand off banner up.
+    /// </summary>
+    void Station()
+    {
+        var waiting = game.Waiting;
+        if (waiting == heardWaiting) return;
+
+        heardWaiting = waiting;
+        if (waiting != ShokuninGame.Pending.None) Play(station, 0.95f);
     }
 
     /// <summary>
@@ -395,6 +413,13 @@ public class ShokuninAudio : MonoBehaviour
         // The elephant getting up on the chair. A knock and a low thump, for
         // something heavy leaving the floor in a hurry.
         chair = Chair();
+
+        // A station finished. Three notes up with a taiko under them: bigger
+        // than the chime for one piece, smaller than clearing a stage, which
+        // is exactly where finishing a station sits. It fills the beat the
+        // elephant stands still for, so that beat does not sound like the game
+        // having stopped.
+        station = StationChime();
 
         // Stage cleared. The scale climbing.
         cleared = Sequence("Shokunin cleared",
@@ -706,6 +731,24 @@ public class ShokuninAudio : MonoBehaviour
         Seam(data, Rate / 700);
         Limit(data);
         return Wrap(name, data);
+    }
+
+    /// <summary>
+    /// A station finished: three notes of the scale climbing, over one taiko.
+    /// </summary>
+    static AudioClip StationChime()
+    {
+        var data = new float[Mathf.RoundToInt(0.95f * Rate)];
+        float[] notes = { 440f, 587.330f, 783.991f };
+        for (int i = 0; i < notes.Length; i++)
+            Pluck(data, Mathf.RoundToInt(i * 0.085f * Rate), notes[i],
+                  0.75f, 0.30f, 0.9992f);
+
+        Drum(data, 0, 0.34f, 120f, 60f);
+
+        Seam(data, Rate / 400);
+        Limit(data);
+        return Wrap("Shokunin station", data);
     }
 
     /// <summary>The elephant up onto the chair: a knock, then a low thump.</summary>
