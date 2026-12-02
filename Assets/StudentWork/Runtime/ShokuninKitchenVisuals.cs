@@ -195,7 +195,7 @@ public class ShokuninKitchenVisuals : MonoBehaviour
     // ------------------------------------------------- which bed is in play
 
     /// <summary>
-    /// An arrow over the bed of rice that is in play, and a lamp above it.
+    /// An arrow over the bed of rice that is in play.
     ///
     /// Five identical beds of rice in a row look like five choices, and only
     /// one of them is the one the wasabi and the fish are going to. Without
@@ -203,9 +203,11 @@ public class ShokuninKitchenVisuals : MonoBehaviour
     /// what happened last time, and the one who has to let the fish go has no
     /// way of knowing where to let it go.
     ///
-    /// The bed is not lifted. A bed of rice that rises off the counter when it
-    /// is your turn reads as the rice doing something rather than as the game
-    /// telling you something.
+    /// The bed is not lifted, and nothing is lit. A bed of rice that rises off
+    /// the counter reads as the rice doing something rather than as the game
+    /// telling you something, and a lamp over the rice blew out the whole
+    /// counter: it cost the players the one thing the marker exists to help
+    /// them see, which is where the food is.
     /// </summary>
     void RunBedMarker()
     {
@@ -231,8 +233,11 @@ public class ShokuninKitchenVisuals : MonoBehaviour
 
         // Bobbing, because a still arrow over a still bed of rice in a still
         // kitchen is easy to stop seeing.
-        float bob = Mathf.Sin(Time.time * 3.4f) * 0.035f;
-        bedMarker.localPosition = bed.localPosition + new Vector3(0f, 0.52f + bob, 0f);
+        // There is only about 0.19 between the top of the rice and the fish
+        // floating above it, so the arrow lives in that gap rather than above
+        // the fish, where it was competing with the thing being aimed.
+        float bob = Mathf.Sin(Time.time * 3.4f) * 0.02f;
+        bedMarker.localPosition = bed.localPosition + new Vector3(0f, 0.24f + bob, 0f);
     }
 
     void BuildBedMarker()
@@ -242,36 +247,69 @@ public class ShokuninKitchenVisuals : MonoBehaviour
         bedMarker = new GameObject("Bed Marker").transform;
         bedMarker.SetParent(bedsRoot, false);
 
-        // Amber, the colour the display uses for something the players still
-        // have, and bright enough in its own right that it does not depend on
-        // where the counter lights happen to fall.
-        var glow = ShokuninFood.Make("Bed Marker", null, 0.2f);
-        glow.color = new Color(1f, 0.74f, 0.26f);
-        if (glow.HasProperty("_BaseColor")) glow.SetColor("_BaseColor", glow.color);
-        glow.EnableKeyword("_EMISSION");
-        if (glow.HasProperty("_EmissionColor"))
-            glow.SetColor("_EmissionColor", new Color(1f, 0.62f, 0.16f) * 2.2f);
+        // Vermilion, the colour this game already uses for the noren and for
+        // danger. Everything else on this counter is cream, rice, pale wood and
+        // amber, so red is the one colour nothing else here can be mistaken
+        // for. Barely any emission: the grade in this scene blooms anything
+        // brighter than white, and a marker that blooms is a smear.
+        var paint = ShokuninFood.Make("Bed Marker", null, 0.25f);
+        paint.color = new Color(0.84f, 0.22f, 0.16f);
+        if (paint.HasProperty("_BaseColor")) paint.SetColor("_BaseColor", paint.color);
+        paint.EnableKeyword("_EMISSION");
+        if (paint.HasProperty("_EmissionColor"))
+            paint.SetColor("_EmissionColor", new Color(0.5f, 0.09f, 0.05f));
 
-        // A cone standing on its point, which is an arrow pointing down at the
-        // bed under it.
-        var head = Part(PrimitiveType.Cylinder, "Head", bedMarker,
-                        new Vector3(0f, 0.09f, 0f), new Vector3(0.17f, 0.09f, 0.17f), glow);
-        head.transform.localRotation = Quaternion.Euler(180f, 0f, 0f);
-        head.transform.localScale = new Vector3(0.17f, 0.09f, 0.17f);
+        // An actual cone, point down. The first attempt used a cylinder, which
+        // Unity has, rather than a cone, which it does not, so what hung over
+        // the rice was a peg and read as one.
+        var head = new GameObject("Head");
+        head.transform.SetParent(bedMarker, false);
+        head.transform.localPosition = Vector3.zero;
+        head.transform.localScale = new Vector3(0.13f, 0.10f, 0.13f);
+        head.AddComponent<MeshFilter>().sharedMesh = Cone(14);
+        head.AddComponent<MeshRenderer>().sharedMaterial = paint;
 
         Part(PrimitiveType.Cube, "Shaft", bedMarker,
-             new Vector3(0f, 0.3f, 0f), new Vector3(0.045f, 0.22f, 0.045f), glow);
+             new Vector3(0f, 0.13f, 0f), new Vector3(0.04f, 0.06f, 0.04f), paint);
+    }
 
-        // A small lamp, so the bed itself is lit and not only pointed at.
-        var lamp = new GameObject("Bed Lamp");
-        lamp.transform.SetParent(bedMarker, false);
-        lamp.transform.localPosition = new Vector3(0f, 0.1f, 0f);
-        var light = lamp.AddComponent<Light>();
-        light.type = LightType.Point;
-        light.color = new Color(1f, 0.82f, 0.52f);
-        light.range = 1.5f;
-        light.intensity = 2.6f;
-        light.shadows = LightShadows.None;
+    /// <summary>
+    /// A cone with its point at the origin and its base one unit up, so
+    /// scaling it sets how tall and how wide the arrow head is and the point
+    /// stays where the object is put.
+    /// </summary>
+    static Mesh Cone(int sides)
+    {
+        var mesh = new Mesh { name = "Shokunin Cone" };
+
+        var vertices = new Vector3[sides + 2];
+        vertices[0] = Vector3.zero;
+        for (int i = 0; i < sides; i++)
+        {
+            float around = i / (float)sides * Mathf.PI * 2f;
+            vertices[i + 1] = new Vector3(Mathf.Cos(around) * 0.5f, 1f,
+                                          Mathf.Sin(around) * 0.5f);
+        }
+        vertices[sides + 1] = new Vector3(0f, 1f, 0f);
+
+        var triangles = new int[sides * 6];
+        int at = 0;
+        for (int i = 0; i < sides; i++)
+        {
+            int a = i + 1;
+            int b = (i + 1) % sides + 1;
+
+            // Wound so the outside faces out. The other way round the cone is
+            // inside out, which looks like a hole rather than like a mistake.
+            triangles[at++] = 0; triangles[at++] = a; triangles[at++] = b;
+            triangles[at++] = sides + 1; triangles[at++] = b; triangles[at++] = a;
+        }
+
+        mesh.vertices = vertices;
+        mesh.triangles = triangles;
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        return mesh;
     }
 
     // ------------------------------------------------------------ the chop
