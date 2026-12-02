@@ -99,12 +99,16 @@ public class ShokuninGame : MonoBehaviour
     ///    a lamp. The rules used to say any free bed would do, which was never
     ///    built and could not be: the wasabi goes on one named bed, so fish
     ///    landing anywhere else would finish a piece with no wasabi on it.
+    /// 8  The geta is aimed at the same way. The free space on it is marked
+    ///    and the sushi has to be let go over that space, instead of over the
+    ///    middle of the station while the piece appeared wherever the next
+    ///    free slot happened to be.
     ///
     /// Raise this number whenever the rules change in a way a player would
     /// notice, and write the same number into both rules documents in the
     /// same commit.
     /// </summary>
-    public const string RulesVersion = "7";
+    public const string RulesVersion = "8";
 
     public const int StepCount = 3;
 

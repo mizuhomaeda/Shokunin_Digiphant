@@ -211,9 +211,15 @@ public class ShokuninKitchenVisuals : MonoBehaviour
     /// </summary>
     void RunBedMarker()
     {
+        // Both stations where something is dropped. The geta asks the same
+        // question as the beds of rice, which free place is this one going to,
+        // and it needs the same answer.
+        bool dropping = game.CurrentStep == ShokuninGame.Step.Roll
+                     || game.CurrentStep == ShokuninGame.Step.Plate;
+
         bool wanted = bedsRoot != null
                    && game.CurrentPhase == ShokuninGame.Phase.Cooking
-                   && game.CurrentStep == ShokuninGame.Step.Roll
+                   && dropping
                    && game.Waiting == ShokuninGame.Pending.None;
 
         if (!wanted)
@@ -225,19 +231,45 @@ public class ShokuninKitchenVisuals : MonoBehaviour
         if (bedMarker == null) BuildBedMarker();
         if (bedMarker == null) return;
 
-        var bed = Bed(game.BedsUsed + 1);
-        if (bed == null) { bedMarker.gameObject.SetActive(false); return; }
+        Transform under;
+        Vector3 where;
+        float clearance;
+
+        if (game.CurrentStep == ShokuninGame.Step.Roll)
+        {
+            var bed = Bed(game.BedsUsed + 1);
+            if (bed == null) { bedMarker.gameObject.SetActive(false); return; }
+
+            under = bed.parent;
+            where = bed.localPosition;
+
+            // The bed's position is its middle, so clearing the rice means
+            // half its height plus a little.
+            clearance = ShokuninNeta.RiceSize.y * 0.5f + 0.03f;
+        }
+        else
+        {
+            if (tray == null) { bedMarker.gameObject.SetActive(false); return; }
+
+            under = tray;
+            where = GetaSlot(game.PlatedPieces + 1);
+            clearance = ShokuninNeta.RiceSize.y * 0.5f + 0.02f;
+        }
 
         bedMarker.gameObject.SetActive(true);
-        bedMarker.SetParent(bed.parent, false);
+        bedMarker.SetParent(under, false);
 
         // Bobbing, because a still arrow over a still bed of rice in a still
         // kitchen is easy to stop seeing.
-        // There is only about 0.19 between the top of the rice and the fish
-        // floating above it, so the arrow lives in that gap rather than above
-        // the fish, where it was competing with the thing being aimed.
-        float bob = Mathf.Sin(Time.time * 3.4f) * 0.02f;
-        bedMarker.localPosition = bed.localPosition + new Vector3(0f, 0.24f + bob, 0f);
+        //
+        // There is only about 0.19 between the food and the piece floating
+        // above it, so the arrow lives in that gap rather than above the
+        // floating piece, where it was competing with the thing being aimed.
+        // Low enough that at the bottom of its bob the point all but touches
+        // the rice.
+        float bob = Mathf.Sin(Time.time * 3.4f) * 0.015f;
+        bedMarker.localPosition = where
+                               + new Vector3(0f, clearance + 0.015f + bob, 0f);
     }
 
     void BuildBedMarker()

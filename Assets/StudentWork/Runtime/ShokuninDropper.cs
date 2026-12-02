@@ -7,13 +7,14 @@ using UnityEngine;
 /// There a piece of food hangs in the air above the station and slides left
 /// and right, and P1 drops it by clapping.
 ///
-/// What counts as landing it depends on the station. At the geta it is near
-/// enough to the middle. At the roll station it is over the bed of rice the
-/// fish is actually going onto, which moves along the row as the beds are
-/// used up. It used to be the middle of the station there as well, so the
-/// fish appeared on a bed at the left while the only place it could be
-/// released was the centre: the players were aiming at one thing and hitting
-/// another, and there was nothing on screen admitting it.
+/// Landing it means letting it go over the place it is going to: the bed of
+/// rice at the roll station, the free slot on the geta at the plate station.
+/// Both of those move along as the row fills up.
+///
+/// Both used to be judged against the middle of the station while the food
+/// appeared wherever the next free place happened to be, so the players were
+/// aiming at one thing and hitting another, with nothing on screen admitting
+/// it. The red arrow in ShokuninKitchenVisuals marks the place.
 ///
 /// The piece is built from primitives here so that nothing has to be set up
 /// by hand. Replacing it with real artwork later means changing BuildPiece
@@ -23,6 +24,13 @@ using UnityEngine;
 [RequireComponent(typeof(ShokuninGame))]
 public class ShokuninDropper : MonoBehaviour
 {
+    /// <summary>
+    /// How many pieces fit along the geta. A layout number, not a rule, so it
+    /// lives here and in ShokuninKitchenVisuals.GetaSlot rather than in the
+    /// rules file. The two have to agree.
+    /// </summary>
+    const int GetaSlots = 5;
+
     [Tooltip("How far to each side the piece swings, in metres.")]
     [Min(0.2f)] public float swing = 0.95f;
 
@@ -156,10 +164,11 @@ public class ShokuninDropper : MonoBehaviour
     {
         if (!game.DropIsLive || piece == null || falling > 0f) return;
 
-        bool onRice = game.CurrentStep == ShokuninGame.Step.Roll;
+        // Both drop stations are aimed at a place now, not at the middle, so
+        // both use the narrower window. Nothing is left using the old one.
         float off = Mathf.Abs(OffsetFromCentre() - TargetOffset());
-        fallWasGood = off <= (onRice ? bedTolerance : tolerance);
-        bool perfect = off <= (onRice ? bedPerfect : perfectTolerance);
+        fallWasGood = off <= bedTolerance;
+        bool perfect = off <= bedPerfect;
 
         falling = fallSeconds;
         fallFrom = piece.localPosition.y;
@@ -183,14 +192,42 @@ public class ShokuninDropper : MonoBehaviour
     /// </summary>
     public float TargetOffset()
     {
-        if (game.CurrentStep != ShokuninGame.Step.Roll) return 0f;
+        if (game.CurrentStep == ShokuninGame.Step.Roll)
+        {
+            var station = stations[(int)ShokuninGame.Step.Roll];
+            var beds = station != null ? station.Find("Rice Beds") : null;
+            if (beds == null || beds.childCount == 0) return 0f;
 
-        var station = stations[(int)ShokuninGame.Step.Roll];
-        var beds = station != null ? station.Find("Rice Beds") : null;
-        if (beds == null || beds.childCount == 0) return 0f;
+            int index = Mathf.Clamp(game.BedsUsed, 0, beds.childCount - 1);
+            return beds.localPosition.x + beds.GetChild(index).localPosition.x;
+        }
 
-        int index = Mathf.Clamp(game.BedsUsed, 0, beds.childCount - 1);
-        return beds.localPosition.x + beds.GetChild(index).localPosition.x;
+        if (game.CurrentStep == ShokuninGame.Step.Plate)
+        {
+            // The free space on the geta, which moves one slot along with
+            // every piece that lands. The geta had the same fault as the beds
+            // of rice: the piece appeared in the next free slot wherever it
+            // was let go, so the only place it could be let go was the middle
+            // and that was never where the slot was.
+            var station = stations[(int)ShokuninGame.Step.Plate];
+            var tray = station != null ? station.Find("Serving Tray") : null;
+            if (tray == null) return 0f;
+
+            int slot = Mathf.Clamp(game.PlatedPieces, 0, GetaSlots - 1);
+            return tray.localPosition.x + GetaSlotOffset(slot);
+        }
+
+        return 0f;
+    }
+
+    /// <summary>
+    /// Where one slot of the geta sits along the board, in the tray's own
+    /// sideways direction. The same numbers ShokuninKitchenVisuals lays the
+    /// finished sushi out with, so what is aimed at is where the piece lands.
+    /// </summary>
+    public static float GetaSlotOffset(int slot)
+    {
+        return -0.72f + Mathf.Clamp(slot, 0, GetaSlots - 1) * 0.36f;
     }
 
     /// <summary>How far the piece is from the middle of the station, in metres.</summary>

@@ -194,8 +194,11 @@ public static class ShokuninLook
         tone.mode.Override(TonemappingMode.ACES);
 
         var colour = Get<ColorAdjustments>(profile);
-        colour.postExposure.Override(0.35f);
-        colour.contrast.Override(14f);
+        // Was 0.35, which lifted the whole picture and took the night out of
+        // the room. The light in this kitchen is supposed to come from four
+        // lamps over the counter, not from the exposure.
+        colour.postExposure.Override(-0.1f);
+        colour.contrast.Override(22f);
         colour.saturation.Override(6f);
         colour.colorFilter.Override(new Color(1f, 0.97f, 0.92f));
 
@@ -204,8 +207,8 @@ public static class ShokuninLook
         balance.tint.Override(2f);
 
         var vignette = Get<Vignette>(profile);
-        vignette.intensity.Override(0.32f);
-        vignette.smoothness.Override(0.42f);
+        vignette.intensity.Override(0.42f);
+        vignette.smoothness.Override(0.45f);
 
         var curves = Get<ShadowsMidtonesHighlights>(profile);
         curves.shadows.Override(new Vector4(0.92f, 0.95f, 1.06f, 0f));

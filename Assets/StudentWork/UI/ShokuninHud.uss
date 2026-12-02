@@ -1179,3 +1179,46 @@
     width: 0;
     background-color: var(--paper);
 }
+
+/* --------------------------------------------------- text over the kitchen
+
+   Every word the players actually have to read sits straight on the picture,
+   and the picture is a pale counter under warm lamps. White on cream is not
+   readable, and darkening the room is not a fix on its own: the counter is
+   the brightest thing in the shot by design, and that is exactly where the
+   words are.
+
+   A hard shadow behind each piece of text costs nothing and works whatever
+   the lighting is doing underneath it. It goes on the text that has to be
+   read in a hurry, not on the small captions, which sit in the dark wash at
+   the top and would only look muddy.
+*/
+
+.hint__line,
+.handoff__word,
+.handoff__where,
+.toast__line,
+.figure,
+.meter__caption,
+.bubble__line {
+    text-shadow: 0 2px 7px rgba(14, 10, 8, 0.95);
+}
+
+/* The big ones carry a second, tighter shadow as well, so the letter shapes
+   keep an edge instead of sitting in a soft dark cloud. */
+.handoff__word {
+    text-shadow: 0 2px 4px rgba(14, 10, 8, 1);
+}
+
+/* The one line telling the players what to do right now. It was white on a
+   lit counter, which is the worst case in the whole display, so it gets a
+   band of its own behind it rather than only a shadow.
+
+   On the label, not on .hint. That element is stretched across the whole
+   screen to centre what is inside it, so a background there would paint a bar
+   from edge to edge. */
+.hint__line {
+    background-color: rgba(14, 10, 8, 0.52);
+    border-radius: 3px;
+    padding: 7px 20px 9px 20px;
+}

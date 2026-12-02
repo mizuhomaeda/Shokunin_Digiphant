@@ -11,8 +11,8 @@ using UnityEngine;
 /// right, nearly right, and wrong. Delete this component once the real input
 /// and the real display are in.
 ///
-/// Keys: Return start, S right, A nearly, F wrong, T trunk swing, C chair,
-/// R back to the title.
+/// Keys: Return start, Space a real clap, S right, A nearly, F wrong,
+/// T trunk swing, C chair, R back to the title.
 /// </summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(ShokuninGame))]
@@ -21,6 +21,7 @@ public class ShokuninTestPanel : MonoBehaviour
     ShokuninGame game;
     ShokuninMice mice;
     ShokuninDropper dropper;
+    ShokuninMeter meter;
     readonly List<string> lines = new List<string>();
 
     void Awake()
@@ -30,6 +31,7 @@ public class ShokuninTestPanel : MonoBehaviour
         game = GetComponent<ShokuninGame>();
         mice = GetComponent<ShokuninMice>();
         dropper = GetComponent<ShokuninDropper>();
+        meter = GetComponent<ShokuninMeter>();
 
         game.Shout += Say;
         game.StepChanged += step => Say("-> station: " + step);
@@ -60,6 +62,7 @@ public class ShokuninTestPanel : MonoBehaviour
 
 #if ENABLE_LEGACY_INPUT_MANAGER
         if (Input.GetKeyDown(KeyCode.S)) Success();
+        if (Input.GetKeyDown(KeyCode.Space)) Clap();
         if (Input.GetKeyDown(KeyCode.A)) NearMiss();
         if (Input.GetKeyDown(KeyCode.F)) Failure();
         if (Input.GetKeyDown(KeyCode.T)) Swing();
@@ -105,6 +108,38 @@ public class ShokuninTestPanel : MonoBehaviour
 
         if (game.UsesMeter) game.Miss();
         else game.DropMissed();
+    }
+
+    /// <summary>
+    /// P1's clap, for real. Everything else on this panel writes the result
+    /// straight into the rules, which is how the whole game was tested without
+    /// anybody noticing that the aim and the landing did not agree. This is
+    /// the only button that goes through the meter and the floating food the
+    /// way a player's clap does, so it is the only one that tests where the
+    /// food actually has to be let go.
+    /// </summary>
+    void Clap()
+    {
+        if (game.MeterIsLive && meter != null) { meter.Press(); return; }
+        if (game.DropIsLive && dropper != null) dropper.Press();
+    }
+
+    /// <summary>
+    /// The numbers behind the drop, so the window can be seen rather than
+    /// guessed at from whether a press worked.
+    /// </summary>
+    string DropReadout()
+    {
+        if (dropper == null || !game.DropIsLive) return "";
+
+        float at = dropper.OffsetFromCentre();
+        float target = dropper.TargetOffset();
+        float off = Mathf.Abs(at - target);
+
+        return string.Format("piece {0:0.00}  target {1:0.00}  off {2:0.00}  window {3:0.00} ({4})",
+                             at, target, off, dropper.bedTolerance,
+                             off <= dropper.bedPerfect ? "PERFECT"
+                           : off <= dropper.bedTolerance ? "hit" : "miss");
     }
 
     void Swing()
@@ -163,6 +198,11 @@ public class ShokuninTestPanel : MonoBehaviour
                       + "<color=#AAAAAA>not part of the game</color>",
                         new GUIStyle(GUI.skin.label) { richText = true, fontSize = 11 });
 
+        var readout = DropReadout();
+        if (readout != "")
+            GUILayout.Label("<color=#9BC4D6>" + readout + "</color>",
+                            new GUIStyle(GUI.skin.label) { wordWrap = true });
+
         GUILayout.Label("<b>" + WhatIsHappening() + "</b>",
                         new GUIStyle(GUI.skin.label) { richText = true, fontSize = 11 });
 
@@ -185,6 +225,7 @@ public class ShokuninTestPanel : MonoBehaviour
         GUI.enabled = cooking && !moving;
 
         if (GUILayout.Button("SUCCESS\none step", GUILayout.Height(44f))) Success();
+        if (GUILayout.Button("CLAP\nreal press", GUILayout.Height(44f))) Clap();
         if (GUILayout.Button("MISS\nruins the piece", GUILayout.Height(44f))) Failure();
         if (GUILayout.Button("NEARLY\ntry again", GUILayout.Height(44f))) NearMiss();
 

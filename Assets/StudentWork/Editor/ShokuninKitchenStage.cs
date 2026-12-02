@@ -285,6 +285,15 @@ public static class ShokuninKitchenStage
         var lights = Group("Lighting", parent, Vector3.zero);
         var warm = new Color(1f, 0.89f, 0.72f);
 
+        // The room's own light, before any lamp in it. This was left at the
+        // default, which fills every surface from the sky evenly and is most
+        // of why the kitchen came out bright and flat however the lamps were
+        // set. A sushi counter at night has almost none of it. Dropping it to
+        // a dark warm trickle is what lets the spotlights below read as
+        // spotlights rather than as slightly brighter patches.
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+        RenderSettings.ambientLight = new Color(0.085f, 0.072f, 0.062f);
+
         // One spotlight straight down over each station.
         //
         // These were point lights before, and that is why the room looked
@@ -313,14 +322,19 @@ public static class ShokuninKitchenStage
             // over the work rather than as a brighter patch of the same light.
             light.color = new Color(1f, 0.86f, 0.64f);
             light.range = 10f;
-            light.spotAngle = 58f;
-            light.innerSpotAngle = 26f;
-            light.intensity = 4.5f;
+
+            // Tighter than it was, and with the inner angle close to the outer
+            // one, which is what gives the pool an edge instead of a long fade.
+            // A wide soft cone over a lit room is indistinguishable from no
+            // spotlight at all.
+            light.spotAngle = 46f;
+            light.innerSpotAngle = 30f;
+            light.intensity = 5.2f;
 
             // Shadows on, because the pool only reads as a pool if the things
             // standing in it drop something onto the counter.
             light.shadows = LightShadows.Soft;
-            light.shadowStrength = 0.72f;
+            light.shadowStrength = 0.9f;
         }
 
         // The warmth of the room, which the spotlights on their own cannot
@@ -361,7 +375,7 @@ public static class ShokuninKitchenStage
         spread.type = LightType.Point;
         spread.color = new Color(1f, 0.90f, 0.76f);
         spread.range = 22f;
-        spread.intensity = 0.6f;
+        spread.intensity = 0.18f;
         spread.shadows = LightShadows.None;
 
         // One dim light at the back, so the shoji glow rather than going
@@ -375,7 +389,8 @@ public static class ShokuninKitchenStage
         fill.type = LightType.Point;
         fill.color = new Color(1f, 0.93f, 0.83f);
         fill.range = 16f;
-        fill.intensity = 0.8f;
+        // The shoji at the back still has to glow, so this one is cut least.
+        fill.intensity = 0.45f;
         fill.shadows = LightShadows.None;
     }
 
