@@ -615,6 +615,12 @@
 
 /* ---------------------------------------------------- both screens' ground */
 
+/* The left of the screen belongs to the tracking panel, which the DigiPhant
+   controller draws over everything while the game is running and which the
+   players need on this screen to choose their group size and start the
+   camera. Both cards keep clear of it rather than sitting under it: a card
+   centred on the screen has its left third covered, which is what made the
+   start screen look as though it was clipped off the left edge. */
 .screen,
 .title {
     position: absolute;
@@ -622,6 +628,8 @@
     top: 0;
     right: 0;
     bottom: 0;
+    padding-left: 560px;
+    padding-right: 40px;
     align-items: center;
     justify-content: center;
     background-color: rgba(10, 8, 7, 0.74);
@@ -649,8 +657,8 @@
 }
 
 .title__card {
-    width: 88%;
-    max-width: 1560px;
+    width: 100%;
+    max-width: 1340px;
     translate: 0 14px;
     transition: translate 0.42s ease-out;
 }
@@ -660,7 +668,7 @@
 }
 
 .screen__card {
-    width: 88%;
+    width: 100%;
     max-width: 1000px;
     scale: 0.94 0.94;
     transition: scale 0.4s ease-out;
