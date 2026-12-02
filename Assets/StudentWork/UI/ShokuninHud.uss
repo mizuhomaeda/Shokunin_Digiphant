@@ -720,3 +720,193 @@
 .button--spent {
     opacity: 0.3;
 }
+
+/* -------------------------------------------------------- the title screen */
+
+/*
+    The screen the game opens on, and the one both endings come back to.
+
+    The kitchen stays visible behind it. A title screen that covers the game
+    completely throws away the one picture that says what this is, and the
+    kitchen behind a dark wash is a better backdrop than anything that could
+    be drawn here.
+
+    The sushi feeling is carried by three things and no more: a vermilion
+    stripe down the left edge in place of a noren, a small square seal above
+    the name, and a lot of empty paper. Nothing is decorated. A shop sign is
+    one word on a clean ground, and anything added to that reads as a poster.
+*/
+.title {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(10, 8, 7, 0.72);
+    display: none;
+    opacity: 0;
+    transition: opacity 0.45s ease-out;
+}
+
+.title--up {
+    display: flex;
+    opacity: 1;
+}
+
+.title__card {
+    flex-direction: row;
+    width: 660px;
+    background-color: rgb(244, 241, 234);
+    border-radius: 3px;
+    translate: 0 14px;
+    transition: translate 0.45s ease-out;
+}
+
+.title--up .title__card {
+    translate: 0 0;
+}
+
+/* The noren. One flat band of colour down the hinge side of the card, which
+   is the whole of the Japanese reference and is enough. */
+.title__stripe {
+    width: 18px;
+    background-color: var(--vermilion);
+}
+
+.title__body {
+    flex-grow: 1;
+    align-items: center;
+    padding: 46px 60px 38px 60px;
+}
+
+/* A seal, the small red square stamped next to a name. Drawn rather than
+   written, because a stamp with no characters in it reads as a mark and a
+   stamp with the wrong characters in it reads as a mistake. */
+.title__seal {
+    width: 26px;
+    height: 26px;
+    background-color: var(--vermilion);
+    border-radius: 3px;
+    margin: 0 0 22px 0;
+}
+
+.title__kicker {
+    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-SemiBold.ttf");
+    font-size: 12px;
+    letter-spacing: 6px;
+    color: rgba(28, 24, 22, 0.5);
+    -unity-text-align: middle-center;
+    margin: 0 0 12px 0;
+    padding: 0;
+}
+
+.title__name {
+    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Bold.ttf");
+    font-size: 76px;
+    letter-spacing: 10px;
+    color: rgb(28, 24, 22);
+    -unity-text-align: middle-center;
+    margin: 0;
+    padding: 0;
+}
+
+.title__sub {
+    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Medium.ttf");
+    font-size: 14px;
+    letter-spacing: 7px;
+    color: rgba(28, 24, 22, 0.55);
+    -unity-text-align: middle-center;
+    margin: 8px 0 0 0;
+    padding: 0;
+}
+
+.title__rule {
+    width: 100%;
+    height: 1px;
+    background-color: rgba(28, 24, 22, 0.14);
+    margin: 28px 0 28px 0;
+}
+
+.title__roles {
+    width: 100%;
+}
+
+.title__role {
+    flex-direction: row;
+    align-items: center;
+    padding: 5px 0 5px 0;
+}
+
+/* The player number in the amber of a held star, so the three roles read as
+   three people rather than as three bullet points. */
+.title__who {
+    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Bold.ttf");
+    font-size: 15px;
+    letter-spacing: 2px;
+    color: rgb(28, 24, 22);
+    background-color: var(--amber);
+    border-radius: 3px;
+    padding: 5px 9px 6px 9px;
+    margin: 0 16px 0 0;
+    min-width: 42px;
+    -unity-text-align: middle-center;
+}
+
+.title__what {
+    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Medium.ttf");
+    font-size: 17px;
+    color: rgba(28, 24, 22, 0.82);
+    margin: 0;
+    padding: 0;
+}
+
+.title__brief {
+    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Medium.ttf");
+    font-size: 15px;
+    color: rgba(28, 24, 22, 0.6);
+    -unity-text-align: middle-center;
+    white-space: normal;
+    margin: 0 0 30px 0;
+    padding: 0;
+}
+
+/* The one thing on this screen that has to be read before anything is
+   pressed, so it is the one thing under the button. */
+.title__note {
+    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-SemiBold.ttf");
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: rgba(28, 24, 22, 0.38);
+    -unity-text-align: middle-center;
+    margin: 22px 0 0 0;
+    padding: 0;
+}
+
+/* The start button is the only thing on the screen to press, so it is wide
+   enough that nobody has to look for it. */
+.button--wide {
+    font-size: 16px;
+    letter-spacing: 5px;
+    padding: 17px 76px 17px 76px;
+    margin: 0;
+}
+
+/* On the pale card the outlined button would be a grey line on white, so the
+   dark text and border are set here rather than inherited. */
+.title__body .button {
+    color: rgb(28, 24, 22);
+    border-color: rgba(28, 24, 22, 0.3);
+}
+
+.title__body .button:hover {
+    border-color: rgb(28, 24, 22);
+    background-color: rgba(28, 24, 22, 0.06);
+}
+
+/* While the title is up the game's own display has nothing to say, so all of
+   it goes away rather than sitting greyed out behind the card. */
+.root--title .top {
+    display: none;
+}

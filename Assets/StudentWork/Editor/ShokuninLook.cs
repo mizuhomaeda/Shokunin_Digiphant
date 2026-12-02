@@ -44,6 +44,7 @@ public static class ShokuninLook
 
         var panel = EnsurePanelSettings();
         AttachDocument(panel);
+        EnsureEventSystem();
         GradeTheCamera();
         SharpenThePicture();
 
@@ -51,6 +52,44 @@ public static class ShokuninLook
         EditorSceneManager.MarkAllScenesDirty();
         Debug.Log("Shokunin: the display is wired up and the camera is graded. "
                 + "Save the scene, then press Play.");
+    }
+
+    /// <summary>
+    /// The thing that turns a mouse click into a button press.
+    ///
+    /// A UI Toolkit document draws without one, which is why nothing seemed to
+    /// be missing: every number, star and bar on the display appeared exactly
+    /// as it should. Only the parts that are clicked need this, and until the
+    /// title screen there was nothing on the display to click. Without it the
+    /// start button would have drawn, lit up under the pointer and done
+    /// nothing at all, leaving no way into the game.
+    ///
+    /// This project is set to the newer input package, so the module that goes
+    /// with that package is the one added here.
+    /// </summary>
+    static void EnsureEventSystem()
+    {
+        var existing = Object.FindFirstObjectByType<UnityEngine.EventSystems.EventSystem>();
+        if (existing != null)
+        {
+            // Here, but with no way of reading the mouse, which happens in a
+            // scene carried over from the older input settings.
+            if (existing.GetComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>() == null)
+            {
+                Undo.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>(
+                    existing.gameObject);
+                Debug.Log("Shokunin: the event system had no input module, so one was added. "
+                        + "Buttons on the display can be clicked now.");
+            }
+            return;
+        }
+
+        var holder = new GameObject("Event System");
+        Undo.RegisterCreatedObjectUndo(holder, "Add event system");
+        Undo.AddComponent<UnityEngine.EventSystems.EventSystem>(holder);
+        Undo.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>(holder);
+        Debug.Log("Shokunin: an event system was added, because the display had no way "
+                + "of receiving a click. The start button needs it.");
     }
 
     // ------------------------------------------------------------ the display

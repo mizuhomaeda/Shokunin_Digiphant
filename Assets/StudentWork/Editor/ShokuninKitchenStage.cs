@@ -297,16 +297,46 @@ public static class ShokuninKitchenStage
 
             var light = spot.AddComponent<Light>();
             light.type = LightType.Spot;
-            light.color = warm;
+            // A shade warmer than the room, so the pool reads as a lamp close
+            // over the work rather than as a brighter patch of the same light.
+            light.color = new Color(1f, 0.86f, 0.64f);
             light.range = 10f;
             light.spotAngle = 58f;
             light.innerSpotAngle = 26f;
-            light.intensity = 5.5f;
+            light.intensity = 4.5f;
 
             // Shadows on, because the pool only reads as a pool if the things
             // standing in it drop something onto the counter.
             light.shadows = LightShadows.Soft;
             light.shadowStrength = 0.72f;
+        }
+
+        // The warmth of the room, which the spotlights on their own cannot
+        // give it.
+        //
+        // A spotlight is cut off outside its cone, so three of them pointing
+        // down at the counter leave the walls, the floor and the elephant
+        // itself with almost nothing on them. Replacing the old point lights
+        // with spotlights therefore took the warm glow out of the room and
+        // left it looking like a default scene. These are the old lights put
+        // back at a lower level: they carry the colour of the room, and the
+        // spotlights sit on top of them as the bright pools.
+        //
+        // They are named apart from the counter lights on purpose, because
+        // ShokuninStationLights raises and lowers the spotlights by name and
+        // must not touch these.
+        for (int i = 0; i < 3; i++)
+        {
+            var glow = new GameObject("Room Warmth " + (i + 1));
+            glow.transform.SetParent(lights.transform, false);
+            glow.transform.localPosition = new Vector3(-3.7f + i * 3.7f, 4.6f, 3.2f);
+
+            var soft = glow.AddComponent<Light>();
+            soft.type = LightType.Point;
+            soft.color = warm;
+            soft.range = 11f;
+            soft.intensity = 1.35f;
+            soft.shadows = LightShadows.None;
         }
 
         // A low wash over the whole counter, so the wood between two pools is
@@ -317,20 +347,23 @@ public static class ShokuninKitchenStage
         wash.transform.localPosition = new Vector3(0f, 4.4f, 1.2f);
         var spread = wash.AddComponent<Light>();
         spread.type = LightType.Point;
-        spread.color = new Color(1f, 0.93f, 0.82f);
+        spread.color = new Color(1f, 0.90f, 0.76f);
         spread.range = 22f;
-        spread.intensity = 0.95f;
+        spread.intensity = 0.6f;
         spread.shadows = LightShadows.None;
 
-        // One dim light at the back, so the shoji glow rather than going black.
+        // One dim light at the back, so the shoji glow rather than going
+        // black. It is warm as well: a neutral light here was enough on its
+        // own to make the back of the room read as daylight while the front
+        // read as lamps.
         var back = new GameObject("Back Glow");
         back.transform.SetParent(lights.transform, false);
         back.transform.localPosition = new Vector3(0f, 5.5f, 9.2f);
         var fill = back.AddComponent<Light>();
         fill.type = LightType.Point;
-        fill.color = new Color(0.95f, 0.92f, 0.85f);
+        fill.color = new Color(1f, 0.93f, 0.83f);
         fill.range = 16f;
-        fill.intensity = 0.7f;
+        fill.intensity = 0.8f;
         fill.shadows = LightShadows.None;
     }
 

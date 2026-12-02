@@ -44,7 +44,13 @@ using UnityEngine;
 public class ShokuninGame : MonoBehaviour
 {
     public enum Step { Chop = 0, Roll = 1, Plate = 2 }
-    public enum Phase { Cooking, Cleared, Closed }
+    /// <summary>
+    /// Title is where a round starts and where it comes back to. Nothing runs
+    /// in it: no clock, no mice, no station work. It is there because three
+    /// people need time to stand where the camera can see them, and the round
+    /// used to be running and half over by the time they had.
+    /// </summary>
+    public enum Phase { Title, Cooking, Cleared, Closed }
 
     /// <summary>
     /// What the station is waiting to do next. Moving the elephant is its own
@@ -74,12 +80,15 @@ public class ShokuninGame : MonoBehaviour
     /// 3  The geta became a running pile that carries over between laps, a
     ///    plate is never served short, stages ask for one more plate each up
     ///    to five, and yellow became a near miss that costs nothing but time.
+    /// 4  A round opens on a start screen and waits there. Nothing runs until
+    ///    the players press start, and both end of stage screens come back to
+    ///    it rather than dropping straight into the next stage.
     ///
     /// Raise this number whenever the rules change in a way a player would
     /// notice, and write the same number into both rules documents in the
     /// same commit.
     /// </summary>
-    public const string RulesVersion = "3";
+    public const string RulesVersion = "4";
 
     public const int StepCount = 3;
 
@@ -106,7 +115,7 @@ public class ShokuninGame : MonoBehaviour
 
     // ---- state -------------------------------------------------------
 
-    public Phase CurrentPhase { get; private set; } = Phase.Cooking;
+    public Phase CurrentPhase { get; private set; } = Phase.Title;
     public Step CurrentStep { get; private set; } = Step.Chop;
     public int Stars { get; private set; }
     public int PlatesServed { get; private set; }
@@ -234,10 +243,21 @@ public class ShokuninGame : MonoBehaviour
 
     void OnEnable() => StartRound();
 
-    /// <summary>Back to the very beginning: stage one, full stars, clean counter.</summary>
+    /// <summary>
+    /// Back to the title screen, with everything wiped and the clock stopped.
+    /// This is where the game opens and where both end of stage screens send
+    /// the players when they are finished.
+    /// </summary>
     public void StartRound()
     {
-        Stage = Mathf.Clamp(startingStage, 1, LastStage);
+        Open(Mathf.Clamp(startingStage, 1, LastStage), Phase.Title);
+        Shout?.Invoke("Waiting at the title");
+    }
+
+    /// <summary>The players pressed start. The first stage begins now.</summary>
+    public void Begin()
+    {
+        if (CurrentPhase != Phase.Title) return;
         StartStage(Stage);
     }
 
@@ -248,6 +268,23 @@ public class ShokuninGame : MonoBehaviour
     }
 
     void StartStage(int stage)
+    {
+        Open(stage, Phase.Cooking);
+
+        Shout?.Invoke("Stage " + Stage + ": " + ServesToClear + " to serve");
+
+        // Printed every time a stage opens, so a screenshot of the console
+        // says which rules this build is running.
+        Debug.Log("Shokunin: rules version " + RulesVersion + ". Stage " + Stage
+                + " asks for " + ServesToClear + " plates of " + piecesPerPlate + ".");
+    }
+
+    /// <summary>
+    /// Puts everything back to the start of a stage. The phase decides whether
+    /// the players are looking at the title screen or already cooking, and
+    /// nothing else about it changes between the two.
+    /// </summary>
+    void Open(int stage, Phase phase)
     {
         // Forced, because a component already saved in the scene keeps the
         // number it was given when it was added, so changing the default
@@ -265,7 +302,7 @@ public class ShokuninGame : MonoBehaviour
         PlatesLostToMice = 0;
         SpoiledBeds = 0;
         TimeLeft = roundSeconds;
-        CurrentPhase = Phase.Cooking;
+        CurrentPhase = phase;
         OnChair = false;
         chairLeft = 0f;
         Stock = 0;
@@ -277,12 +314,6 @@ public class ShokuninGame : MonoBehaviour
         CounterCleared?.Invoke();
         StepChanged?.Invoke(CurrentStep);
         StationsReset?.Invoke();
-        Shout?.Invoke("Stage " + Stage + ": " + ServesToClear + " to serve");
-
-        // Printed every time a stage opens, so a screenshot of the console
-        // says which rules this build is running.
-        Debug.Log("Shokunin: rules version " + RulesVersion + ". Stage " + Stage
-                + " asks for " + ServesToClear + " plates of " + piecesPerPlate + ".");
     }
 
     void Update()

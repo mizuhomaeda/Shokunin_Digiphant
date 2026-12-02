@@ -88,6 +88,11 @@ public static class ShokuninGameSetup
     {
         var holder = new GameObject("Shokunin Rules Check") { hideFlags = HideFlags.HideAndDontSave };
         var game = holder.AddComponent<ShokuninGame>();
+
+        // A round now opens at the title screen and waits to be started, so
+        // the check has to press start before anything it does will register.
+        game.Begin();
+
         var log = new System.Text.StringBuilder("Shokunin rules check\n");
         game.Shout += line => log.AppendLine("  " + line);
 

@@ -171,10 +171,61 @@
 
                 <ui:VisualElement name="screen-buttons" class="screen__buttons">
                     <ui:Button name="screen-next" text="NEXT STAGE" class="button button--primary" />
-                    <ui:Button name="screen-home" text="START OVER" class="button" />
+                    <ui:Button name="screen-home" text="BACK TO THE START" class="button" />
                 </ui:VisualElement>
 
                 <ui:Label name="screen-countdown" text="" class="screen__countdown" />
+
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!--
+        The title screen, which is where the game opens and where both end of
+        stage screens come back to. Nothing runs behind it, so three people
+        can take their places in front of the camera without the clock eating
+        the round while they do.
+
+        The kitchen is deliberately left showing through, because it is the
+        best picture this game has. The card sits over it rather than hiding
+        it, with one vermilion stripe down the left edge in place of the noren
+        that would hang across the door of the shop.
+        -->
+        <ui:VisualElement name="title" class="title">
+            <ui:VisualElement name="title-card" class="title__card">
+
+                <ui:VisualElement class="title__stripe" picking-mode="Ignore" />
+
+                <ui:VisualElement class="title__body" picking-mode="Ignore">
+                    <ui:VisualElement class="title__seal" picking-mode="Ignore" />
+                    <ui:Label text="THREE PLAYERS, ONE ELEPHANT" class="title__kicker" />
+                    <ui:Label text="SHOKUNIN" class="title__name" />
+                    <ui:Label text="DIGIPHANT SUSHI" class="title__sub" />
+
+                    <ui:VisualElement class="title__rule" picking-mode="Ignore" />
+
+                    <ui:VisualElement class="title__roles" picking-mode="Ignore">
+                        <ui:VisualElement class="title__role" picking-mode="Ignore">
+                            <ui:Label text="P1" class="title__who" />
+                            <ui:Label text="Clap on the green band" class="title__what" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="title__role" picking-mode="Ignore">
+                            <ui:Label text="P2" class="title__who" />
+                            <ui:Label text="Swing the trunk at the mice" class="title__what" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="title__role" picking-mode="Ignore">
+                            <ui:Label text="P3" class="title__who" />
+                            <ui:Label text="Hold up the tool the station wants" class="title__what" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="title__rule" picking-mode="Ignore" />
+
+                    <ui:Label name="title-brief" text="Five pieces make one plate. Missing costs you time, and the mice cost you stars." class="title__brief" />
+
+                    <ui:Button name="title-start" text="START" class="button button--primary button--wide" />
+
+                    <ui:Label text="TAKE YOUR PLACES BEFORE YOU PRESS START" class="title__note" />
+                </ui:VisualElement>
 
             </ui:VisualElement>
         </ui:VisualElement>

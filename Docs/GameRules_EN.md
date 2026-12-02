@@ -1,7 +1,7 @@
 # Sushi Chef Elephant: Game Rules
 
 DES INV 202 / DesComp Project 2, Team Shokunin
-Rules version 3
+Rules version 4
 Last updated 2026-12-01
 
 ---
@@ -26,7 +26,15 @@ Only P2 moves the elephant's body. P1 and P3 send inputs that move the game forw
 
 ---
 
-## 3. How one lap goes
+## 3. The start screen
+
+The game opens on the start screen and nothing runs behind it. There is no clock, no mice and no work at any station. It is there because three people need time to stand where the camera can see them, and before it the round was already running and half over by the time they had.
+
+The screen gives the name of the game, the one line each player needs, and one button that says START. It also says to take your places before pressing it, which is the only instruction on the screen that has to be read before anything is pressed.
+
+Both end of stage screens come back here, so a stage is never replayed straight from the last frame of the one before it.
+
+## 4. How one lap goes
 
 This chapter only describes what happens when everything goes right. Failures are in the next chapter.
 
@@ -50,7 +58,7 @@ P3 holds up the picture of the wooden tray, the geta. The sushi moves left and r
 
 ---
 
-## 4. How a plate goes out
+## 5. How a plate goes out
 
 The geta is a running pile, not a basket that is emptied every lap. Every finished piece adds one to it. The moment it reaches five, one plate goes out by itself, the paper flies, the elephant jumps on the spot, and those five pieces leave the geta.
 
@@ -62,7 +70,7 @@ The display shows the count as ON THE GETA, next to the served count and the clo
 
 ---
 
-## 5. When it goes wrong
+## 6. When it goes wrong
 
 ### The meter has three bands
 
@@ -92,13 +100,13 @@ Failing at a station never costs a star. It only costs time.
 
 ---
 
-## 6. Time
+## 7. Time
 
 One stage lasts three minutes. Nothing burns in this game.
 
 ---
 
-## 7. Mice
+## 8. Mice
 
 A mouse appears about every three seconds. The gap is not exact, so the mice do not come on a beat. They climb onto the counter at the front edge and at the two ends, and crawl along the wood towards the station the elephant is working at. They are on the counter rather than on the floor, because a mouse on the floor is almost invisible from where the players are standing.
 
@@ -112,7 +120,7 @@ If the chair is not up in time and a mouse reaches the food, you lose one star.
 
 ---
 
-## 8. Stars and game over
+## 9. Stars and game over
 
 You are rated with five Michelin stars. Mice are the only thing that takes a star away.
 
@@ -120,13 +128,13 @@ A stage is over when the three minutes run out, or when you have no stars left.
 
 ---
 
-## 9. Stages
+## 10. Stages
 
 Stage one asks for one plate, which is five pieces. Each stage after that asks for one more, up to five plates at stage five, which is twenty five pieces. Five is the hardest service there is and there is nothing after it.
 
 ---
 
-## 10. The end of a stage
+## 11. The end of a stage
 
 Both endings use the same screen. A cleared stage and a closed shop report exactly the same numbers, and only the heading and the buttons change.
 
@@ -140,7 +148,7 @@ If nobody clicks for thirty seconds the screen starts over from stage one by its
 
 ---
 
-## 11. What we track
+## 12. What we track
 
 These four numbers are kept through a stage and shown on the screen at the end of it.
 
@@ -153,7 +161,7 @@ The stars left over are shown as star shapes rather than as a number.
 
 ---
 
-## 12. Inputs and technology
+## 13. Inputs and technology
 
 | Input | Technology | Status |
 | --- | --- | --- |
@@ -165,10 +173,9 @@ P3 has five classes: knife, wasabi, sliced tuna, wooden tray, and chair. The pro
 
 ---
 
-## 13. Still open
+## 14. Still open
 
 - How far one swing of the trunk reaches
 - How many mice make the chair necessary
 - Whether P1's input is a clap or a jump
 - Who takes the training images for P3, and when
-- Whether there is a title screen before stage one, which START OVER would return to instead of starting a stage straight away

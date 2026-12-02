@@ -11,7 +11,8 @@ using UnityEngine;
 /// right, nearly right, and wrong. Delete this component once the real input
 /// and the real display are in.
 ///
-/// Keys: S right, A nearly, F wrong, T trunk swing, C chair, R restart.
+/// Keys: Return start, S right, A nearly, F wrong, T trunk swing, C chair,
+/// R back to the title.
 /// </summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(ShokuninGame))]
@@ -64,6 +65,7 @@ public class ShokuninTestPanel : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.T)) Swing();
         if (Input.GetKeyDown(KeyCode.C)) game.RaiseChair();
         if (Input.GetKeyDown(KeyCode.R)) game.StartRound();
+        if (Input.GetKeyDown(KeyCode.Return)) game.Begin();
 #endif
     }
 
@@ -113,6 +115,9 @@ public class ShokuninTestPanel : MonoBehaviour
 
     string WhatIsHappening()
     {
+        if (game.CurrentPhase == ShokuninGame.Phase.Title)
+            return "Title screen. Press START to begin";
+
         if (game.CurrentPhase != ShokuninGame.Phase.Cooking)
             return "Stage " + game.Stage + ": " + game.CurrentPhase;
 

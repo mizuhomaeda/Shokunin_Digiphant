@@ -48,7 +48,8 @@ public class ShokuninHud : MonoBehaviour
     VisualElement meterRoot, meterBar, meterGood, meterWarn, meterGloss, meterFlare, meterMarker;
     VisualElement hint, bubble;
     VisualElement screen, screenStars;
-    Button screenNext, screenHome;
+    VisualElement title, topBlock;
+    Button screenNext, screenHome, titleStart;
     Label toastLine, servedLabel, getaLabel, timeLabel, meterCaption, hintLine, bubbleLine;
     Label screenKicker, screenTitle, screenNote, screenCountdown;
     Label screenPlates, screenFish, screenGerms, screenMice;
@@ -64,6 +65,7 @@ public class ShokuninHud : MonoBehaviour
     float walkAwayLeft;
     int shownWalkAway = -1;
     bool screenIsUp;
+    bool titleIsUp;
 
     void Awake()
     {
@@ -130,6 +132,10 @@ public class ShokuninHud : MonoBehaviour
         screenNext = root.Q<Button>("screen-next");
         screenHome = root.Q<Button>("screen-home");
 
+        title = root.Q("title");
+        titleStart = root.Q<Button>("title-start");
+        topBlock = root.Q("top");
+
         meterRoot = root.Q("meter");
         meterBar = root.Q("meter-bar");
         meterCaption = root.Q<Label>("meter-caption");
@@ -164,7 +170,9 @@ public class ShokuninHud : MonoBehaviour
                                  ("screen-countdown", screenCountdown),
                                  ("screen-plates", screenPlates), ("screen-fish", screenFish),
                                  ("screen-germs", screenGerms), ("screen-mice", screenMice),
-                                 ("screen-next", screenNext), ("screen-home", screenHome));
+                                 ("screen-next", screenNext), ("screen-home", screenHome),
+                                 ("title", title), ("title-start", titleStart),
+                                 ("top", topBlock));
         if (missing != null)
         {
             Debug.LogError("Shokunin: the display cannot be built. ShokuninHud.uxml "
@@ -230,6 +238,9 @@ public class ShokuninHud : MonoBehaviour
         screenNext.clicked += OnNextStage;
         screenHome.clicked += OnStartOver;
 
+        title.pickingMode = PickingMode.Position;
+        titleStart.clicked += OnStart;
+
         built = true;
 
         // Says enough to tell a layout problem from a picture problem without
@@ -264,6 +275,7 @@ public class ShokuninHud : MonoBehaviour
         root.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
         if (!show) return;
 
+        ShowTitle();
         ShowServed();
         ShowGeta();
         ShowTime();
@@ -493,6 +505,30 @@ public class ShokuninHud : MonoBehaviour
         screen.AddToClassList("screen--up");
     }
 
+    /// <summary>
+    /// The title is up whenever the rules say the round has not begun. It is
+    /// driven from the phase rather than from an event, so a round that goes
+    /// back to the title for any reason at all brings the screen with it.
+    /// </summary>
+    void ShowTitle()
+    {
+        bool up = game.CurrentPhase == ShokuninGame.Phase.Title;
+        if (up == titleIsUp) return;
+
+        titleIsUp = up;
+        title.EnableInClassList("title--up", up);
+        root.EnableInClassList("root--title", up);
+
+        // The end of stage screen and the title are never up together. Coming
+        // back to the title is the end of that screen's job.
+        if (up) HideScreen();
+    }
+
+    void OnStart()
+    {
+        game.Begin();
+    }
+
     void HideScreen()
     {
         if (!built) return;
@@ -516,7 +552,7 @@ public class ShokuninHud : MonoBehaviour
         if (whole != shownWalkAway)
         {
             shownWalkAway = whole;
-            screenCountdown.text = "STARTING OVER IN " + whole;
+            screenCountdown.text = "BACK TO THE START IN " + whole;
         }
 
         if (walkAwayLeft > 0f) return;
