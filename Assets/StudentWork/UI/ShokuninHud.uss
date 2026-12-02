@@ -340,9 +340,11 @@
        not dim, it is absent. This line is the instruction for the one job P1
        has, so it gets the full colour and a band of its own. */
     color: var(--paper);
-    background-color: rgba(14, 10, 8, 0.55);
-    border-radius: 3px;
-    padding: 5px 16px 7px 16px;
+    /* The same panel as the guide line, to the pixel. Two dark bands on one
+       screen that are nearly but not quite alike look like an accident. */
+    background-color: rgba(10, 8, 7, 0.88);
+    border-radius: 4px;
+    padding: 16px 38px 18px 38px;
     -unity-text-align: middle-center;
     margin: 0 0 18px 0;
     padding: 0;
@@ -1161,6 +1163,13 @@
     scale: 1 1;
 }
 
+.handoff__card {
+    align-items: center;
+    background-color: rgba(10, 8, 7, 0.88);
+    border-radius: 4px;
+    padding: 26px 56px 30px 56px;
+}
+
 .handoff__word {
     -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Bold.ttf");
     font-size: 86px;
@@ -1172,11 +1181,12 @@
 }
 
 /* Where the elephant is going, under where it has been. Amber, the colour the
-   rest of the display uses for something the players still have. */
+   rest of the display uses for something the players still have, which only
+   works now that it sits on the dark card instead of over the counter. */
 .handoff__where {
     -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-SemiBold.ttf");
-    font-size: 19px;
-    letter-spacing: 6px;
+    font-size: 28px;
+    letter-spacing: 4px;
     color: var(--amber);
     -unity-text-align: middle-center;
     margin: 10px 0 0 0;

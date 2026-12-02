@@ -111,10 +111,22 @@
         length of the wait is something the players can see rather than guess.
         -->
         <ui:VisualElement name="handoff" class="handoff" picking-mode="Ignore">
-            <ui:Label name="handoff-word" text="DONE" class="handoff__word" />
-            <ui:Label name="handoff-where" text="" class="handoff__where" />
-            <ui:VisualElement name="handoff-track" class="handoff__track" picking-mode="Ignore">
-                <ui:VisualElement name="handoff-sweep" class="handoff__sweep" picking-mode="Ignore" />
+            <!--
+            Both lines on one dark panel, the same panel the guide line uses.
+
+            The line underneath is amber, which is the colour this display uses
+            for something the players still have, and amber over a pale counter
+            cannot be read. Putting a band behind that line on its own would
+            have left it looking like a separate notice stuck under the word
+            above it. One panel holding both makes them one announcement, and
+            both of them readable, without either having to change colour.
+            -->
+            <ui:VisualElement name="handoff-card" class="handoff__card" picking-mode="Ignore">
+                <ui:Label name="handoff-word" text="DONE" class="handoff__word" />
+                <ui:Label name="handoff-where" text="" class="handoff__where" />
+                <ui:VisualElement name="handoff-track" class="handoff__track" picking-mode="Ignore">
+                    <ui:VisualElement name="handoff-sweep" class="handoff__sweep" picking-mode="Ignore" />
+                </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
 
