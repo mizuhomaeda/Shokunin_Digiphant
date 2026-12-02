@@ -182,8 +182,14 @@ public class ShokuninTestPanel : MonoBehaviour
         // can be scaled up, which makes the drawing area wider than the part
         // of it the window actually shows, and a panel in pixels then hangs
         // off the side where it cannot be clicked.
-        float width = Mathf.Max(Screen.width * 0.3f, 280f);
-        float height = Mathf.Min(Screen.height * 0.19f, 150f);
+        // Wide enough that neither of the two readings wraps, and never
+        // shorter than the panel's own contents. It used to be a fraction of
+        // the screen height with a ceiling and no floor, so on a small Game
+        // view the area came out shorter than what was in it and the four
+        // buttons were cut off the bottom of it, which looked like the panel
+        // losing its buttons part way through a round.
+        float width = Mathf.Max(Screen.width * 0.42f, 420f);
+        float height = Mathf.Max(176f, Mathf.Min(Screen.height * 0.26f, 220f));
         var area = new Rect((Screen.width - width) * 0.5f,
                             Screen.height - height - Screen.height * 0.05f,
                             width, height);
@@ -201,13 +207,18 @@ public class ShokuninTestPanel : MonoBehaviour
         var readout = DropReadout();
         if (readout != "")
             GUILayout.Label("<color=#9BC4D6>" + readout + "</color>",
-                            new GUIStyle(GUI.skin.label) { wordWrap = true });
+                            new GUIStyle(GUI.skin.label) { richText = true, fontSize = 11 });
 
         GUILayout.Label("<b>" + WhatIsHappening() + "</b>",
                         new GUIStyle(GUI.skin.label) { richText = true, fontSize = 11 });
 
         bool moving = game.Waiting != ShokuninGame.Pending.None;
         bool cooking = game.CurrentPhase == ShokuninGame.Phase.Cooking;
+
+        // Whatever the readings above come to, the buttons are the part of
+        // this panel that has to be there, so they are pushed to the bottom
+        // of the area rather than laid out after the text and hoping.
+        GUILayout.FlexibleSpace();
 
         GUILayout.BeginHorizontal();
 
