@@ -794,15 +794,45 @@
     justify-content: center;
 }
 
-.title__pic {
-    width: 170px;
-    height: 119px;
+/* The six pictograms. They are drawn as flat shapes in Docs/Icons and
+   brought in as pictures, rather than being generated in code the way the
+   stars and the station arrows are: a hand is a shape somebody has to look at
+   while they draw it, and a drawing nobody can look at while it is being made
+   comes out as a smudge. The source files are in the repository beside the
+   pictures, so a shape can be changed and the picture made again. */
+.title__pic,
+.title__pic--wide {
+    width: 210px;
+    height: 120px;
 }
 
+/* Clear of the reading along the bottom of the panel. */
 .title__pic--wide {
-    width: 230px;
-    height: 131px;
     margin-bottom: 26px;
+}
+
+#step-pic-0 {
+    background-image: url("project://database/Assets/StudentWork/UI/Icons/step-cut.png");
+}
+
+#step-pic-1 {
+    background-image: url("project://database/Assets/StudentWork/UI/Icons/step-nigiri.png");
+}
+
+#step-pic-2 {
+    background-image: url("project://database/Assets/StudentWork/UI/Icons/step-plate.png");
+}
+
+#move-pic-0 {
+    background-image: url("project://database/Assets/StudentWork/UI/Icons/move-clap.png");
+}
+
+#move-pic-1 {
+    background-image: url("project://database/Assets/StudentWork/UI/Icons/move-sweep.png");
+}
+
+#move-pic-2 {
+    background-image: url("project://database/Assets/StudentWork/UI/Icons/move-prop.png");
 }
 
 .title__badge {
