@@ -344,10 +344,14 @@
        screen that are nearly but not quite alike look like an accident. */
     background-color: rgba(10, 8, 7, 0.88);
     border-radius: 4px;
+    /* This rule used to end with a second padding declaration set to zero,
+       left over from when the caption had no band. The last declaration in a
+       rule wins, so the padding above was being set and then thrown away, and
+       the band came out drawn tight around the letters while every other band
+       on the display had space around it. */
     padding: 16px 38px 18px 38px;
     -unity-text-align: middle-center;
     margin: 0 0 18px 0;
-    padding: 0;
     transition: color 0.25s ease-out;
 }
 
