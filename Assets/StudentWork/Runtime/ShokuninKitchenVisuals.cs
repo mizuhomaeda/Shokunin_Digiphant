@@ -337,12 +337,15 @@ public class ShokuninKitchenVisuals : MonoBehaviour
         landingGuide.SetParent(transform, false);
         guideWidth = halfWidth;
 
+        // The same vermilion as the arrow. White on pale wood is nearly
+        // invisible, and the guide and the arrow are one thing: the arrow says
+        // where, the dashes say how far off is still there.
         var chalk = ShokuninFood.Make("Landing Guide", null, 0.1f);
-        chalk.color = new Color(1f, 0.97f, 0.92f);
+        chalk.color = new Color(0.84f, 0.22f, 0.16f);
         if (chalk.HasProperty("_BaseColor")) chalk.SetColor("_BaseColor", chalk.color);
         chalk.EnableKeyword("_EMISSION");
         if (chalk.HasProperty("_EmissionColor"))
-            chalk.SetColor("_EmissionColor", new Color(0.3f, 0.28f, 0.25f));
+            chalk.SetColor("_EmissionColor", new Color(0.42f, 0.07f, 0.04f));
 
         // Sixteen dashes with a gap between each, which reads as a guide drawn
         // on the board rather than as a part of it.
@@ -726,19 +729,32 @@ public class ShokuninKitchenVisuals : MonoBehaviour
             fallen.SetParent(station, false);
             fallen.localPosition = new Vector3(
                 Random.Range(-0.6f, 0.6f),
-                ShokuninNeta.RiceSize.y * 0.5f,
+                ShokuninNeta.Thickness * 0.5f + 0.01f,
                 Random.Range(-1.05f, -0.6f));
         }
 
-        Part(PrimitiveType.Sphere, "Rice", fallen, Vector3.zero,
-             ShokuninNeta.RiceSize, riceMaterial);
+        // What was actually lost. At the geta the player dropped a finished
+        // piece, so a whole nigiri lies there. At the roll station the player
+        // dropped a slice of fish onto bare counter: there was no rice under
+        // it yet, and showing a whole nigiri said a finished piece had been
+        // wrecked when the rice it was meant for is still sitting on the
+        // counter waiting.
+        if (step == ShokuninGame.Step.Plate)
+        {
+            Part(PrimitiveType.Sphere, "Rice", fallen, Vector3.zero,
+                 ShokuninNeta.RiceSize, riceMaterial);
+        }
+
         ShokuninNeta.Build("Tuna", fallen, tunaMaterial);
 
         // Tipped a long way over, because a piece that has come apart is the
-        // clearest way of saying this one does not count.
-        fallen.localRotation = Quaternion.Euler(Random.Range(28f, 74f),
-                                                Random.Range(0f, 360f),
-                                                Random.Range(-40f, 40f));
+        // clearest way of saying this one does not count. A bare slice lands
+        // flatter: a slice of fish does not stand on its edge.
+        fallen.localRotation = step == ShokuninGame.Step.Plate
+            ? Quaternion.Euler(Random.Range(28f, 74f), Random.Range(0f, 360f),
+                               Random.Range(-40f, 40f))
+            : Quaternion.Euler(Random.Range(-14f, 14f), Random.Range(0f, 360f),
+                               Random.Range(-14f, 14f));
 
         mess.Add(fallen.gameObject);
     }

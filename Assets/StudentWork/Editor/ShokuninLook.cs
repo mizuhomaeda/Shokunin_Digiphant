@@ -185,23 +185,35 @@ public static class ShokuninLook
         // a profile that already exists on disk used to be handed back
         // untouched, and then nothing changed on screen.
         var bloom = Get<Bloom>(profile);
-        bloom.threshold.Override(0.85f);
-        bloom.intensity.Override(0.55f);
+        // Higher threshold and less of it, so the counter stops glowing. A
+        // bright surface that blooms spreads over whatever is drawn on top of
+        // it, which here is every word the players have to read.
+        bloom.threshold.Override(1.05f);
+        bloom.intensity.Override(0.3f);
         bloom.scatter.Override(0.68f);
         // Near enough to white. A tinted bloom puts the warmth on every bright
         // edge in the frame, which is half of what made the picture read as a
         // photograph somebody had filtered rather than as a warm room.
         bloom.tint.Override(new Color(1f, 0.97f, 0.94f));
 
+        // Neutral, not ACES. ACES has a strong S curve built into it: it
+        // crushes the dark end and rolls the bright end off hard, which on a
+        // pale counter under lamps is exactly the white blowout that was
+        // swallowing the rice and the text. It is also most of what read as
+        // sepia, because that curve shifts colour as it compresses. Neutral
+        // leaves the picture alone.
         var tone = Get<Tonemapping>(profile);
-        tone.mode.Override(TonemappingMode.ACES);
+        tone.mode.Override(TonemappingMode.Neutral);
 
         var colour = Get<ColorAdjustments>(profile);
         // Was 0.35, which lifted the whole picture and took the night out of
         // the room. The light in this kitchen is supposed to come from four
         // lamps over the counter, not from the exposure.
-        colour.postExposure.Override(-0.1f);
-        colour.contrast.Override(22f);
+        colour.postExposure.Override(-0.15f);
+        // Was 22. The room is dark because the walls are dark, so the grade
+        // does not have to force it, and forcing it is what made the counter
+        // and the display fight each other.
+        colour.contrast.Override(6f);
         colour.saturation.Override(4f);
         // Was 0.92 on blue, which yellows everything in the frame equally,
         // including the parts no lamp is anywhere near. The warmth belongs to

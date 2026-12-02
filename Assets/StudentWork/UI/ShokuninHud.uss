@@ -96,9 +96,13 @@
 
 .caption {
     -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-SemiBold.ttf");
-    font-size: 13px;
-    letter-spacing: 5px;
-    color: var(--faint);
+    /* The smallest thing on this display, so it sets the floor for all of it.
+       It was 13, which is unreadable from where three people actually stand.
+       Letter spacing comes down to match: wide tracking on small type is a
+       caption, and on type this size it is just gaps. */
+    font-size: 30px;
+    letter-spacing: 2px;
+    color: rgba(244, 241, 234, 0.78);
     margin-bottom: 12px;
     margin-left: 0;
     margin-right: 0;
@@ -315,9 +319,15 @@
 
 .meter__caption {
     -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-SemiBold.ttf");
-    font-size: 13px;
-    letter-spacing: 5px;
-    color: var(--faint);
+    font-size: 30px;
+    letter-spacing: 3px;
+    /* Was --faint, which is white at 42 percent. Over a lit counter that is
+       not dim, it is absent. This line is the instruction for the one job P1
+       has, so it gets the full colour and a band of its own. */
+    color: var(--paper);
+    background-color: rgba(14, 10, 8, 0.55);
+    border-radius: 3px;
+    padding: 5px 16px 7px 16px;
     -unity-text-align: middle-center;
     margin: 0 0 18px 0;
     padding: 0;
@@ -473,7 +483,7 @@
     kitchen every time it ticked.
 */
 .figure--small {
-    font-size: 34px;
+    font-size: 42px;
 }
 
 /* ------------------------------------------------------- the answer bubble */

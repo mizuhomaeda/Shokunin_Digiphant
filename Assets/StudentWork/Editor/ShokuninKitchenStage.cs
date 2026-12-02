@@ -77,13 +77,15 @@ public static class ShokuninKitchenStage
         var floorDark = Material("Kitchen Floor Dark", new Color(0.11f, 0.10f, 0.10f));
         var wall = Material("Kitchen Wall", new Color(0.19f, 0.17f, 0.16f));
         var wallTile = Material("Kitchen Wall Tile", new Color(0.22f, 0.20f, 0.18f));
-        var wood = Material("Kitchen Wood", new Color(0.93f, 0.86f, 0.71f));
-        var woodDark = Material("Kitchen Wood Dark", new Color(0.84f, 0.74f, 0.57f));
-        var top = Material("Kitchen Top", new Color(0.95f, 0.91f, 0.80f));
-        // The one mid tone, so the wall is not a single flat black field. In
-        // the references this is the band of timber that runs along the wall
-        // at counter height.
-        var wainscot = Material("Kitchen Wainscot", new Color(0.33f, 0.28f, 0.23f));
+        // Pale hinoki, but not white. At 0.95 the counter blew out under the
+        // lamps and took the rice and the display's text with it: white rice
+        // on a white counter is not rice, and white letters over it are not
+        // letters. It is still by far the brightest surface in the room.
+        var wood = Material("Kitchen Wood", new Color(0.78f, 0.71f, 0.59f));
+        var woodDark = Material("Kitchen Wood Dark", new Color(0.68f, 0.60f, 0.47f));
+        var top = Material("Kitchen Top", new Color(0.80f, 0.75f, 0.65f));
+        // Only the skirting uses this now that the wall is one plane.
+        var wainscot = Material("Kitchen Wainscot", new Color(0.26f, 0.22f, 0.19f));
         var frame = Material("Kitchen Frame", new Color(0.86f, 0.80f, 0.68f));
 
         // Paper and plaster that are lit from behind. Emission is what makes a
@@ -518,32 +520,11 @@ public static class ShokuninKitchenStage
         Box("Side Wall Left", room.transform, new Vector3(-12f, 5.0f, 1.5f), new Vector3(0.3f, 10f, 26f), wall);
         Box("Side Wall Right", room.transform, new Vector3(12f, 5.0f, 1.5f), new Vector3(0.3f, 10f, 26f), wall);
 
-        // The lower part of every wall is panelled in pale boards and the
-        // upper part is left as bare plaster. Splitting a wall at about chest
-        // height is the plainest thing a Japanese room does, and it stops a
-        // big flat wall reading as a blank screen. The capping rail along the
-        // top of the panelling is what makes the split deliberate.
-        const float DadoTop = 2.3f;
-
-        Box("Dado Back", room.transform, new Vector3(0f, DadoTop * 0.5f, 10.18f),
-            new Vector3(23.8f, DadoTop, 0.12f), wainscot);
-        Box("Dado Left", room.transform, new Vector3(-11.78f, DadoTop * 0.5f, 1.5f),
-            new Vector3(0.12f, DadoTop, 25.8f), wainscot);
-        Box("Dado Right", room.transform, new Vector3(11.78f, DadoTop * 0.5f, 1.5f),
-            new Vector3(0.12f, DadoTop, 25.8f), wainscot);
-
-        Box("Rail Back", room.transform, new Vector3(0f, DadoTop, 10.14f), new Vector3(23.8f, 0.12f, 0.2f), tile);
-        Box("Rail Left", room.transform, new Vector3(-11.74f, DadoTop, 1.5f), new Vector3(0.2f, 0.12f, 25.8f), tile);
-        Box("Rail Right", room.transform, new Vector3(11.74f, DadoTop, 1.5f), new Vector3(0.2f, 0.12f, 25.8f), tile);
-
-        // The joints between the boards, as fine shadow lines.
-        var joints = Group("Dado Joints", room.transform, Vector3.zero);
-        for (int i = 0; i < 24; i++)
-        {
-            Box($"Joint {i}", joints.transform,
-                new Vector3(-11.5f + i * 1f, DadoTop * 0.5f, 10.11f),
-                new Vector3(0.04f, DadoTop, 0.06f), tile);
-        }
+        // No panelling, no capping rail and no joint lines. The wall is one
+        // surface from the floor up. This was asked for when the counter was
+        // first built and it came back with the dark walls, which it should
+        // not have: in the reference rooms the wall behind a counter is one
+        // dark plane and the counter is the only thing drawn on it.
 
         // A short curtain hanging across the top of the back wall, the way a
         // noren hangs in a doorway.
@@ -758,7 +739,7 @@ public static class ShokuninKitchenStage
     /// The room behind the sushi counter. Everything a Western kitchen would
     /// have, the sink unit, the hob, the blackboard menu, the clock and the
     /// extinguisher, is gone. What stands here instead is what stands behind
-    /// a small Japanese sushi bar: a glass case of fish, a back counter of
+    /// a small Japanese sushi bar: a back counter of
     /// plain wood, shoji panels, sake barrels and paper menu strips.
     /// </summary>
     static void BuildSideProps(Transform parent, Material wood, Material woodDark, Material metal,
@@ -767,25 +748,12 @@ public static class ShokuninKitchenStage
     {
         var paper = Material("Sushi Paper", new Color(0.97f, 0.95f, 0.88f));
         var indigo = Material("Sushi Indigo", new Color(0.13f, 0.22f, 0.40f));
-        var glass = Material("Sushi Glass", new Color(0.86f, 0.93f, 0.95f), 0.1f, 0.85f);
-        var fish = Material("Sushi Fish", new Color(0.86f, 0.47f, 0.45f));
 
-        // The glass case of fish that stands on the counter in every sushi
-        // bar, set to the far left so it never covers a station.
-        var showcase = Group("Neta Case", parent, new Vector3(-7.6f, 0f, 3.2f));
-        Box("Case Base", showcase.transform, new Vector3(0f, 0.9f, 0f), new Vector3(4.2f, 1.8f, 2.0f), woodDark);
-        Box("Case Bed", showcase.transform, new Vector3(0f, 1.9f, 0f), new Vector3(4.0f, 0.1f, 1.8f), top);
-        Box("Case Glass Front", showcase.transform, new Vector3(0f, 2.3f, -0.85f), new Vector3(4.0f, 0.9f, 0.05f), glass);
-        Box("Case Glass Back", showcase.transform, new Vector3(0f, 2.3f, 0.85f), new Vector3(4.0f, 0.9f, 0.05f), glass);
-        Box("Case Glass Left", showcase.transform, new Vector3(-1.98f, 2.3f, 0f), new Vector3(0.05f, 0.9f, 1.75f), glass);
-        Box("Case Glass Right", showcase.transform, new Vector3(1.98f, 2.3f, 0f), new Vector3(0.05f, 0.9f, 1.75f), glass);
-        Box("Case Top", showcase.transform, new Vector3(0f, 2.76f, 0f), new Vector3(4.1f, 0.06f, 1.85f), woodDark);
-        for (int i = 0; i < 4; i++)
-        {
-            Box("Block " + (i + 1), showcase.transform,
-                new Vector3(-1.4f + i * 0.95f, 2.08f, 0f),
-                new Vector3(0.7f, 0.26f, 0.5f), i % 2 == 0 ? fish : top);
-        }
+        // No glass case of fish on the counter. Every reference has one and
+        // this counter is not the place for it: it stood at the left end of
+        // the worktop, which in this game is a flat surface the elephant walks
+        // along and food is laid on, and a cabinet in the middle of that reads
+        // as an obstacle. The counter is left flat.
 
         // Plain wooden back counter where the work that is not on show gets
         // done, with a tub and a cloth on it.
