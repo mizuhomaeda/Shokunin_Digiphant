@@ -33,6 +33,7 @@ public static class ShokuninGameSetup
             AddIfMissing<ShokuninConfetti>(existing.gameObject);
             AddIfMissing<ShokuninStationMover>(existing.gameObject);
             AddIfMissing<ShokuninStationLights>(existing.gameObject);
+            AddIfMissing<ShokuninAudio>(existing.gameObject);
             AddIfMissing<ShokuninTestPanel>(existing.gameObject);
             TurnOffHandSliding();
             ShokuninLook.Polish();
@@ -54,6 +55,7 @@ public static class ShokuninGameSetup
         Undo.AddComponent<ShokuninConfetti>(holder);
         Undo.AddComponent<ShokuninStationMover>(holder);
         Undo.AddComponent<ShokuninStationLights>(holder);
+        Undo.AddComponent<ShokuninAudio>(holder);
         Undo.AddComponent<ShokuninTestPanel>(holder);
 
         TurnOffHandSliding();

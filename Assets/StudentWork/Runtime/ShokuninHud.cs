@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using DigiPhant;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -40,15 +41,27 @@ public class ShokuninHud : MonoBehaviour
            + "starts the whole thing over.")]
     [Min(5f)] public float walkAwaySeconds = 30f;
 
+    [Tooltip("How long a move stays lit on the motion check after it happens.")]
+    [Min(0.3f)] public float checkHoldSeconds = 1.6f;
+
     ShokuninGame game;
     ShokuninMeter meter;
     UIDocument document;
+
+    /// <summary>
+    /// The camera. Read only, and only on the title screen, so the motion
+    /// check can say what the camera is actually seeing. It is found rather
+    /// than wired up because the tracking lives on its own object and this
+    /// component has no business holding a reference to it during a round.
+    /// </summary>
+    DigiPhantController tracking;
 
     VisualElement root, scrim, alarm, toast;
     VisualElement meterRoot, meterBar, meterGood, meterWarn, meterGloss, meterFlare, meterMarker;
     VisualElement hint, bubble;
     VisualElement screen, screenStars;
-    VisualElement title, topBlock;
+    VisualElement title, topBlock, titleCheckRows;
+    Label titleCheckStatus;
     Button screenNext, screenHome, titleStart;
     Label toastLine, servedLabel, getaLabel, timeLabel, meterCaption, hintLine, bubbleLine;
     Label screenKicker, screenTitle, screenNote, screenCountdown;
@@ -67,11 +80,28 @@ public class ShokuninHud : MonoBehaviour
     bool screenIsUp;
     bool titleIsUp;
 
+    /// <summary>
+    /// One line on the motion check. A move that has happened recently stays
+    /// lit until <c>litUntil</c>, because a sweep of a hand is over in a fifth
+    /// of a second and a light that brief is a light nobody sees.
+    /// </summary>
+    sealed class CheckLine
+    {
+        public VisualElement row;
+        public Label label;
+        public float litUntil;
+        public bool todo;
+    }
+
+    readonly List<CheckLine> checks = new List<CheckLine>();
+    long lastSwipeSeen;
+
     void Awake()
     {
         game = GetComponent<ShokuninGame>();
         meter = GetComponent<ShokuninMeter>();
         document = GetComponent<UIDocument>();
+        tracking = FindAnyObjectByType<DigiPhantController>();
 
         game.StarLost += OnStarLost;
         game.PlateServed += pieces => Say(pieces + " SERVED", "good");
@@ -134,6 +164,8 @@ public class ShokuninHud : MonoBehaviour
 
         title = root.Q("title");
         titleStart = root.Q<Button>("title-start");
+        titleCheckRows = root.Q("title-check-rows");
+        titleCheckStatus = root.Q<Label>("title-check-status");
         topBlock = root.Q("top");
 
         meterRoot = root.Q("meter");
@@ -172,6 +204,8 @@ public class ShokuninHud : MonoBehaviour
                                  ("screen-germs", screenGerms), ("screen-mice", screenMice),
                                  ("screen-next", screenNext), ("screen-home", screenHome),
                                  ("title", title), ("title-start", titleStart),
+                                 ("title-check-rows", titleCheckRows),
+                                 ("title-check-status", titleCheckStatus),
                                  ("top", topBlock));
         if (missing != null)
         {
@@ -241,6 +275,20 @@ public class ShokuninHud : MonoBehaviour
         title.pickingMode = PickingMode.Position;
         titleStart.clicked += OnStart;
 
+        // The motion check, in the order a group would work through it: is the
+        // camera on, can it see us, has neutral been set, and only then the
+        // individual moves. A line out of that order sends somebody looking
+        // for a fault in their own move when the camera is not even running.
+        titleCheckRows.Clear();
+        checks.Clear();
+        AddCheck("Camera turned on");
+        AddCheck("Everybody in frame");
+        AddCheck("Neutral pose set");
+        AddCheck("P2 open hand seen");
+        AddCheck("P2 sweep seen");
+        AddCheck("P1 clap, not built yet", true);
+        AddCheck("P3 prop, not built yet", true);
+
         built = true;
 
         // Says enough to tell a layout problem from a picture problem without
@@ -276,6 +324,7 @@ public class ShokuninHud : MonoBehaviour
         if (!show) return;
 
         ShowTitle();
+        ShowMotionCheck();
         ShowServed();
         ShowGeta();
         ShowTime();
@@ -527,6 +576,100 @@ public class ShokuninHud : MonoBehaviour
     void OnStart()
     {
         game.Begin();
+    }
+
+    // ------------------------------------------------------ the motion check
+
+    void AddCheck(string text, bool todo = false)
+    {
+        var row = new VisualElement { pickingMode = PickingMode.Ignore };
+        row.AddToClassList("check");
+        if (todo) row.AddToClassList("check--todo");
+
+        var dot = new VisualElement { pickingMode = PickingMode.Ignore };
+        dot.AddToClassList("check__dot");
+
+        var label = new Label(text) { pickingMode = PickingMode.Ignore };
+        label.AddToClassList("check__label");
+
+        row.Add(dot);
+        row.Add(label);
+        titleCheckRows.Add(row);
+        checks.Add(new CheckLine { row = row, label = label, todo = todo });
+    }
+
+    /// <summary>
+    /// Asks the camera what it can see and lights the lines that answer yes.
+    /// Only runs while the title is up, because during a round the players are
+    /// reading the meter and the clock, and because this walks the hands every
+    /// frame.
+    ///
+    /// Nothing here consumes anything. The sweep is read by watching the
+    /// identifier on the hand go up, not by calling TryConsumePalmSwipe, which
+    /// would eat the event that ShokuninTrunkInput is waiting for and leave the
+    /// trunk dead while this panel reported everything as working.
+    /// </summary>
+    void ShowMotionCheck()
+    {
+        if (!titleIsUp || checks.Count < 5) return;
+
+        float now = Time.realtimeSinceStartup;
+
+        if (tracking == null)
+        {
+            for (int i = 0; i < checks.Count; i++) Light(checks[i], false, now);
+            titleCheckStatus.text = "There is no DigiPhant Controls object in the scene, "
+                                  + "so nothing can be checked. Press T to swat the mice.";
+            return;
+        }
+
+        bool onCamera = tracking.inputMode == InputMode.Camera;
+        bool receiving = onCamera && tracking.ReceivedFrames > 0;
+
+        int people = Mathf.Clamp(tracking.performerCount, 1, 4);
+        bool everybody = receiving;
+        for (int i = 1; i <= people; i++) everybody &= tracking.IsTracked(i, now);
+
+        // The same performer ShokuninTrunkInput reads, so this panel cannot
+        // report a hand that the trunk is not listening to.
+        int who = people == 1 ? 1 : 2;
+        bool openHand = false;
+        long swipe = lastSwipeSeen;
+
+        if (receiving)
+            for (int side = 0; side <= 1; side++)
+                if (tracking.TryGetHand(who, (HandSide)side, now, out var hand))
+                {
+                    openHand |= hand.IsOpenPalm;
+                    if (hand.SwipeId > swipe) swipe = hand.SwipeId;
+                }
+
+        bool swept = swipe > lastSwipeSeen;
+        lastSwipeSeen = swipe;
+
+        Light(checks[0], onCamera, now);
+        Light(checks[1], everybody, now);
+        Light(checks[2], receiving && tracking.IsCalibrated, now);
+        Light(checks[3], openHand, now);
+        Light(checks[4], swept, now);
+
+        titleCheckStatus.text =
+            !onCamera ? "Camera mode is off. Choose Camera in the panel on the left."
+          : !receiving ? "Waiting for bridge.py. Start it in a terminal, then come back."
+          : !tracking.IsCalibrated ? "Press Set neutral pose, then hold still for ten seconds."
+          : "Ready. Press START when everybody is in place.";
+    }
+
+    /// <summary>
+    /// Lights one line. A line that has just come true is held lit for a
+    /// moment afterwards, so a move that is over in a fifth of a second still
+    /// registers to somebody standing back from the screen.
+    /// </summary>
+    void Light(CheckLine line, bool yes, float now)
+    {
+        if (line.todo) return;
+        if (yes) line.litUntil = now + checkHoldSeconds;
+        line.row.EnableInClassList("check--on", now < line.litUntil);
     }
 
     void HideScreen()

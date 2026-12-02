@@ -203,28 +203,74 @@
 
                     <ui:VisualElement class="title__rule" picking-mode="Ignore" />
 
-                    <ui:VisualElement class="title__roles" picking-mode="Ignore">
-                        <ui:VisualElement class="title__role" picking-mode="Ignore">
-                            <ui:Label text="P1" class="title__who" />
-                            <ui:Label text="Clap on the green band" class="title__what" />
+                    <!--
+                    How a plate happens, in the order it happens. The three
+                    roles below say who does what; this says what the three of
+                    them are for. Without it the roles read as three unrelated
+                    jobs rather than one production line.
+                    -->
+                    <ui:Label text="ONE PLATE, LEFT TO RIGHT" class="title__caption" />
+
+                    <ui:VisualElement class="title__steps" picking-mode="Ignore">
+                        <ui:VisualElement class="title__step" picking-mode="Ignore">
+                            <ui:Label text="1" class="title__step-no" />
+                            <ui:Label text="Cut five slices of tuna" class="title__step-what" />
                         </ui:VisualElement>
-                        <ui:VisualElement class="title__role" picking-mode="Ignore">
-                            <ui:Label text="P2" class="title__who" />
-                            <ui:Label text="Swing the trunk at the mice" class="title__what" />
+                        <ui:VisualElement class="title__step" picking-mode="Ignore">
+                            <ui:Label text="2" class="title__step-no" />
+                            <ui:Label text="Wasabi on the rice, then the fish on top" class="title__step-what" />
                         </ui:VisualElement>
-                        <ui:VisualElement class="title__role" picking-mode="Ignore">
-                            <ui:Label text="P3" class="title__who" />
-                            <ui:Label text="Hold up the tool the station wants" class="title__what" />
+                        <ui:VisualElement class="title__step" picking-mode="Ignore">
+                            <ui:Label text="3" class="title__step-no" />
+                            <ui:Label text="Five on the geta sends a plate out" class="title__step-what" />
                         </ui:VisualElement>
                     </ui:VisualElement>
 
                     <ui:VisualElement class="title__rule" picking-mode="Ignore" />
 
-                    <ui:Label name="title-brief" text="Five pieces make one plate. Missing costs you time, and the mice cost you stars." class="title__brief" />
+                    <ui:Label text="WHO DOES WHAT, ALL THE WAY THROUGH" class="title__caption" />
+
+                    <ui:VisualElement class="title__roles" picking-mode="Ignore">
+                        <ui:VisualElement class="title__role" picking-mode="Ignore">
+                            <ui:Label text="P1" class="title__who" />
+                            <ui:Label text="Clap when the marker is on the green" class="title__what" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="title__role" picking-mode="Ignore">
+                            <ui:Label text="P2" class="title__who" />
+                            <ui:Label text="Open a hand and sweep it to swat the mice" class="title__what" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="title__role" picking-mode="Ignore">
+                            <ui:Label text="P3" class="title__who" />
+                            <ui:Label text="Hold up the tool the station asks for" class="title__what" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="title__rule" picking-mode="Ignore" />
+
+                    <ui:Label name="title-brief" text="A mistake costs you time. A mouse reaching the food costs you a star, and five lost stars close the shop." class="title__brief" />
 
                     <ui:Button name="title-start" text="START" class="button button--primary button--wide" />
 
                     <ui:Label text="TAKE YOUR PLACES BEFORE YOU PRESS START" class="title__note" />
+                </ui:VisualElement>
+
+                <!--
+                The motion check. Three people in front of a camera have no way
+                of telling a move the camera missed from a move the game
+                ignored, and the only way to find out used to be to start a
+                round and lose it. Each line here lights up when the camera
+                actually sees that move, so everybody can try their own move
+                and watch it register before anybody presses START.
+
+                The lines are built by ShokuninHud rather than written out
+                here, because what can be checked changes as each player's
+                input gets built.
+                -->
+                <ui:VisualElement name="title-check" class="title__check" picking-mode="Ignore">
+                    <ui:Label text="MOTION CHECK" class="title__check-head" />
+                    <ui:Label text="Try your move. The line turns white when the camera sees it." class="title__check-note" />
+                    <ui:VisualElement name="title-check-rows" class="title__check-rows" picking-mode="Ignore" />
+                    <ui:Label name="title-check-status" text="" class="title__check-status" />
                 </ui:VisualElement>
 
             </ui:VisualElement>

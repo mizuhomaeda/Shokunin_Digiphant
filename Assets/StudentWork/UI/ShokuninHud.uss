@@ -757,7 +757,7 @@
 
 .title__card {
     flex-direction: row;
-    width: 660px;
+    width: 1020px;
     background-color: rgb(244, 241, 234);
     border-radius: 3px;
     translate: 0 14px;
@@ -777,8 +777,9 @@
 
 .title__body {
     flex-grow: 1;
+    flex-basis: 0;
     align-items: center;
-    padding: 46px 60px 38px 60px;
+    padding: 46px 54px 38px 54px;
 }
 
 /* A seal, the small red square stamped next to a name. Drawn rather than
@@ -909,4 +910,158 @@
    it goes away rather than sitting greyed out behind the card. */
 .root--title .top {
     display: none;
+}
+
+/* ------------------------------------------------ the start screen, explained
+
+   The left half of the card now has two short lists instead of one, so the
+   rules between them are tighter than they were when there was only one.
+*/
+
+.title__caption {
+    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-SemiBold.ttf");
+    font-size: 10px;
+    letter-spacing: 4px;
+    color: rgba(28, 24, 22, 0.42);
+    -unity-text-align: middle-left;
+    width: 100%;
+    margin: 0 0 12px 0;
+    padding: 0;
+}
+
+.title__steps {
+    width: 100%;
+}
+
+.title__step {
+    flex-direction: row;
+    align-items: flex-start;
+    padding: 4px 0 4px 0;
+}
+
+/* The step number is an outline rather than a filled chip, so it cannot
+   compete with the amber player numbers underneath it. The two lists are
+   different kinds of thing and they have to look like it. */
+.title__step-no {
+    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Bold.ttf");
+    font-size: 12px;
+    color: rgba(28, 24, 22, 0.55);
+    border-width: 1px;
+    border-color: rgba(28, 24, 22, 0.22);
+    border-radius: 11px;
+    width: 22px;
+    height: 22px;
+    margin: 1px 16px 0 0;
+    padding: 0;
+    -unity-text-align: middle-center;
+}
+
+.title__step-what {
+    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Medium.ttf");
+    font-size: 15px;
+    color: rgba(28, 24, 22, 0.72);
+    white-space: normal;
+    flex-shrink: 1;
+    margin: 2px 0 0 0;
+    padding: 0;
+}
+
+/* --------------------------------------------------------- the motion check
+
+   A second column on the same card, on paper a shade darker so it reads as a
+   panel on the card rather than as more of the card. It is the only part of
+   the start screen that changes while nobody is touching anything, which is
+   the whole point of it.
+*/
+
+.title__check {
+    width: 348px;
+    background-color: rgb(234, 230, 221);
+    padding: 46px 38px 38px 38px;
+}
+
+.title__check-head {
+    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-SemiBold.ttf");
+    font-size: 11px;
+    letter-spacing: 5px;
+    color: rgba(28, 24, 22, 0.5);
+    margin: 0 0 10px 0;
+    padding: 0;
+}
+
+.title__check-note {
+    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Medium.ttf");
+    font-size: 13px;
+    color: rgba(28, 24, 22, 0.46);
+    white-space: normal;
+    margin: 0 0 22px 0;
+    padding: 0;
+}
+
+.title__check-rows {
+    width: 100%;
+}
+
+.title__check-status {
+    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Medium.ttf");
+    font-size: 12px;
+    color: rgba(28, 24, 22, 0.42);
+    white-space: normal;
+    margin: 20px 0 0 0;
+    padding: 0;
+}
+
+/* One line per thing the camera can be asked about. Grey with an empty circle
+   until it happens, white with a filled green circle once it does. The jump
+   between those two states is deliberately large, because somebody standing
+   two metres back from the screen has to be able to see it. */
+.check {
+    flex-direction: row;
+    align-items: center;
+    padding: 6px 0 6px 0;
+}
+
+.check__dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 9px;
+    border-width: 1px;
+    border-color: rgba(28, 24, 22, 0.26);
+    background-color: rgba(28, 24, 22, 0.04);
+    margin: 0 14px 0 0;
+    flex-shrink: 0;
+}
+
+.check__label {
+    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Medium.ttf");
+    font-size: 14px;
+    color: rgba(28, 24, 22, 0.38);
+    white-space: normal;
+    flex-shrink: 1;
+    margin: 0;
+    padding: 0;
+    transition: color 0.18s ease-out;
+}
+
+.check--on .check__dot {
+    background-color: rgb(96, 158, 86);
+    border-color: rgb(96, 158, 86);
+    scale: 1.14 1.14;
+}
+
+.check--on .check__label {
+    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-SemiBold.ttf");
+    color: rgb(28, 24, 22);
+}
+
+/* A row for a move that has no detector written yet. It is on the list so the
+   players can see the whole shape of the game, and it is struck through so
+   nobody waits for it to light up. */
+.check--todo .check__dot {
+    border-color: rgba(28, 24, 22, 0.12);
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.check--todo .check__label {
+    color: rgba(28, 24, 22, 0.24);
 }
