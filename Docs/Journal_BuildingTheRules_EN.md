@@ -1,7 +1,7 @@
 # Building the Game Rules
 
 DES INV 202 / DesComp Project 2, Team Shokunin
-Journal draft, 2026-11-30
+Journal draft, updated 2026-12-02
 
 [TITLE]
 
@@ -75,8 +75,86 @@ Writing down what a sushi bar looks like, before changing anything, helped. Five
 
 ---
 
+## The one rule we had to settle before anything else
+
+Five pieces make one plate. The question nobody had answered was what happens when the fish runs out at three. The first version served whatever was on the board, which meant three pieces counted the same as five, and the players had no reason to care about the two they lost.
+
+The rule we agreed on is that a plate is never served short. The board is a running pile, not a basket that is emptied every lap. If the fish runs out with four or fewer on it, the elephant walks back and cuts more, and the part plate sits there the whole time. Anything over five stays and becomes the start of the next plate, so nothing a player made is ever thrown away for being in the wrong lap.
+
+Writing this down was worth the hour it took. Almost every later change had to be checked against it.
+
+[PICTURE]
+
+---
+
+## Nothing was moving the elephant
+
+The game had a method that moved the elephant to the next station. The test panel called it. The menu command that walks the rules called it. Nothing in the actual game called it at all.
+
+A real round with real players would have stopped dead the moment the first station ran out of work and stayed there until the clock ran out. We never saw it because the test panel was hiding it: its SUCCESS button turned into NEXT when a station finished, and pressing it again moved the elephant. The panel had taught us a shape the game did not have.
+
+The station moves itself now, after a pause of about a second. The pause needed something in it, because a second of a game not responding reads as a game that has broken rather than one that has just been beaten, so it says DONE, says where the elephant is going next, and draws the length of the wait as a bar that fills.
+
+[PICTURE]
+
+---
+
+## Aiming at one place and hitting another
+
+Playing it properly turned up a whole family of the same mistake.
+
+The fish was judged against the middle of the station while it appeared on whichever bed of rice was next in line. Dropping it over the bed you were aiming at failed. Dropping it in the middle worked and the fish appeared somewhere else. The geta had exactly the same fault. Nothing on screen admitted any of this, and because every button on the test panel wrote its result straight into the rules instead of going through the real components, none of our testing could have found it.
+
+The drop is judged against the place the food is going now, and a red arrow marks that place. The geta also shows a dashed outline as wide as the window, read from the component that does the judging so it cannot promise something the rules will not honor. The test panel has one button that presses for real, through the meter and the floating food, and prints the distance and the window as numbers.
+
+The bed bookkeeping had its own version of this. The working bed was counted from the pieces finished, and a bed buried in wasabi finishes no piece, so a ruined bed stayed the working bed. Two heaps of wasabi could land on one bed, fish could be laid on a bed already written off, and the last bed of the five was never offered at all. Beds are counted by beds finished with now, however they ended.
+
+[PICTURE]
+
+---
+
+## The room was bright because the walls were
+
+The kitchen looked like a bright room with a sushi counter in it, and turning the lights down did not help. Three things were doing it.
+
+The ambient light was left at the Unity default, which fills every surface evenly from the sky, so no lamp in the room could ever be brighter than its surroundings. The tone mapper was ACES, which has a strong S curve in it: it crushes the dark end, rolls the bright end off hard, and shifts color as it compresses, which on a pale counter under lamps is a white blowout that swallowed the rice and every word printed over it. A vignette and a warm color filter were painting the rest of the atmosphere on, which read as sepia.
+
+Looking at reference photographs of real sushi bars made the actual answer obvious, and it is not a lighting setting. The walls are dark and the counter is pale. The counter is not lit brighter than the room so much as made of something paler than it. A room built out of pale surfaces cannot be made dim by turning the lights down, because the counter goes down with everything else and that is the one surface the players have to read.
+
+The walls and floor went from 0.93 to about 0.19, the counter stayed pale, the tone mapper went to Neutral, and the vignette and the color filter came off. The corners go dark on their own now, because the lamps do not reach there.
+
+[PICTURE]
+
+---
+
+## Reading the screen from across a room
+
+Three people stand two meters back from the screen with their hands in the air. Almost everything on the display was 13px white at 42 percent opacity sitting straight on a lit counter, which at that distance is not faint, it is absent. One line of it had never been read by anybody.
+
+The fix was dull and mechanical: nothing smaller than 30px, full strength white, a hard shadow behind every word that has to be read in a hurry, and one dark panel for the line that says what to do right now. The panel is the only one on the display, which is what separates what to do now from every other number on screen.
+
+The stars were a separate problem. They were in the top left corner, which is exactly where the tracking panel draws a black column down the side of the screen while the game is running, so the one reading that says how close the shop is to closing had been invisible the entire time.
+
+[PICTURE]
+
+---
+
+## Rules the team cannot forget
+
+Three people on three laptops editing one Unity project. Almost nothing that goes wrong is a bug. What goes wrong is two people changing the same file.
+
+Telling each other not to commit the scene file did not work and was not going to start working, partly because the person running the commit is usually an AI assistant that was not in the conversation where we agreed it. The rules are enforced now instead of remembered. A committed hook refuses any commit containing a Unity scene and prints the command to take it back out. A committed attributes file stops git trying to merge two versions of generated scene YAML. Both are written down in a document aimed at a teammate's assistant rather than at the teammate.
+
+Per file ownership turned out to be the one thing that cannot be shared this way, because in git "ours" and "theirs" mean whoever is running the merge, not whoever owns the file. The same line would mean the opposite thing on the owner's own machine. Each person sets that one locally.
+
+[PICTURE]
+
+---
+
 ## Where it stands
 
-The rules run end to end. The elephant walks itself between the three stations, the food appears and is used up, the mice come and cost stars, the chair saves you, and the round can be walked through from the first cut to a finished plate. None of the three players' real inputs exist yet. The space bar and two buttons stand in for all three of them.
+The game is finished apart from the three players' inputs. Five stages, a start screen that holds everything until somebody presses START, a motion check on that screen that lights up when the camera actually sees a move, clear and fail screens, the carry over, the stars, the mice, the lighting, and sound. The music is generated at startup rather than imported, a koto built out of a buffer of noise over a taiko, which changes to a faster version of itself while a round is running.
+
+What is left is not building. P2's trunk gesture exists and does not fire, for a reason we could write down and hand over: the open hand test fails partway through the sweep, which empties the sample history the motion test needs. P1's clap and P3's props have no detector yet. After those land there are two things left, and only one of them is work. Adding each new component to the menu command that builds the scene is a line each. The other is balance, and that one needs three people in a room.
 
 [VIDEO]
