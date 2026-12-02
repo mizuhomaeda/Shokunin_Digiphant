@@ -1,13 +1,13 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
 /// Team Shokunin: the mice, and the trunk that pushes them away.
 ///
-/// A mouse appears roughly every three seconds, never on an exact beat, and
+/// A mouse appears every two seconds from a random side and
 /// walks straight at the station the elephant is working at. One swing of the
-/// trunk clears every mouse inside a radius, so the swing is worth more when
-/// the player waits for a few of them to bunch up. A mouse that reaches the
+/// trunk clears the closest mouse in range on the chosen side. A mouse that reaches the
 /// food tells the rules, and the rules take a star and send the elephant back
 /// to the start.
 ///
@@ -21,17 +21,13 @@ public class ShokuninMice : MonoBehaviour
     public bool letThemIn = true;
 
     [Header("How often they come")]
-    [Tooltip("The shortest gap between two mice, in seconds.")]
-    [Min(0.2f)] public float shortestGap = 2f;
-
-    [Tooltip("The longest gap between two mice, in seconds.")]
-    [Min(0.3f)] public float longestGap = 4f;
+    const float SpawnInterval = 2f;
 
     [Tooltip("How many mice can be on the floor at once.")]
     [Range(1, 30)] public int mostAtOnce = 12;
 
     [Header("How they move")]
-    [Min(0.1f)] public float speed = 0.85f;
+    [Min(0.1f)] public float speed = 0.68f;
 
     [Tooltip("How close to the food counts as reaching it.")]
     [Min(0.1f)] public float reachDistance = 0.9f;
@@ -49,7 +45,7 @@ public class ShokuninMice : MonoBehaviour
     [Range(0f, 80f)] public float approachAngle = 45f;
 
     [Header("The trunk")]
-    [Tooltip("One swing clears every mouse inside this radius.")]
+    [Tooltip("One swing can clear one mouse within this radius on the chosen side.")]
     [Min(0.5f)] public float swingRadius = 4f;
 
     [Tooltip("How long before the trunk can swing again, in seconds.")]
@@ -57,6 +53,7 @@ public class ShokuninMice : MonoBehaviour
 
     public int MouseCount => mice.Count;
     public float SwingReadyIn => Mathf.Max(0f, swingReadyAt - Time.time);
+    public event System.Action<int> TrunkSwung;
 
     ShokuninGame game;
     ShokuninStationMover mover;
@@ -81,13 +78,14 @@ public class ShokuninMice : MonoBehaviour
     Material coat, trim;
     float nextSpawn;
     float swingReadyAt;
+    int latestApproachSide = 1;
 
     void Awake()
     {
         // Forced here because a component already saved in the scene keeps the
         // numbers it was given when it was added. The mice moved from the floor
         // up onto the counter, so these three have to change for everyone.
-        speed = 0.85f;
+        speed = 0.68f;
         reachDistance = 0.9f;
         size = 0.42f;
         counterHeight = 1.95f;
@@ -114,7 +112,7 @@ public class ShokuninMice : MonoBehaviour
             stations[2] = counter.transform.Find("Station Plate");
         }
 
-        nextSpawn = Time.time + Random.Range(shortestGap, longestGap);
+        nextSpawn = Time.time + SpawnInterval;
     }
 
     void Update()
@@ -131,7 +129,7 @@ public class ShokuninMice : MonoBehaviour
                 // halfway across the counter when the plate went out does not
                 // simply carry on.
                 if (mice.Count > 0) ClearAll();
-                nextSpawn = Time.time + Random.Range(shortestGap, longestGap);
+                nextSpawn = Time.time + SpawnInterval;
                 return;
             }
 
@@ -147,7 +145,7 @@ public class ShokuninMice : MonoBehaviour
         if (Time.time >= nextSpawn)
         {
             if (mice.Count < mostAtOnce) Spawn();
-            nextSpawn = Time.time + Random.Range(shortestGap, Mathf.Max(shortestGap, longestGap));
+            nextSpawn = Time.time + SpawnInterval;
         }
 
         var food = FoodPosition();
@@ -182,26 +180,62 @@ public class ShokuninMice : MonoBehaviour
         }
     }
 
-    /// <summary>One swing of the trunk. Everything close enough runs away.</summary>
-    public int SwingTrunk()
+    // The keyboard preview aims towards the newest arrival.
+    public int SwingTrunk() => SwingTrunk(latestApproachSide);
+
+    public int SwingTrunk(int side)
     {
         if (Time.time < swingReadyAt) return 0;
         swingReadyAt = Time.time + swingCooldown;
+        side = side < 0 ? -1 : 1;
+        TrunkSwung?.Invoke(side);
 
         var centre = FoodPosition();
-        centre.y = 0f;
-        int cleared = 0;
+        var station = CurrentStation();
+        var sideways = station != null ? station.right : Vector3.right;
+        float closest = swingRadius * swingRadius;
+        int target = -1;
         for (int i = mice.Count - 1; i >= 0; i--)
         {
             var m = mice[i];
-            if (m == null) { Forget(i); continue; }
-            var flat = m.position; flat.y = 0f;
-            if (Vector3.Distance(flat, centre) > swingRadius) continue;
-            Forget(i);
-            Destroy(m.gameObject);
-            cleared++;
+            if (m == null) continue;
+            var offset = m.position - centre;
+            offset.y = 0f;
+            float distance = offset.sqrMagnitude;
+            if (distance > closest || Vector3.Dot(offset, sideways) * side < 0f) continue;
+            closest = distance;
+            target = i;
         }
-        return cleared;
+        if (target < 0) return 0;
+        var mouse = mice[target];
+        var away = mouse.position - centre;
+        away.y = 0f;
+        Forget(target);
+        StartCoroutine(ScurryAway(mouse, away));
+        return 1;
+    }
+
+    IEnumerator ScurryAway(Transform mouse, Vector3 away)
+    {
+        // The mouse is already out of play. Let the trunk lift before it bolts.
+        yield return new WaitForSeconds(0.10f);
+        if (mouse == null) yield break;
+
+        if (away.sqrMagnitude < 0.001f) away = -mouse.forward;
+        var direction = away.normalized;
+        var start = mouse.position;
+        float elapsed = 0f;
+        while (mouse != null && elapsed < 0.22f)
+        {
+            float progress = elapsed / 0.22f;
+            mouse.SetPositionAndRotation(
+                start + direction * (progress * 1.25f) + Vector3.up * (Mathf.Sin(progress * Mathf.PI) * 0.24f),
+                Quaternion.LookRotation(direction, Vector3.up));
+            yield return null;
+            elapsed += Time.deltaTime;
+        }
+
+        if (mouse != null) Destroy(mouse.gameObject);
     }
 
     void OnChair(bool up)
@@ -265,7 +299,8 @@ public class ShokuninMice : MonoBehaviour
         var toCamera = station != null ? -station.forward : Vector3.back;
         var sideways = station != null ? station.right : Vector3.right;
 
-        float turn = Random.Range(-approachAngle, approachAngle) * Mathf.Deg2Rad;
+        latestApproachSide = Random.value < 0.5f ? -1 : 1;
+        float turn = latestApproachSide * Random.Range(approachAngle * 0.4f, approachAngle) * Mathf.Deg2Rad;
         var heading = toCamera * Mathf.Cos(turn) + sideways * Mathf.Sin(turn);
 
         float depth = approachDepth * Random.Range(0.85f, 1f);

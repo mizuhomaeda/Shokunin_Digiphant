@@ -4,11 +4,12 @@ Our own changes to the tracking bridge. The starter repository is cloned
 separately as `DigiPhantStarter/` and is not part of this repository, so the
 files we changed inside it live here instead.
 
-`bridge.py` adds hand tracking on top of the starter version: `palm_length`,
-`hand_openness`, `detect_hands`, `nearest_hand`, `primary_hand` and `hand_drive`,
-plus two extra values in the packet and the `--hand-model` and `--no-hands`
-flags. The Unity controller expects those extra values, so the starter's own
-`bridge.py` will not work with our scene.
+`bridge.py` runs the body and hand models from the same webcam frames. It
+sends the existing eight movement values plus optional hand data for each
+performer. Each matched left or right hand carries 21 image landmarks,
+hand-local landmarks in metres when available, and open-palm, fist, pinch,
+and swipe readings. The webcam preview draws the fingers and labels hands
+with their performer slot and side.
 
 `hand_landmarker.task` is the MediaPipe hand model the new code loads. The
 starter does not ship it.
@@ -24,6 +25,29 @@ cp TeamTracking/hand_landmarker.task DigiPhantStarter/Tracking/hand_landmarker.t
 ```
 
 Then follow `DIGIPHANT_SETUP.md` for the Python environment.
+
+## Read hands in Unity
+
+With `using DigiPhant;`, read from the scene's `DigiPhantController`:
+
+```csharp
+if (controller.TryGetHand(1, HandSide.Right, out var hand))
+{
+    Vector3 tip = hand.GetImageLandmark(HandLandmark.IndexTip);
+    Vector3 bend = hand.GetFingerBendDegrees(HandFinger.Index);
+    bool pinching = hand.IsPinching;
+}
+```
+
+Performer slots start at one. Left and right refer to the performer. Image
+coordinates are unmirrored, with X to the right and Y down.
+`TryGetWorldLandmark` returns MediaPipe's hand-local coordinates when present.
+`IsOpenPalm`, `IsClosedFist`, and `IsPinching` describe the current frame.
+For a one-time swipe action, track the last `SwipeId` you handled for that
+performer and hand. The same short-lived event appears in multiple frames.
+
+Raw hand data is available during neutral calibration. The existing kitchen
+swat still uses the calibrated performer-level swipe event.
 
 ## If you change the bridge
 
