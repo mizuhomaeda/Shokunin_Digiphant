@@ -1,7 +1,7 @@
 # Sushi Chef Elephant: Game Rules
 
 DES INV 202 / DesComp Project 2, Team Shokunin
-Rules version 4
+Rules version 5
 Last updated 2026-12-01
 
 ---
@@ -40,7 +40,7 @@ This chapter only describes what happens when everything goes right. Failures ar
 
 ### The chop station, at the left end
 
-The elephant starts at the chop station. P3 holds up the picture of the knife, and the moving meter appears. When the marker is on the green band, P1 claps or jumps, and one slice of tuna is cut. While this is going on, P2 keeps pushing away the mice that come in. Once there are five slices, the elephant slides to the next station by itself.
+The elephant starts at the chop station. P3 holds up the picture of the knife, and the moving meter appears. When the marker is on the green band, P1 claps or jumps, and one slice of tuna is cut. While this is going on, P2 keeps pushing away the mice that come in. Once there are five slices, the elephant slides to the next station by itself. Moving is never something a player asks for. When a station has nothing left to do, the elephant stands there for about a second and then goes, which is long enough to see the last piece land. Three people are standing in front of a camera with their hands full, so there is no gesture in the game that means "now walk".
 
 ### The roll station, in the middle
 

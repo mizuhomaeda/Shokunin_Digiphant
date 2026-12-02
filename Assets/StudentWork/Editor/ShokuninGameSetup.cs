@@ -102,6 +102,12 @@ public static class ShokuninGameSetup
 
         // P3 has to be holding the right prop before anything can happen, so
         // the check holds it up by itself.
+        //
+        // It also still calls Advance by hand. In a real round the game does
+        // that itself after a pause, counted down in Update, and nothing here
+        // is running Update: this walks a whole round in one frame with no
+        // clock at all. Without these two calls the check would stop dead at
+        // the end of the first station.
         void Hit(bool perfect = false)
         {
             if (game.Waiting != ShokuninGame.Pending.None) { game.Advance(); return; }

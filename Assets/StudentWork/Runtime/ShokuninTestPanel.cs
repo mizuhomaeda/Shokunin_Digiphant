@@ -71,13 +71,13 @@ public class ShokuninTestPanel : MonoBehaviour
 
     /// <summary>
     /// One press is one change on screen, and never more than one. Cutting a
-    /// slice is a step, putting the wasabi on is a step, landing the tuna on
-    /// the rice is a step, and the elephant sliding to the next station is a
-    /// step of its own.
+    /// slice is a step, putting the wasabi on is a step, and landing the tuna
+    /// on the rice is a step. The elephant sliding to the next station is not:
+    /// it does that by itself once the station has nothing left to do.
     /// </summary>
     void Success()
     {
-        if (game.Waiting != ShokuninGame.Pending.None) { game.Advance(); return; }
+        if (game.Waiting != ShokuninGame.Pending.None) return;
         game.HoldProp(game.NeededProp);
         game.Hit(true);
     }
@@ -100,7 +100,7 @@ public class ShokuninTestPanel : MonoBehaviour
     /// </summary>
     void Failure()
     {
-        if (game.Waiting != ShokuninGame.Pending.None) { game.Advance(); return; }
+        if (game.Waiting != ShokuninGame.Pending.None) return;
         game.HoldProp(game.NeededProp);
 
         if (game.UsesMeter) game.Miss();
@@ -178,10 +178,13 @@ public class ShokuninTestPanel : MonoBehaviour
         var was = GUI.enabled;
         GUI.enabled = cooking;
 
-        if (GUILayout.Button(moving ? "NEXT\nmove the elephant" : "SUCCESS\none step",
-                             GUILayout.Height(44f))) Success();
-
+        // There is no button for moving the elephant any more. Nothing in the
+        // finished game asks a player to move it: the station decides it is
+        // done and the elephant goes by itself a beat later. All three buttons
+        // go dead for that beat, which is what the pause looks like from here.
         GUI.enabled = cooking && !moving;
+
+        if (GUILayout.Button("SUCCESS\none step", GUILayout.Height(44f))) Success();
         if (GUILayout.Button("MISS\nruins the piece", GUILayout.Height(44f))) Failure();
         if (GUILayout.Button("NEARLY\ntry again", GUILayout.Height(44f))) NearMiss();
 

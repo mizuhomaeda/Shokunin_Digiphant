@@ -83,12 +83,16 @@ public class ShokuninGame : MonoBehaviour
     /// 4  A round opens on a start screen and waits there. Nothing runs until
     ///    the players press start, and both end of stage screens come back to
     ///    it rather than dropping straight into the next stage.
+    /// 5  The elephant moves itself. A station that has nothing left to do
+    ///    waits a beat and then slides on, or walks back, by itself. Until now
+    ///    something had to call Advance, and nothing in the finished game ever
+    ///    did, so a real round stopped dead at the end of the first station.
     ///
     /// Raise this number whenever the rules change in a way a player would
     /// notice, and write the same number into both rules documents in the
     /// same commit.
     /// </summary>
-    public const string RulesVersion = "4";
+    public const string RulesVersion = "5";
 
     public const int StepCount = 3;
 
@@ -139,6 +143,13 @@ public class ShokuninGame : MonoBehaviour
 
     /// <summary>Set when the work at this station is done and the elephant is about to move.</summary>
     public Pending Waiting { get; private set; } = Pending.None;
+
+    [Tooltip("Seconds the elephant stands at a finished station before it "
+           + "moves itself to the next one.")]
+    [Min(0f)] public float pauseBeforeMoving = 1.1f;
+
+    /// <summary>Counts down to the move the station is waiting for.</summary>
+    float moveLeft;
 
     /// <summary>At the roll station the wasabi goes on before the tuna does.</summary>
     public bool WasabiIsOn { get; private set; }
@@ -328,6 +339,17 @@ public class ShokuninGame : MonoBehaviour
                 OnChair = false;
                 ChairChanged?.Invoke(false);
             }
+        }
+
+        // The elephant moves itself. Nobody is holding a controller: three
+        // people are standing in front of a camera with their hands full, and
+        // there is no gesture in the game that means "now walk". A station with
+        // nothing left to do stands still for a beat, so the last piece is seen
+        // landing, and then goes.
+        if (Waiting != Pending.None)
+        {
+            moveLeft -= Time.deltaTime;
+            if (moveLeft <= 0f) Advance();
         }
 
         TimeLeft -= Time.deltaTime;
@@ -540,7 +562,7 @@ public class ShokuninGame : MonoBehaviour
         if (AtFirstStation)
         {
             if (MadeHere < piecesPerPlate) return;
-            Waiting = Pending.CarryOn;
+            WaitToMove(Pending.CarryOn);
             Shout?.Invoke("Five ready, moving on");
             return;
         }
@@ -552,7 +574,7 @@ public class ShokuninGame : MonoBehaviour
             // The geta is short of a plate, so there is nothing to serve and
             // nothing more to put on it. Back for more fish, and what is on
             // the geta stays there.
-            Waiting = Pending.Back;
+            WaitToMove(Pending.Back);
             Shout?.Invoke(PlatedPieces + " on the geta, going back for " +
                           (piecesPerPlate - PlatedPieces) + " more");
             return;
@@ -560,19 +582,34 @@ public class ShokuninGame : MonoBehaviour
 
         if (MadeHere <= 0)
         {
-            Waiting = Pending.Back;
+            WaitToMove(Pending.Back);
             Shout?.Invoke("Nothing left, going back");
             return;
         }
 
-        Waiting = Pending.CarryOn;
+        WaitToMove(Pending.CarryOn);
         Shout?.Invoke("Moving on");
+    }
+
+    /// <summary>
+    /// Holds the station for a beat, then moves. Every place that decides the
+    /// elephant is finished somewhere goes through here, so there is one
+    /// answer to how long it waits and no way to set the move without setting
+    /// the clock that performs it.
+    /// </summary>
+    void WaitToMove(Pending move)
+    {
+        Waiting = move;
+        moveLeft = pauseBeforeMoving;
     }
 
     /// <summary>
     /// Does the move the station is waiting for. It is a step of its own,
     /// because the elephant sliding along the counter is its own change on
     /// screen.
+    ///
+    /// Update calls this by itself once the pause is over. It stays public for
+    /// the rules check, which walks a whole round with no clock running.
     /// </summary>
     public void Advance()
     {
