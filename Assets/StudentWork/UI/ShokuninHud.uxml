@@ -6,10 +6,13 @@
 
     This file says what is on screen and the stylesheet says what it looks
     like, so the look can be changed without touching any code. Nothing here
-    takes mouse clicks, because the players are standing in front of a camera.
+    takes mouse clicks except the two buttons on the end of stage screen,
+    because while the players are cooking they are standing in front of a
+    camera with their hands full.
 
     The five stars are added by ShokuninHud at startup, so the number of them
-    follows the rules rather than being written out here.
+    follows the rules rather than being written out here. The five stars on the
+    end of stage screen are added the same way.
     -->
 
     <ui:Style src="project://database/Assets/StudentWork/UI/ShokuninHud.uss" />
@@ -49,10 +52,19 @@
                 </ui:VisualElement>
             </ui:VisualElement>
 
+            <!--
+            The geta count is here because a plate only goes out at five, and
+            without it there is no way to tell a geta with one piece on it from
+            a geta with four. It is the number the players are working towards.
+            -->
             <ui:VisualElement name="stats" class="corner corner--right" picking-mode="Ignore">
                 <ui:VisualElement class="stat" picking-mode="Ignore">
+                    <ui:Label text="ON THE GETA" class="caption caption--right" />
+                    <ui:Label name="geta" text="0/5" class="figure figure--small" />
+                </ui:VisualElement>
+                <ui:VisualElement class="stat" picking-mode="Ignore">
                     <ui:Label text="SERVED" class="caption caption--right" />
-                    <ui:Label name="served" text="0/3" class="figure" />
+                    <ui:Label name="served" text="0/1" class="figure" />
                 </ui:VisualElement>
                 <ui:VisualElement class="stat" picking-mode="Ignore">
                     <ui:Label text="TIME" class="caption caption--right" />
@@ -74,9 +86,9 @@
         landing on top of each other.
 
         Three bands, read from the outside in. The track itself is red, and
-        stopping there ruins the slice. Over it sits a yellow band, which still
-        works but is not clean. In the middle is the green band, which is the
-        one to aim at.
+        stopping there ruins the piece in hand. Over it sits a yellow band,
+        which is a near miss: nothing is made and nothing is lost. In the middle
+        is the green band, which is the one to aim at.
 
         The marker sits outside the track rather than inside it, so it can hang
         over the top and bottom edges. The track clips what is inside it, which
@@ -104,6 +116,67 @@
         <!-- What the players have to do right now, in one line. -->
         <ui:VisualElement name="hint" class="hint" picking-mode="Ignore">
             <ui:Label name="hint-line" text="" class="hint__line" />
+        </ui:VisualElement>
+
+        <!--
+        The answer to anything that went wrong, low on the screen where the
+        players are already looking. Red for a piece that is gone, amber for a
+        near miss that can be tried again.
+
+        It sits here rather than inside the meter because it answers a dropped
+        piece as well as a mistimed press, and the meter is not on screen at
+        the stations where the food is dropped.
+        -->
+        <ui:VisualElement name="bubble" class="bubble" picking-mode="Ignore">
+            <ui:Label name="bubble-line" text="" class="bubble__line" />
+            <ui:VisualElement name="bubble-tail" class="bubble__tail" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <!--
+        The end of stage screen, for both endings. It is one layout rather than
+        two, because a cleared stage and a closed shop report exactly the same
+        numbers and differ only in the heading and in whether there is a next
+        stage to go to.
+
+        This is the only part of the display that is clicked, so it is the only
+        part that takes the mouse.
+        -->
+        <ui:VisualElement name="screen" class="screen">
+            <ui:VisualElement name="screen-card" class="screen__card">
+
+                <ui:Label name="screen-kicker" text="STAGE 1" class="screen__kicker" />
+                <ui:Label name="screen-title" text="SERVICE DONE" class="screen__title" />
+                <ui:Label name="screen-note" text="" class="screen__note" />
+
+                <ui:VisualElement name="screen-stars" class="screen__stars" picking-mode="Ignore" />
+
+                <ui:VisualElement class="screen__rows" picking-mode="Ignore">
+                    <ui:VisualElement class="screen__row" picking-mode="Ignore">
+                        <ui:Label text="PLATES SERVED" class="screen__label" />
+                        <ui:Label name="screen-plates" text="0" class="screen__value" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="screen__row" picking-mode="Ignore">
+                        <ui:Label text="FISH YOU WASTED" class="screen__label" />
+                        <ui:Label name="screen-fish" text="0" class="screen__value" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="screen__row" picking-mode="Ignore">
+                        <ui:Label text="GERMS" class="screen__label" />
+                        <ui:Label name="screen-germs" text="0" class="screen__value" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="screen__row" picking-mode="Ignore">
+                        <ui:Label text="MICE THAT GOT THROUGH" class="screen__label" />
+                        <ui:Label name="screen-mice" text="0" class="screen__value" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement name="screen-buttons" class="screen__buttons">
+                    <ui:Button name="screen-next" text="NEXT STAGE" class="button button--primary" />
+                    <ui:Button name="screen-home" text="START OVER" class="button" />
+                </ui:VisualElement>
+
+                <ui:Label name="screen-countdown" text="" class="screen__countdown" />
+
+            </ui:VisualElement>
         </ui:VisualElement>
 
     </ui:VisualElement>

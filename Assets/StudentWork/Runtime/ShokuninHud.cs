@@ -36,20 +36,34 @@ public class ShokuninHud : MonoBehaviour
     [Tooltip("Seconds left on the clock before the time turns red.")]
     [Min(1f)] public float lateSeconds = 30f;
 
+    [Tooltip("How long the end of stage screen waits for a click before it "
+           + "starts the whole thing over.")]
+    [Min(5f)] public float walkAwaySeconds = 30f;
+
     ShokuninGame game;
     ShokuninMeter meter;
     UIDocument document;
 
     VisualElement root, scrim, alarm, toast;
-    VisualElement meterRoot, meterGood, meterWarn, meterGloss, meterFlare, meterMarker;
-    VisualElement hint;
-    Label toastLine, servedLabel, timeLabel, meterCaption, hintLine;
+    VisualElement meterRoot, meterBar, meterGood, meterWarn, meterGloss, meterFlare, meterMarker;
+    VisualElement hint, bubble;
+    VisualElement screen, screenStars;
+    Button screenNext, screenHome;
+    Label toastLine, servedLabel, getaLabel, timeLabel, meterCaption, hintLine, bubbleLine;
+    Label screenKicker, screenTitle, screenNote, screenCountdown;
+    Label screenPlates, screenFish, screenGerms, screenMice;
     readonly List<VisualElement> stars = new List<VisualElement>();
+    readonly List<VisualElement> screenStarList = new List<VisualElement>();
     readonly List<VisualElement> stations = new List<VisualElement>();
 
-    string shownServed = "", shownTime = "";
+    string shownServed = "", shownGeta = "", shownTime = "";
     bool shownLate;
     bool built;
+
+    /// <summary>Seconds left before the end of stage screen gives up waiting.</summary>
+    float walkAwayLeft;
+    int shownWalkAway = -1;
+    bool screenIsUp;
 
     void Awake()
     {
@@ -59,10 +73,20 @@ public class ShokuninHud : MonoBehaviour
 
         game.StarLost += OnStarLost;
         game.PlateServed += pieces => Say(pieces + " SERVED", "good");
-        game.SentBackToStart += () => Say("BACK TO THE START", "warn");
-        game.RoundEnded += phase => Say(
-            phase == ShokuninGame.Phase.Cleared ? "THE GUESTS ARE HAPPY" : "CLOSED",
-            phase == ShokuninGame.Phase.Cleared ? "good" : "warn");
+        game.SentBackToStart += () => Say("BACK FOR MORE FISH", "warn");
+
+        // The bubble answers a press that did not land on the green. A ruined
+        // piece and a near miss are different events on purpose, because the
+        // players have to be able to tell a mistake that cost them something
+        // from one that only cost them a beat.
+        game.PieceLost += OnPieceLost;
+        game.PieceNearly += OnPieceNearly;
+
+        // The screen reports the stage. The toast is deliberately not used
+        // here any more: it would have come up on top of the screen that says
+        // the same thing in much bigger letters.
+        game.RoundEnded += ShowScreen;
+        game.CounterCleared += HideScreen;
     }
 
     /// <summary>
@@ -87,9 +111,27 @@ public class ShokuninHud : MonoBehaviour
         toast = root.Q("toast");
         toastLine = root.Q<Label>("toast-line");
         servedLabel = root.Q<Label>("served");
+        getaLabel = root.Q<Label>("geta");
         timeLabel = root.Q<Label>("time");
 
+        bubble = root.Q("bubble");
+        bubbleLine = root.Q<Label>("bubble-line");
+
+        screen = root.Q("screen");
+        screenStars = root.Q("screen-stars");
+        screenKicker = root.Q<Label>("screen-kicker");
+        screenTitle = root.Q<Label>("screen-title");
+        screenNote = root.Q<Label>("screen-note");
+        screenCountdown = root.Q<Label>("screen-countdown");
+        screenPlates = root.Q<Label>("screen-plates");
+        screenFish = root.Q<Label>("screen-fish");
+        screenGerms = root.Q<Label>("screen-germs");
+        screenMice = root.Q<Label>("screen-mice");
+        screenNext = root.Q<Button>("screen-next");
+        screenHome = root.Q<Button>("screen-home");
+
         meterRoot = root.Q("meter");
+        meterBar = root.Q("meter-bar");
         meterCaption = root.Q<Label>("meter-caption");
         meterWarn = root.Q("meter-warn");
         meterGood = root.Q("meter-good");
@@ -108,11 +150,21 @@ public class ShokuninHud : MonoBehaviour
         // and the only clue was eleven thousand identical lines in the console.
         string missing = Missing(("scrim", scrim), ("alarm", alarm), ("toast", toast),
                                  ("toast-line", toastLine), ("served", servedLabel),
+                                 ("geta", getaLabel),
                                  ("time", timeLabel), ("meter", meterRoot),
+                                 ("meter-bar", meterBar),
                                  ("meter-caption", meterCaption), ("meter-warn", meterWarn),
                                  ("meter-good", meterGood), ("meter-gloss", meterGloss),
                                  ("meter-flare", meterFlare), ("meter-marker", meterMarker),
-                                 ("hint", hint), ("hint-line", hintLine), ("stars", row));
+                                 ("hint", hint), ("hint-line", hintLine), ("stars", row),
+                                 ("bubble", bubble), ("bubble-line", bubbleLine),
+                                 ("screen", screen), ("screen-stars", screenStars),
+                                 ("screen-kicker", screenKicker),
+                                 ("screen-title", screenTitle), ("screen-note", screenNote),
+                                 ("screen-countdown", screenCountdown),
+                                 ("screen-plates", screenPlates), ("screen-fish", screenFish),
+                                 ("screen-germs", screenGerms), ("screen-mice", screenMice),
+                                 ("screen-next", screenNext), ("screen-home", screenHome));
         if (missing != null)
         {
             Debug.LogError("Shokunin: the display cannot be built. ShokuninHud.uxml "
@@ -155,6 +207,29 @@ public class ShokuninHud : MonoBehaviour
             stations.Add(mark);
         }
 
+        // The same stars again, at the size the end of stage card wants them.
+        // They are built here rather than written into the layout file for the
+        // same reason as the row at the top: the number of them is a rule.
+        screenStars.Clear();
+        screenStarList.Clear();
+        for (int i = 0; i < game.startingStars; i++)
+        {
+            var piece = new VisualElement { name = "screen-star-" + i,
+                                            pickingMode = PickingMode.Ignore };
+            piece.AddToClassList("star");
+            piece.style.backgroundImage = starImage;
+            screenStars.Add(piece);
+            screenStarList.Add(piece);
+        }
+
+        // The end of stage screen is the only part of the display anybody
+        // clicks, so it is the only part that is given back the mouse. The
+        // root ignores it, which is what stops the display swallowing clicks
+        // meant for the Game view while a round is running.
+        screen.pickingMode = PickingMode.Position;
+        screenNext.clicked += OnNextStage;
+        screenHome.clicked += OnStartOver;
+
         built = true;
 
         // Says enough to tell a layout problem from a picture problem without
@@ -190,11 +265,13 @@ public class ShokuninHud : MonoBehaviour
         if (!show) return;
 
         ShowServed();
+        ShowGeta();
         ShowTime();
         ShowStations();
         ShowStars();
         ShowMeter();
         ShowHint();
+        RunWalkAway();
     }
 
     // -------------------------------------------------------------- the meter
@@ -279,11 +356,183 @@ public class ShokuninHud : MonoBehaviour
 
     void ShowServed()
     {
-        string text = game.PlatesServed + "/" + game.platesToClear;
+        string text = game.PlatesServed + "/" + game.ServesToClear;
         if (text == shownServed) return;
         shownServed = text;
         servedLabel.text = text;
         Beat(servedLabel);
+    }
+
+    /// <summary>
+    /// How many pieces are on the geta. A plate only goes out at five, and
+    /// the pieces left over from the last one stay there, so without this
+    /// there is no way to tell how close the next plate is.
+    /// </summary>
+    void ShowGeta()
+    {
+        string text = game.PlatedPieces + "/" + game.piecesPerPlate;
+        if (text == shownGeta) return;
+        shownGeta = text;
+        getaLabel.text = text;
+        Beat(getaLabel);
+    }
+
+    // ------------------------------------------------------------ the bubble
+
+    void OnPieceLost(ShokuninGame.Step step)
+    {
+        // The chop station throws the fish away, the roll station buries a bed
+        // of rice in wasabi, and the plate station drops a finished piece.
+        // Three different mistakes, so three different words for them.
+        string line = step == ShokuninGame.Step.Chop ? "MISS!"
+                    : step == ShokuninGame.Step.Roll ? "TOO MUCH WASABI!"
+                    : "DROPPED IT!";
+        Pop(line, true);
+    }
+
+    void OnPieceNearly(ShokuninGame.Step step)
+    {
+        Pop("TRY AGAIN!", false);
+    }
+
+    /// <summary>
+    /// Puts the answer up over the bar and rocks the bar itself. The bubble
+    /// says which mistake it was and the rocking says that something went
+    /// wrong at all, which is the part a player catches without reading.
+    /// </summary>
+    void Pop(string line, bool bad)
+    {
+        if (!built) return;
+
+        bubbleLine.text = line;
+        bubble.EnableInClassList("bubble--bad", bad);
+        bubble.AddToClassList("bubble--up");
+        bubble.schedule.Execute(() => bubble.RemoveFromClassList("bubble--up"))
+              .ExecuteLater(900);
+
+        Seesaw(bad ? 3.4f : 2.1f);
+    }
+
+    /// <summary>
+    /// Tips the bar one way, then the other, then flat: the movement a pair of
+    /// scales makes when something is dropped on one end. It is written here
+    /// rather than as a stylesheet animation because USS has no keyframes, so
+    /// a sequence has to be three timed steps whatever happens.
+    /// </summary>
+    void Seesaw(float degrees)
+    {
+        if (meterBar == null) return;
+
+        meterBar.style.rotate = new StyleRotate(new Rotate(new Angle(degrees, AngleUnit.Degree)));
+        meterBar.schedule.Execute(() =>
+            meterBar.style.rotate = new StyleRotate(new Rotate(new Angle(-degrees * 0.7f, AngleUnit.Degree))))
+            .ExecuteLater(110);
+        meterBar.schedule.Execute(() =>
+            meterBar.style.rotate = new StyleRotate(new Rotate(new Angle(degrees * 0.3f, AngleUnit.Degree))))
+            .ExecuteLater(220);
+        meterBar.schedule.Execute(() =>
+            meterBar.style.rotate = new StyleRotate(new Rotate(new Angle(0f, AngleUnit.Degree))))
+            .ExecuteLater(330);
+    }
+
+    // ------------------------------------------------- the end of the stage
+
+    /// <summary>
+    /// The one screen both endings use. A cleared stage and a closed shop
+    /// report the same numbers, so only the heading, the note and whether
+    /// there is a next stage to go to actually change.
+    /// </summary>
+    void ShowScreen(ShokuninGame.Phase phase)
+    {
+        if (!Build()) return;
+
+        bool cleared = phase == ShokuninGame.Phase.Cleared;
+        bool lastStage = game.NoStageLeft;
+
+        screenKicker.text = "STAGE " + game.Stage;
+        screen.EnableInClassList("screen--closed", !cleared);
+
+        screenTitle.text = cleared
+            ? (lastStage ? "THE WHOLE SERVICE" : "SERVICE DONE")
+            : (game.Stars <= 0 ? "SHOP CLOSED" : "TIME");
+
+        screenNote.text = cleared
+            ? (lastStage
+                ? "Every plate went out, on the hardest service there is."
+                : "All " + game.ServesToClear + " plates went out. The next service asks for one more.")
+            : (game.Stars <= 0
+                ? "The mice took the last star."
+                : "The clock ran out with " + game.PlatesServed + " of "
+                  + game.ServesToClear + " plates out.");
+
+        screenPlates.text = game.PlatesServed.ToString();
+        screenFish.text = game.WastedFish.ToString();
+        screenGerms.text = game.ContaminatedSushi.ToString();
+        screenMice.text = game.PlatesLostToMice.ToString();
+
+        for (int i = 0; i < screenStarList.Count; i++)
+        {
+            bool held = i < game.Stars;
+            screenStarList[i].style.unityBackgroundImageTintColor = held ? Amber : Ash;
+            screenStarList[i].EnableInClassList("star--lost", !held);
+            screenStarList[i].EnableInClassList("star--held", held);
+        }
+
+        // A failed stage is played again from the beginning, so there is no
+        // next stage to offer. On the last stage the button stays where it is
+        // but goes dim, because taking it away would move the other button to
+        // the middle of the card and read as a different screen.
+        bool offerNext = cleared && !lastStage;
+        screenNext.style.display = cleared ? DisplayStyle.Flex : DisplayStyle.None;
+        screenNext.SetEnabled(offerNext);
+        screenNext.EnableInClassList("button--spent", !offerNext);
+
+        walkAwayLeft = walkAwaySeconds;
+        shownWalkAway = -1;
+        screenIsUp = true;
+        screen.AddToClassList("screen--up");
+    }
+
+    void HideScreen()
+    {
+        if (!built) return;
+        screenIsUp = false;
+        walkAwayLeft = 0f;
+        screen.RemoveFromClassList("screen--up");
+    }
+
+    /// <summary>
+    /// Nobody clicked. The shop opens again from the first stage, which is
+    /// what has to happen in a room where the three players have walked away
+    /// and the next three are about to walk up to it.
+    /// </summary>
+    void RunWalkAway()
+    {
+        if (!screenIsUp) return;
+
+        walkAwayLeft -= Time.deltaTime;
+
+        int whole = Mathf.Max(0, Mathf.CeilToInt(walkAwayLeft));
+        if (whole != shownWalkAway)
+        {
+            shownWalkAway = whole;
+            screenCountdown.text = "STARTING OVER IN " + whole;
+        }
+
+        if (walkAwayLeft > 0f) return;
+        OnStartOver();
+    }
+
+    void OnNextStage()
+    {
+        HideScreen();
+        game.NextStage();
+    }
+
+    void OnStartOver()
+    {
+        HideScreen();
+        game.StartRound();
     }
 
     void ShowTime()

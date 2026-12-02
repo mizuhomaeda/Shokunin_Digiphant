@@ -1,13 +1,14 @@
 # Sushi Chef Elephant: Game Rules
 
 DES INV 202 / DesComp Project 2, Team Shokunin
-Last updated 2026-11-30
+Rules version 3
+Last updated 2026-12-01
 
 ---
 
 ## 1. Overview
 
-Three people control one elephant together and make sushi. The elephant stands behind the kitchen counter, and the players watch it from the front of the screen. There is only one dish, tuna sushi. You clear the game when you serve a set number of plates before the time runs out.
+Three people control one elephant together and make sushi. The elephant stands behind the kitchen counter, and the players watch it from the front of the screen. There is only one dish, tuna sushi. Five pieces make one plate, and you clear a stage when you send out the number of plates that stage asks for before the time runs out.
 
 ---
 
@@ -25,49 +26,79 @@ Only P2 moves the elephant's body. P1 and P3 send inputs that move the game forw
 
 ---
 
-## 3. How one round goes
+## 3. How one lap goes
 
 This chapter only describes what happens when everything goes right. Failures are in the next chapter.
 
 ### The chop station, at the left end
 
-The elephant starts at the chop station. P3 holds up the picture of the knife, and the moving meter appears. When the meter reaches the perfect spot, P1 claps or jumps, and one slice of tuna is cut. While this is going on, P2 keeps pushing away the mice that come in. Once there are five slices, the elephant slides to the next station by itself.
+The elephant starts at the chop station. P3 holds up the picture of the knife, and the moving meter appears. When the marker is on the green band, P1 claps or jumps, and one slice of tuna is cut. While this is going on, P2 keeps pushing away the mice that come in. Once there are five slices, the elephant slides to the next station by itself.
 
 ### The roll station, in the middle
 
 The rice is already laid out on the screen. It never runs out, so the players do not have to think about it.
 
-First P3 holds up the picture of the wasabi. The meter appears, and the wasabi is shown being ground while the meter moves. When the meter reaches the perfect spot, P1 claps or jumps, and the right amount of wasabi goes on one piece of rice.
+First P3 holds up the picture of the wasabi. The meter appears, and the wasabi is shown being ground while the meter moves. When the marker is on the green band, P1 claps or jumps, and the right amount of wasabi goes on one bed of rice.
 
-Then P3 holds up the picture of the sliced tuna. The slice moves left and right above the rice. When it is right over the rice, P1 claps or jumps, and the slice lands on it. This is not meant to be a hard target.
+Then P3 holds up the picture of the sliced tuna. The slice moves left and right above the rice. When it is right over a bed of rice, P1 claps or jumps, and the slice lands on it. This is not meant to be a hard target.
 
 This repeats until the five slices brought from the chop station are used up. P2 keeps pushing the mice away the whole time. Once the slices are used up, the elephant moves on as long as at least one piece came out right, and at the next station it gets as many tries as it has pieces.
 
 ### The plate station, at the right end
 
-P3 holds up the picture of the wooden tray. The sushi moves left and right above the tray. When it is right over the tray, P1 claps or jumps, and the sushi lands on it. This is not meant to be a hard target either, and P2 is still dealing with the mice.
-
-Every piece that lands on the tray is a point, counted as a finished piece of sushi. The elephant then goes back to the first station and keeps going.
+P3 holds up the picture of the wooden tray, the geta. The sushi moves left and right above it. When it is over a free slot, P1 claps or jumps, and the sushi lands there. This is not meant to be a hard target either, and P2 is still dealing with the mice.
 
 ---
 
-## 4. When it goes wrong
+## 4. How a plate goes out
 
-A miss at the chop station only costs time. There is always more fish, so you keep cutting until you have five.
+The geta is a running pile, not a basket that is emptied every lap. Every finished piece adds one to it. The moment it reaches five, one plate goes out by itself, the paper flies, the elephant jumps on the spot, and those five pieces leave the geta.
 
-A miss at the roll or the plate station loses that piece. If nothing at all survives by the time your hands are empty, the elephant walks back to the chop station and the plate starts again.
+A plate is never sent out short. If the five slices run out with four or fewer on the geta, the elephant walks back to the chop station and cuts five more, and the part plate sits on the geta the whole time. Nothing a player made is ever thrown away for being in the wrong lap.
 
-Lost food stays on the floor where it fell. There is no bin.
+Anything over five stays where it is and becomes the start of the next plate. If three pieces are already on the geta and the next lap lands two more, that plate goes out and the lap keeps going, so the three pieces made after it are the head of the plate after that. This only matters from stage two onwards, where more than one plate is asked for.
 
----
-
-## 5. Time
-
-The whole round lasts three minutes. Failing at a station never costs a star. It only costs time. Nothing burns in this game.
+The display shows the count as ON THE GETA, next to the served count and the clock, because a geta with one piece on it and a geta with four look much the same at a glance.
 
 ---
 
-## 6. Mice
+## 5. When it goes wrong
+
+### The meter has three bands
+
+The track itself is red, a yellow band sits over it, and a green band sits in the middle of that. Green finishes the piece. Yellow is a near miss. Red ruins the piece in hand. The green band is wide on purpose, because this is a game three people play standing up in front of a camera.
+
+### A near miss, on the yellow band
+
+Nothing is made and nothing is lost. A yellow bubble says TRY AGAIN, the bar rocks like a pair of scales, and the same piece is still there to try again. The only thing it costs is time.
+
+### A miss at the chop station, on the red track
+
+One piece of fish is wasted. A red bubble says MISS, the bar rocks, and a hacked up slice is thrown down somewhere on or beside the board. The shape and the spot are both random, so the board fills up with a visible record of how much fish this lap has ruined.
+
+### A miss at the roll station, on the red track
+
+The hand slips on the grater and that bed of rice takes far too much wasabi. A heap of it sits on the rice, no fish can go on it, and that piece is skipped. The bed stays ruined until the elephant walks back to the chop station.
+
+### A drop that lands badly
+
+A drop is judged by where it lands, not by timing. Landing on any free bed of rice is fine, including one meant for another piece. Landing on bare counter, or on top of a piece that is already finished, ruins it. The piece is left lying exactly where it fell, tipped over, so a bad drop at the geta sits proud of the row and is plainly not part of it.
+
+### Clearing up
+
+Everything that went wrong in one lap is cleared when the elephant arrives back at the chop station. The players get a clean counter to try again on, and what is on the geta is never touched.
+
+Failing at a station never costs a star. It only costs time.
+
+---
+
+## 6. Time
+
+One stage lasts three minutes. Nothing burns in this game.
+
+---
+
+## 7. Mice
 
 A mouse appears about every three seconds. The gap is not exact, so the mice do not come on a beat. They climb onto the counter at the front edge and at the two ends, and crawl along the wood towards the station the elephant is working at. They are on the counter rather than on the floor, because a mouse on the floor is almost invisible from where the players are standing.
 
@@ -77,37 +108,52 @@ When P2 swings the trunk, every mouse inside a radius is pushed away at once. Yo
 
 When there are too many mice, P3 holds up the chair. The elephant climbs on it, the mice leave and the food is safe.
 
-If the chair is not up in time and a mouse reaches the food, the plate you were making is lost no matter which station you were at, and the elephant goes back to the chop station. You also lose one star.
+If the chair is not up in time and a mouse reaches the food, you lose one star.
 
 ---
 
-## 7. Stars and game over
+## 8. Stars and game over
 
 You are rated with five Michelin stars. Mice are the only thing that takes a star away.
 
-The game is over when the three minutes run out, or when you have no stars left.
+A stage is over when the three minutes run out, or when you have no stars left.
 
 ---
 
-## 8. How to win
+## 9. Stages
 
-Serve the set number of plates before time runs out. The number is not decided yet.
+Stage one asks for one plate, which is five pieces. Each stage after that asks for one more, up to five plates at stage five, which is twenty five pieces. Five is the hardest service there is and there is nothing after it.
 
 ---
 
-## 9. What we track
+## 10. The end of a stage
 
-At the end of the game we show these numbers.
+Both endings use the same screen. A cleared stage and a closed shop report exactly the same numbers, and only the heading and the buttons change.
 
-- How much fish was wasted (happens in chop and roll)
-- How many times the sushi was contaminated (happens in plate)
-- How many plates the mice destroyed
-- How many stars are left
+The screen shows the stage number, how many stars are left as five star shapes with the lost ones tipped over and dark, and four numbers: plates served, fish you wasted, germs, and mice that got through.
+
+A cleared stage offers two buttons, NEXT STAGE and START OVER. START OVER opens the shop again from stage one. On stage five there is no next stage, so that button is still there but dim.
+
+A failed stage offers START OVER only, because a failed stage is played again from the beginning.
+
+If nobody clicks for thirty seconds the screen starts over from stage one by itself. The countdown is printed under the buttons. This is for a room where the three players have walked away and the next three are about to walk up to it.
+
+---
+
+## 11. What we track
+
+These four numbers are kept through a stage and shown on the screen at the end of it.
+
+- How much fish was wasted, which happens at the chop and the roll station
+- How many times the sushi was contaminated, counted as GERMS, which happens at the plate station
+- How many mice got through to the food
 - How many plates were served
 
+The stars left over are shown as star shapes rather than as a number.
+
 ---
 
-## 10. Inputs and technology
+## 12. Inputs and technology
 
 | Input | Technology | Status |
 | --- | --- | --- |
@@ -119,10 +165,10 @@ P3 has five classes: knife, wasabi, sliced tuna, wooden tray, and chair. The pro
 
 ---
 
-## 11. Still open
+## 13. Still open
 
-- How many plates are needed to clear the game
 - How far one swing of the trunk reaches
 - How many mice make the chair necessary
 - Whether P1's input is a clap or a jump
 - Who takes the training images for P3, and when
+- Whether there is a title screen before stage one, which START OVER would return to instead of starting a stage straight away

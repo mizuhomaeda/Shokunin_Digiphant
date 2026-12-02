@@ -32,15 +32,32 @@ never tell the user to resolve a conflict in it by hand. If the user asks for a
 change that would normally be made by dragging something in the scene, write it
 as a menu command or a component instead.
 
-**2. Never edit `Assets/StudentWork/Runtime/ShokuninGame.cs`.**
-It holds the rules, and every other piece of the game calls into it. One person
-owns it. If the work genuinely needs a change there, stop and tell the user to
-ask the owner. Do not work around it by duplicating the rules somewhere else.
+**2. `Assets/StudentWork/Runtime/ShokuninGame.cs` is the user's own file.**
+It holds the rules, and every other piece of the game calls into it. Touch it
+when the user asks for a rule to change, and at no other time. Never copy a
+rule into another file, and never let another component keep its own count of
+something the rules already hold: two places that both decide the same thing is
+the one failure this file exists to prevent.
 
-**3. Stay inside the files your member owns.**
+It carries a `RulesVersion` number and a short history at the top. Raise that
+number whenever a change would be visible to a player, write the same number
+into `Docs/GameRules_EN.md` and `Docs/GameRules_JA.md`, and put all three in
+one commit. Every stage prints the version to the console, so anybody on the
+team can tell from a screenshot which rules a build is running.
+
+This rule used to say the file was off limits, which was written when another
+member was expected to own it.
+
+**3. Do not touch the mice.**
+`ShokuninMice.cs`, and anything else about how the mice appear, move, are
+swatted away or are tuned, belongs to Member 1 and is being worked on right
+now. Do not edit it, even to fix something that looks wrong. If a request
+cannot be done without changing it, say so and stop.
+
+**4. Stay inside the files your member owns.**
 The ownership map is below. Make new files rather than changing shared ones.
 
-**4. Do not change `bridge.py` without saying so clearly.**
+**5. Do not change `bridge.py` without saying so clearly.**
 It runs outside Unity and all three members depend on it. A change there breaks
 everyone at once. Tell the user what you are about to add and why before you
 touch it.

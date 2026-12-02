@@ -37,33 +37,11 @@ public static class ShokuninNigiriLab
     const float Distance = 2f;
 
     /// <summary>
-    /// The row is five wide and two deep. At two metres with the camera's own
-    /// field of view the frame is about three and a half metres across, so this
-    /// spacing fills it without any piece running into its neighbour.
+    /// How tall the dark panel behind the pair is. At two metres with the
+    /// camera's own field of view the frame is about three and a half metres
+    /// across, so two pieces at this size sit comfortably inside it.
     /// </summary>
-    const int Columns = 5;
-    const float Spacing = 0.66f;
-    const float RowGap = 0.52f;
-
-    /// <summary>One candidate shape, as a set of numbers to compare.</summary>
-    struct Candidate
-    {
-        public string note;
-        public float length;      // how long the slice is
-        public float rise;        // how high the middle of the drape sits
-        public float spread;      // how much of the length the bell covers
-        public float thickness;
-    }
-
-    static readonly Candidate[] Candidates =
-    {
-        // Rice is 0.42 long in the game, so anything past that overhangs.
-        new Candidate { note = "short, flat",   length = 0.46f, rise = 0.030f, spread = 0.34f, thickness = 0.044f },
-        new Candidate { note = "standard",      length = 0.54f, rise = 0.045f, spread = 0.30f, thickness = 0.040f },
-        new Candidate { note = "long, draped",  length = 0.60f, rise = 0.055f, spread = 0.28f, thickness = 0.038f },
-        new Candidate { note = "long, flatter", length = 0.60f, rise = 0.034f, spread = 0.36f, thickness = 0.042f },
-        new Candidate { note = "very long",     length = 0.68f, rise = 0.050f, spread = 0.26f, thickness = 0.036f },
-    };
+    const float RowGap = 0.6f;
 
     [MenuItem("DigiPhant/Shokunin/Nigiri lab/Show the shape tests", false, 40)]
     public static void Show()
@@ -104,47 +82,43 @@ public static class ShokuninNigiriLab
         // kitchen instead of disappearing into the counter behind them.
         Primitive(PrimitiveType.Cube, "Backing", lab.transform,
                   new Vector3(0f, 0f, 0.5f),
-                  new Vector3(Columns * Spacing + 0.2f, RowGap * 2.1f, 0.04f), backing);
+                  new Vector3(2.2f, RowGap * 2.1f, 0.04f), backing);
 
-        float start = -(Columns - 1) * Spacing * 0.5f;
+        // One shape now, not five. The second of the five was chosen, and the
+        // shape itself is built by ShokuninNeta, which is the same code the
+        // kitchen uses. Whatever is judged here is exactly what is in the game,
+        // rather than a copy of it that can drift.
+        Build("Nigiri side on", lab.transform,
+              new Vector3(-0.42f, 0f, 0f), 90f, tuna, rice);
 
-        for (int i = 0; i < Candidates.Length; i++)
-        {
-            float x = start + i * Spacing;
-
-            // Two of each: the top one turned side on, which is the view the
-            // curve has to be judged from, and the bottom one square on, to
-            // check the width and the overhang at the ends.
-            Build($"Nigiri {i + 1} side ({Candidates[i].note})", lab.transform,
-                  new Vector3(x, RowGap * 0.5f, 0f), 90f, tuna, rice, Candidates[i]);
-
-            Build($"Nigiri {i + 1} front ({Candidates[i].note})", lab.transform,
-                  new Vector3(x, -RowGap * 0.5f, 0f), 0f, tuna, rice, Candidates[i]);
-        }
+        Build("Nigiri square on", lab.transform,
+              new Vector3(0.42f, 0f, 0f), 0f, tuna, rice);
 
         Selection.activeGameObject = lab;
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
-        Debug.Log("Shokunin: five nigiri shapes are in front of the camera, numbered "
-                + "1 to 5 from the left. The top row is turned side on and the bottom "
-                + "row is square on. Use Nigiri lab > Remove the shape tests to clear "
-                + "them, and Show the shape tests to bring them back.");
+        Debug.Log("Shokunin: the nigiri is in front of the camera, side on at the "
+                + "left and square on at the right. It is built by ShokuninNeta, so "
+                + "this is the same shape the kitchen uses. Use Nigiri lab > Remove "
+                + "the shape tests to clear it.");
     }
 
-    /// <summary>One candidate, rice and slice, turned by the given angle.</summary>
+    /// <summary>Rice and slice, turned by the given angle.</summary>
     static void Build(string name, Transform parent, Vector3 at, float turn,
-                      Material tuna, Material rice, Candidate shape)
+                      Material tuna, Material rice)
     {
         var piece = new GameObject(name);
         piece.transform.SetParent(parent, false);
         piece.transform.localPosition = at;
         piece.transform.localRotation = Quaternion.Euler(0f, turn, 0f);
 
-        // The same rice as the game uses, so the slice is judged against the
-        // thing it actually has to sit on.
-        Primitive(PrimitiveType.Sphere, "Rice", piece.transform, Vector3.zero,
-                  new Vector3(0.26f, 0.14f, 0.42f), rice);
+        // Twice life size, so the curve can actually be judged. The real piece
+        // is about half a metre long in this kitchen.
+        piece.transform.localScale = Vector3.one * 2f;
 
-        Drape(piece.transform, tuna, shape);
+        Primitive(PrimitiveType.Sphere, "Rice", piece.transform, Vector3.zero,
+                  ShokuninNeta.RiceSize, rice);
+
+        ShokuninNeta.Build("Neta", piece.transform, tuna);
     }
 
     [MenuItem("DigiPhant/Shokunin/Nigiri lab/Remove the shape tests", false, 41)]
@@ -164,45 +138,6 @@ public static class ShokuninNigiriLab
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
         Debug.Log(found ? "Shokunin: the nigiri shape tests were removed."
                         : "Shokunin: there were no nigiri shape tests in the scene.");
-    }
-
-    /// <summary>
-    /// One slice, built as a row of short segments laid along a bell curve.
-    ///
-    /// Each segment sits at the height the curve gives it and is tilted to the
-    /// slope of the curve at that point, so the segments meet edge to edge and
-    /// the top reads as one continuous surface rather than a staircase. The
-    /// width tapers with the same curve, which rounds off the outline at the
-    /// two ends.
-    /// </summary>
-    static void Drape(Transform parent, Material material, Candidate shape)
-    {
-        const int segments = 13;
-        const float width = 0.30f;
-
-        // How wide the bell is, in the same units as the length.
-        float sigma = shape.length * shape.spread;
-        float step = shape.length / segments;
-
-        for (int i = 0; i < segments; i++)
-        {
-            float z = ((i + 0.5f) / segments - 0.5f) * shape.length;
-
-            // The bell itself, and its slope at this point.
-            float bell = Mathf.Exp(-(z * z) / (2f * sigma * sigma));
-            float slope = -(z / (sigma * sigma)) * bell * shape.rise;
-
-            // Overlapped a little, so no gap opens between two tilted segments.
-            var piece = Primitive(PrimitiveType.Cube, "Segment " + i, parent,
-                                  new Vector3(0f, 0.105f + shape.rise * bell, z),
-                                  new Vector3(width * (0.74f + 0.26f * bell),
-                                              shape.thickness,
-                                              step * 1.5f),
-                                  material);
-
-            piece.transform.localRotation =
-                Quaternion.Euler(-Mathf.Atan(slope) * Mathf.Rad2Deg, 0f, 0f);
-        }
     }
 
     // ------------------------------------------------------------- helpers

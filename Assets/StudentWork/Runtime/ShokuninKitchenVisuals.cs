@@ -41,8 +41,11 @@ public class ShokuninKitchenVisuals : MonoBehaviour
     readonly List<List<GameObject>> rollPieces = new List<List<GameObject>>();
     List<GameObject> pieceInHand = new List<GameObject>();
     readonly List<GameObject> platedSushi = new List<GameObject>();
-    readonly List<GameObject> wasted = new List<GameObject>();
-    int platedSoFar;
+    // The mess of one lap: fish cut badly, beds buried in wasabi, pieces that
+    // landed where they should not have. It is wiped when the elephant gets
+    // back to the chop station, so the players see the whole lap's damage at
+    // once and then get a clean counter to try again on.
+    readonly List<GameObject> mess = new List<GameObject>();
 
     Transform knife;
     Vector3 knifeHome;
@@ -55,6 +58,12 @@ public class ShokuninKitchenVisuals : MonoBehaviour
 
     Transform tray;
     Transform bedsRoot;
+
+    // The surfaces food is laid on, read off the kitchen when it is found.
+    // The numbers are only the fallback for a kitchen that has not been built
+    // by the stage menu yet.
+    float boardTop = 0.12f;
+    float getaTop = 0.21f;
 
     Material tunaMaterial, riceMaterial, wasabiMaterial;
 
@@ -92,6 +101,13 @@ public class ShokuninKitchenVisuals : MonoBehaviour
         if (mover != null) mover.WalkBackStarted += ClearTheTray;
         else game.PlateServed += _ => ClearTheTray();
         game.PieceLost += OnPieceLost;
+        game.BedSpoiled += OnBedSpoiled;
+        game.DropFell += OnDropFell;
+
+        // Only the counter is wiped on the way back, never the geta. The
+        // finished pieces on the geta are the part plate the players are
+        // coming back to finish off.
+        game.StationsReset += ClearTheMess;
         game.CounterCleared += ClearEverything;
     }
 
@@ -106,6 +122,14 @@ public class ShokuninKitchenVisuals : MonoBehaviour
 
         if (stations[0] != null)
         {
+            // Read off the board itself rather than written down here. Food
+            // laid on the board has to start at the surface of it, and the
+            // first slice used to be set at a height picked by eye, which put
+            // its lower half inside the wood.
+            var board = stations[0].Find("Cutting Board");
+            if (board != null)
+                boardTop = board.localPosition.y + board.localScale.y * 0.5f;
+
             knife = stations[0].Find("Knife");
             if (knife != null)
             {
@@ -122,7 +146,16 @@ public class ShokuninKitchenVisuals : MonoBehaviour
             if (grater != null) BuildWasabiRoot();
         }
 
-        if (stations[2] != null) tray = stations[2].Find("Serving Tray");
+        if (stations[2] != null)
+        {
+            tray = stations[2].Find("Serving Tray");
+            if (tray != null)
+            {
+                var top = tray.Find("Tray Board");
+                if (top != null)
+                    getaTop = top.localPosition.y + top.localScale.y * 0.5f;
+            }
+        }
     }
 
     /// <summary>The lump of wasabi that is rubbed over the grater.</summary>
@@ -164,9 +197,14 @@ public class ShokuninKitchenVisuals : MonoBehaviour
         knifeLeft = knifeSeconds;
         if (stations[0] == null) return;
 
-        // The slices pile up along the far edge of the board, one per cut.
+        // The slices pile up along the far edge of the board, one per cut. The
+        // bottom of the first one sits exactly on the surface of the board,
+        // and each one after it is one thickness higher, so the pile is flush
+        // all the way up rather than a stack with daylight between the slices.
         var slice = NewSlice("Tuna Slice " + index, stations[0]);
-        slice.localPosition = new Vector3(0.95f, 0.1f + (index - 1) * 0.05f, 0.35f);
+        float lift = boardTop + (index - 1) * ShokuninNeta.Thickness
+                   + ShokuninNeta.Thickness * 0.5f;
+        slice.localPosition = new Vector3(0.95f, lift, 0.35f);
         slice.localRotation = Quaternion.Euler(0f, index * 7f, 0f);
         chopSlices.Add(slice.gameObject);
     }
@@ -234,14 +272,21 @@ public class ShokuninKitchenVisuals : MonoBehaviour
         // A dab of the ground wasabi travels from the grater onto the rice.
         var dab = new GameObject("Wasabi " + index).transform;
         dab.SetParent(transform, false);
+        // Half the width it was, and flatter. The slice lies straight on the
+        // top of the rice now, so anything much thicker than this pushes up
+        // through the fish and shows on the surface.
         Part(PrimitiveType.Sphere, "Dab", dab, Vector3.zero,
-             new Vector3(0.14f, 0.07f, 0.14f), wasabiMaterial);
+             new Vector3(0.07f, 0.03f, 0.07f), wasabiMaterial);
         dab.position = grater.position + Vector3.up * 0.3f;
         pieceInHand.Add(dab.gameObject);
 
         // Landed food is parented to the group, never to a rice bed itself,
         // because the beds are squashed spheres and would squash the food.
-        Fly(dab, dab.position, bed.position + Vector3.up * 0.09f, bedsRoot);
+        //
+        // It lands a little under the top of the rice, so the slice that goes
+        // on next covers it. A dab of wasabi is meant to be between the rice
+        // and the fish, not sitting on top of the finished piece.
+        Fly(dab, dab.position, bed.position + Vector3.up * 0.055f, bedsRoot);
     }
 
     void OnTunaPlaced(int index)
@@ -249,10 +294,12 @@ public class ShokuninKitchenVisuals : MonoBehaviour
         var bed = Bed(index);
         if (bed == null) return;
 
-        var slice = NewSlice("Tuna On Rice " + index, bedsRoot);
+        var slice = NewNeta("Tuna On Rice " + index, bedsRoot);
         // Clear of the wasabi underneath it. At the same height the two
         // shapes cut through each other and the wasabi looks buried.
-        slice.position = bed.position + Vector3.up * 0.16f;
+        // Sat at the middle of the rice, not above it. The shape carries its
+        // own height, and its underside follows the top of the rice from there.
+        slice.position = bed.position;
         slice.rotation = bedsRoot.rotation;
         pieceInHand.Add(slice.gameObject);
         rollPieces.Add(pieceInHand);
@@ -271,20 +318,15 @@ public class ShokuninKitchenVisuals : MonoBehaviour
         var sushi = new GameObject("Sushi " + index).transform;
         sushi.SetParent(tray, false);
         Part(PrimitiveType.Sphere, "Rice", sushi, Vector3.zero,
-             new Vector3(0.26f, 0.14f, 0.42f), riceMaterial);
-        // A plain slab. The rounded version looked wrong on the rice, so the
-        // shape stays rectangular until there is time to model it properly.
-        Part(PrimitiveType.Cube, "Tuna", sushi, new Vector3(0f, 0.1f, 0f),
-             new Vector3(0.3f, 0.05f, 0.48f), tunaMaterial);
-        // The tray fills up across the round, five to a row.
-        int slot = platedSoFar % 5;
-        int row = (platedSoFar / 5) % 2;
-                // 36cm apart, which is just wider than one piece, so the tuna of one
-        // never touches the next.
-        sushi.localPosition = new Vector3(-0.72f + slot * 0.36f, 0.24f, -0.18f + row * 0.34f);
+             ShokuninNeta.RiceSize, riceMaterial);
+        // Draped over the rice it is sitting on, same shape as everywhere else.
+        ShokuninNeta.Build("Tuna", sushi, tunaMaterial);
+        // The slot is the number the rules gave, so a piece carried over from
+        // the last lap takes the slot after the ones already sitting there
+        // rather than starting the row again.
+        sushi.localPosition = GetaSlot(index);
         sushi.localRotation = Quaternion.Euler(0f, 4f, 0f);
         platedSushi.Add(sushi.gameObject);
-        platedSoFar++;
 
         // The nigiri that was just plated leaves the rice beds.
         TakeOneRollPiece();
@@ -295,15 +337,12 @@ public class ShokuninKitchenVisuals : MonoBehaviour
     void OnPieceLost(ShokuninGame.Step step)
     {
         var station = stations[(int)step];
-        if (station == null) return;
 
-        // Wasted food lands beside the station and stays there for the rest
-        // of the round. The mess is the score nobody wants to look at.
-        var lost = NewSlice("Wasted", station);
-        lost.localPosition = new Vector3(Random.Range(-1.1f, 1.1f), 0.1f, -0.95f);
-        lost.localRotation = Quaternion.Euler(Random.Range(-18f, 18f),
-                                              Random.Range(0f, 360f), 0f);
-        wasted.Add(lost.gameObject);
+        // A bad cut leaves a hacked up slice on the board. It is the one piece
+        // of feedback at this station that survives the moment it happened, so
+        // the players can see how much fish they have ruined this lap without
+        // reading a number.
+        if (step == ShokuninGame.Step.Chop && station != null) ScatterBadCut(station);
 
         if (step == ShokuninGame.Step.Roll)
         {
@@ -315,6 +354,151 @@ public class ShokuninKitchenVisuals : MonoBehaviour
 
         // A nigiri dropped at the plate station leaves the rice beds too.
         if (step == ShokuninGame.Step.Plate) TakeOneRollPiece();
+    }
+
+    /// <summary>
+    /// A slice that came off the board in the wrong shape. Three chunks of
+    /// different sizes at different angles, jumbled together and thrown down
+    /// somewhere on or beside the board. Both the shape and the spot are
+    /// random, so two bad cuts never look like the same prop placed twice.
+    /// </summary>
+    void ScatterBadCut(Transform station)
+    {
+        var ruin = new GameObject("Bad Cut").transform;
+        ruin.SetParent(station, false);
+        ruin.localPosition = new Vector3(Random.Range(-0.35f, 1.5f), boardTop,
+                                         Random.Range(-0.6f, 0.8f));
+        ruin.localRotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+
+        int chunks = Random.Range(2, 5);
+        float stacked = 0f;
+
+        for (int i = 0; i < chunks; i++)
+        {
+            // Each chunk is a piece of the slice that went wrong: the right
+            // thickness, but a fraction of the length and never square on.
+            var size = new Vector3(
+                ShokuninNeta.Width * Random.Range(0.45f, 1.05f),
+                ShokuninNeta.Thickness * Random.Range(0.8f, 1.7f),
+                ShokuninNeta.Length * Random.Range(0.18f, 0.42f));
+
+            // Piled on the board from its surface upwards, each chunk resting
+            // on the one under it rather than every chunk sharing one height
+            // and sinking into the wood.
+            var chunk = Part(PrimitiveType.Cube, "Chunk " + i, ruin,
+                             new Vector3(Random.Range(-0.1f, 0.1f),
+                                         stacked + size.y * 0.5f,
+                                         Random.Range(-0.12f, 0.12f)),
+                             size, tunaMaterial);
+            stacked += size.y * 0.85f;
+            chunk.transform.localRotation = Quaternion.Euler(Random.Range(-22f, 22f),
+                                                             Random.Range(0f, 360f),
+                                                             Random.Range(-26f, 26f));
+        }
+
+        mess.Add(ruin.gameObject);
+    }
+
+    /// <summary>
+    /// The hand slipped on the grater and this bed of rice took far too much
+    /// wasabi. A heap of it sits on the rice, far bigger than a dab, so it is
+    /// obvious at a glance which bed can no longer take any fish.
+    /// </summary>
+    void OnBedSpoiled(int bed)
+    {
+        var rice = Bed(bed);
+        if (rice == null || bedsRoot == null) return;
+
+        var heap = new GameObject("Too Much Wasabi " + bed).transform;
+        heap.SetParent(bedsRoot, false);
+        heap.position = rice.position + Vector3.up * 0.06f;
+
+        // Several overlapping lumps rather than one dome, which is how a heap
+        // of something grated actually sits.
+        Part(PrimitiveType.Sphere, "Heap", heap, Vector3.zero,
+             new Vector3(0.26f, 0.12f, 0.34f), wasabiMaterial);
+        for (int i = 0; i < 5; i++)
+        {
+            Part(PrimitiveType.Sphere, "Lump " + i, heap,
+                 new Vector3(Random.Range(-0.1f, 0.1f), Random.Range(0f, 0.05f),
+                             Random.Range(-0.14f, 0.14f)),
+                 Vector3.one * Random.Range(0.08f, 0.16f), wasabiMaterial);
+        }
+
+        mess.Add(heap.gameObject);
+
+        // The slice that was waiting for this bed is gone with it.
+        Wipe(pieceInHand);
+    }
+
+    /// <summary>
+    /// A piece that was dropped and landed where it should not have: on bare
+    /// counter, or on top of one that is already finished. It is left lying
+    /// exactly where it fell, tipped over, until the elephant walks back to
+    /// the chop station.
+    /// </summary>
+    void OnDropFell(ShokuninGame.Step step, int slot)
+    {
+        var station = stations[(int)step];
+        if (station == null) return;
+
+        var fallen = new GameObject("Fallen Piece").transform;
+
+        if (step == ShokuninGame.Step.Plate && tray != null)
+        {
+            // Stacked on the geta, sitting proud of the row and plainly not
+            // part of it.
+            fallen.SetParent(tray, false);
+            fallen.localPosition = GetaSlot(slot) + new Vector3(
+                Random.Range(-0.08f, 0.08f), 0.2f, Random.Range(-0.06f, 0.06f));
+        }
+        else
+        {
+            // Off the front of the counter, short of the beds of rice.
+            fallen.SetParent(station, false);
+            fallen.localPosition = new Vector3(
+                Random.Range(-0.6f, 0.6f),
+                ShokuninNeta.RiceSize.y * 0.5f,
+                Random.Range(-1.05f, -0.6f));
+        }
+
+        Part(PrimitiveType.Sphere, "Rice", fallen, Vector3.zero,
+             ShokuninNeta.RiceSize, riceMaterial);
+        ShokuninNeta.Build("Tuna", fallen, tunaMaterial);
+
+        // Tipped a long way over, because a piece that has come apart is the
+        // clearest way of saying this one does not count.
+        fallen.localRotation = Quaternion.Euler(Random.Range(28f, 74f),
+                                                Random.Range(0f, 360f),
+                                                Random.Range(-40f, 40f));
+
+        mess.Add(fallen.gameObject);
+    }
+
+    /// <summary>Where the nth finished piece sits on the geta, counting from one.</summary>
+    Vector3 GetaSlot(int index)
+    {
+        int slot = Mathf.Clamp(index - 1, 0, 4);
+        // 36cm apart, which is just wider than one piece, so the tuna of one
+        // never touches the next. The height is the top of the geta plus half
+        // the rice, so the rice rests on the wood instead of half inside it.
+        return new Vector3(-0.72f + slot * 0.36f,
+                           getaTop + ShokuninNeta.RiceSize.y * 0.5f,
+                           -0.18f);
+    }
+
+    /// <summary>
+    /// Everything that went wrong this lap goes away, and only that. The
+    /// finished pieces on the geta are untouched, because a part plate is
+    /// exactly what the elephant has come back to finish.
+    /// </summary>
+    void ClearTheMess()
+    {
+        Wipe(mess);
+        Wipe(chopSlices);
+        Wipe(pieceInHand);
+        for (int i = 0; i < rollPieces.Count; i++) Wipe(rollPieces[i]);
+        rollPieces.Clear();
     }
 
     /// <summary>
@@ -346,12 +530,11 @@ public class ShokuninKitchenVisuals : MonoBehaviour
     /// <summary>The newest finished nigiri comes off the rice beds.</summary>
     void TakeOneRollPiece()
     {
-        for (int i = rollPieces.Count - 1; i >= 0; i--)
-        {
-            Wipe(rollPieces[i]);
-            rollPieces.RemoveAt(i);
-            return;
-        }
+        int last = rollPieces.Count - 1;
+        if (last < 0) return;
+
+        Wipe(rollPieces[last]);
+        rollPieces.RemoveAt(last);
     }
 
     /// <summary>A fresh round. Only then does the whole counter go clean.</summary>
@@ -362,8 +545,7 @@ public class ShokuninKitchenVisuals : MonoBehaviour
         for (int i = 0; i < rollPieces.Count; i++) Wipe(rollPieces[i]);
         rollPieces.Clear();
         Wipe(platedSushi);
-        Wipe(wasted);
-        platedSoFar = 0;
+        Wipe(mess);
         flights.Clear();
     }
 
@@ -385,12 +567,27 @@ public class ShokuninKitchenVisuals : MonoBehaviour
     /// <summary>
     /// A slice as it comes off the board: flat, straight edged, stacked.
     /// </summary>
+    /// <summary>
+    /// A slice lying on rice. The shape is the one in ShokuninNeta, which the
+    /// nigiri lab and the floating piece use as well, so all three match.
+    /// </summary>
+    Transform NewNeta(string name, Transform parent)
+    {
+        var neta = new GameObject(name).transform;
+        neta.SetParent(parent, false);
+        ShokuninNeta.Build("Neta", neta, tunaMaterial);
+        return neta;
+    }
+
     Transform NewSlice(string name, Transform parent)
     {
         var slice = new GameObject(name).transform;
         slice.SetParent(parent, false);
+        // Same width and length as the slice ends up with on the rice, so a
+        // slice does not change size when it is picked up off the board.
         Part(PrimitiveType.Cube, "Slice", slice, Vector3.zero,
-             new Vector3(0.3f, 0.05f, 0.48f), tunaMaterial);
+             new Vector3(ShokuninNeta.Width, ShokuninNeta.Thickness, ShokuninNeta.Length),
+             tunaMaterial);
         return slice;
     }
 

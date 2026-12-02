@@ -4,9 +4,14 @@ using UnityEngine;
 /// Team Shokunin: the timing meter P1 plays.
 ///
 /// A marker runs back and forth along a bar in three bands. Pressing on the
-/// green band in the middle cuts a clean slice. Pressing on the yellow band to
-/// either side of it still works, but not cleanly. Pressing on the bare red
-/// track outside both ruins the slice and throws it away.
+/// green band in the middle finishes the piece. Pressing on the yellow band to
+/// either side of it is a near miss: nothing is made and nothing is lost, and
+/// the same piece can be tried again. Pressing on the bare red track outside
+/// both ruins the piece in hand.
+///
+/// Yellow used to count as a slower success, which meant there was no way to
+/// fail a press without losing food, and a press that was nearly right and a
+/// press that was nowhere near looked the same on screen.
 ///
 /// This component holds the rule and nothing else. ShokuninHud draws the bar
 /// from Marker, ZoneCentre and the two half widths below, so how the bar looks
@@ -84,10 +89,14 @@ public class ShokuninMeter : MonoBehaviour
         float off = Mathf.Abs(Marker - ZoneCentre);
 
         if (off <= GoodHalf) game.Hit(true);
-        else if (off <= WarnHalf) game.Hit(false);
+        else if (off <= WarnHalf) game.Nearly();
         else game.Miss();
 
-        if (moveZone) PickZone();
+        // The zone only moves once something actually happened. A near miss
+        // leaves the same piece to be tried again, so moving the target would
+        // be punishing the players for the retry the near miss already gave
+        // them.
+        if (moveZone && (off > WarnHalf || off <= GoodHalf)) PickZone();
     }
 
     void PickZone()

@@ -5,16 +5,36 @@ using UnityEngine;
 /// Team Shokunin: the rules of the round, and nothing else.
 ///
 /// The elephant works its way along three stations, chop, roll and plate.
-/// At the chop station it builds a stock of five pieces of tuna. It carries
-/// that stock to the next station and works through it piece by piece. Every
-/// hit on the meter moves one piece forward, every miss throws one away.
-/// When the stock runs out, whatever survived is carried to the next station,
-/// and if nothing survived the elephant walks all the way back to the chop
-/// station and starts the plate again.
+/// At the chop station it cuts a stock of five pieces of tuna. It carries that
+/// stock to the roll station and works through it piece by piece, then carries
+/// what survived to the plate station and puts it on the geta.
+///
+/// How a plate goes out.
+///
+/// The geta is a running pile, not a basket that is emptied every lap. Every
+/// finished piece adds one to it. The moment it reaches five, one plate goes
+/// out and those five leave the geta. Anything over five stays where it is and
+/// becomes the start of the next plate, so nothing a player made is ever
+/// thrown away for being in the wrong lap.
+///
+/// A plate is never served short. If the stock runs out with four or fewer on
+/// the geta, the elephant walks back to the chop station and cuts more, and
+/// the part plate sits on the geta the whole time. An earlier version served
+/// whatever was there, which meant three pieces counted the same as five.
+///
+/// What a mistake costs.
+///
+/// The timing meter has three bands. Green finishes the piece. Yellow is a
+/// near miss: nothing is made and nothing is lost, so the players simply try
+/// again, and the only cost is time. Red ruins the piece in hand.
+///
+/// A drop is judged by where it lands instead. Landing on any free bed of rice
+/// is fine, including a neighbour's. Landing on bare counter, or on a piece
+/// that is already finished, ruins it and leaves it lying there until the
+/// elephant comes back round to the chop station.
 ///
 /// Missing never costs a star. It only costs time, and time is what ends the
-/// round. Mice are the only thing that takes a star, and a mouse that gets to
-/// the food wipes out the whole plate in progress.
+/// round. Mice are the only thing that takes a star.
 ///
 /// This component holds the state and the rules. It reads no input and draws
 /// nothing. The meter, the mice, the props and the display are separate
@@ -31,28 +51,51 @@ public class ShokuninGame : MonoBehaviour
     /// visible change, so it waits here instead of happening inside the hit
     /// that finished the work.
     /// </summary>
-    public enum Pending { None, CarryOn, Serve, Back }
+    public enum Pending { None, CarryOn, Back }
 
     /// <summary>What P3 is holding up. The picture P3 shows decides this.</summary>
     public enum Prop { None, Knife, Wasabi, Tuna, Tray, Chair }
 
+    /// <summary>
+    /// Which version of the written rules this file carries out.
+    ///
+    /// It matches the version printed at the top of Docs/GameRules_EN.md and
+    /// Docs/GameRules_JA.md, and it is written into the console every time a
+    /// stage opens. Anybody can then tell, from a screenshot or from the log,
+    /// which set of rules the build in front of them is actually running,
+    /// without opening a single file.
+    ///
+    /// The history, shortest first.
+    ///
+    /// 1  The three stations. Five pieces made a plate, and the plate went out
+    ///    when somebody pressed for it.
+    /// 2  A full geta went out by itself, and the meter's yellow band counted
+    ///    as a slower success.
+    /// 3  The geta became a running pile that carries over between laps, a
+    ///    plate is never served short, stages ask for one more plate each up
+    ///    to five, and yellow became a near miss that costs nothing but time.
+    ///
+    /// Raise this number whenever the rules change in a way a player would
+    /// notice, and write the same number into both rules documents in the
+    /// same commit.
+    /// </summary>
+    public const string RulesVersion = "3";
+
     public const int StepCount = 3;
 
+    /// <summary>The hardest stage. The target stops climbing here.</summary>
+    public const int LastStage = 5;
+
     [Header("Plate")]
-    [Tooltip("How many pieces the chop station makes before the elephant moves on.")]
+    [Tooltip("How many pieces the chop station cuts before the elephant moves on.")]
     [Range(1, 10)] public int piecesPerPlate = 5;
 
     [Header("Round")]
-    [Tooltip("How many plates have to be served to clear the game.")]
-    [Min(1)] public int platesToClear = 3;
+    [Tooltip("Which stage the round starts on. Stage one asks for one plate.")]
+    [Range(1, 5)] public int startingStage = 1;
 
     [Tooltip("How long the whole round lasts, in seconds.")]
     [Min(10f)] public float roundSeconds = 180f;
-
-    [Header("Testing")]
-    [Tooltip("While this is on the round never ends, so the whole flow can be "
-           + "walked through. Turn it off before the real build.")]
-    public bool neverEnd = true;
 
     [Header("Stars")]
     [Range(1, 5)] public int startingStars = 5;
@@ -69,6 +112,18 @@ public class ShokuninGame : MonoBehaviour
     public int PlatesServed { get; private set; }
     public float TimeLeft { get; private set; }
     public bool OnChair { get; private set; }
+
+    /// <summary>Which stage this is, counting from one.</summary>
+    public int Stage { get; private set; } = 1;
+
+    /// <summary>How many plates this stage asks for.</summary>
+    public int ServesToClear => Mathf.Clamp(Stage, 1, LastStage);
+
+    /// <summary>
+    /// Finished pieces sitting on the geta. It survives the walk back to the
+    /// chop station, which is what lets a part plate be finished off later.
+    /// </summary>
+    public int PlatedPieces { get; private set; }
 
     /// <summary>What P3 is holding up right now.</summary>
     public Prop Held { get; private set; } = Prop.None;
@@ -98,7 +153,7 @@ public class ShokuninGame : MonoBehaviour
 
     /// <summary>
     /// The sliding meter is used for cutting and for grinding the wasabi.
-    /// Putting the tuna on the rice and the sushi on the tray is done by
+    /// Putting the tuna on the rice and the sushi on the geta is done by
     /// dropping the food from above instead.
     /// </summary>
     public bool UsesMeter => CurrentStep == Step.Chop
@@ -113,16 +168,40 @@ public class ShokuninGame : MonoBehaviour
     /// <summary>Pieces finished at this station, waiting to be carried on.</summary>
     public int MadeHere { get; private set; }
 
+    // What the clear and fail screens report. Fish is counted at the chop and
+    // roll stations, germs only at the plate, because a piece that hits the
+    // floor at the last moment is a different kind of mistake from one that
+    // was cut badly.
     public int WastedFish { get; private set; }
     public int ContaminatedSushi { get; private set; }
     public int PlatesLostToMice { get; private set; }
+
+    /// <summary>Beds of rice ruined by too much wasabi, as a bit per bed.</summary>
+    public int SpoiledBeds { get; private set; }
+
+    /// <summary>True if this bed of rice has had too much wasabi put on it.</summary>
+    public bool BedIsSpoiled(int bed) => bed >= 1 && bed <= 32
+                                      && (SpoiledBeds & (1 << (bed - 1))) != 0;
 
     // ---- events ------------------------------------------------------
 
     public event Action<Step> StepChanged;
     public event Action SentBackToStart;
+
+    /// <summary>The elephant is at the chop station again, however it got there.</summary>
+    public event Action StationsReset;
+
     public event Action<Step, bool> PieceFinished;   // step, was it perfect
     public event Action<Step> PieceLost;
+
+    /// <summary>A near miss: nothing made, nothing lost, try again.</summary>
+    public event Action<Step> PieceNearly;
+
+    /// <summary>A drop that landed where it should not have. The number is the bed.</summary>
+    public event Action<Step, int> DropFell;
+
+    /// <summary>A bed of rice took too much wasabi and can hold no fish.</summary>
+    public event Action<int> BedSpoiled;
 
     // The visible kitchen listens to these. The number is which piece it is,
     // counting from one, so the kitchen knows which rice bed to put it on.
@@ -146,19 +225,45 @@ public class ShokuninGame : MonoBehaviour
     /// <summary>Pieces still to cut before the elephant leaves the chop station.</summary>
     public int RemainingToCut => AtFirstStation ? Mathf.Max(0, piecesPerPlate - MadeHere) : 0;
 
+    /// <summary>True once the last stage has been cleared and there is no next one.</summary>
+    public bool NoStageLeft => Stage >= LastStage;
+
     float chairLeft;
 
     // ---- the round ---------------------------------------------------
 
     void OnEnable() => StartRound();
 
+    /// <summary>Back to the very beginning: stage one, full stars, clean counter.</summary>
     public void StartRound()
     {
+        Stage = Mathf.Clamp(startingStage, 1, LastStage);
+        StartStage(Stage);
+    }
+
+    /// <summary>The next stage up, which asks for one more plate than this one.</summary>
+    public void NextStage()
+    {
+        StartStage(Mathf.Clamp(Stage + 1, 1, LastStage));
+    }
+
+    void StartStage(int stage)
+    {
+        // Forced, because a component already saved in the scene keeps the
+        // number it was given when it was added, so changing the default
+        // above would do nothing to the one in the scene. Five pieces is one
+        // plate, and the whole carry over rule is written around that number.
+        piecesPerPlate = 5;
+
+        Stage = Mathf.Clamp(stage, 1, LastStage);
+
         Stars = startingStars;
         PlatesServed = 0;
+        PlatedPieces = 0;
         WastedFish = 0;
         ContaminatedSushi = 0;
         PlatesLostToMice = 0;
+        SpoiledBeds = 0;
         TimeLeft = roundSeconds;
         CurrentPhase = Phase.Cooking;
         OnChair = false;
@@ -171,7 +276,13 @@ public class ShokuninGame : MonoBehaviour
         CurrentStep = Step.Chop;
         CounterCleared?.Invoke();
         StepChanged?.Invoke(CurrentStep);
-        Shout?.Invoke("Start");
+        StationsReset?.Invoke();
+        Shout?.Invoke("Stage " + Stage + ": " + ServesToClear + " to serve");
+
+        // Printed every time a stage opens, so a screenshot of the console
+        // says which rules this build is running.
+        Debug.Log("Shokunin: rules version " + RulesVersion + ". Stage " + Stage
+                + " asks for " + ServesToClear + " plates of " + piecesPerPlate + ".");
     }
 
     void Update()
@@ -189,11 +300,10 @@ public class ShokuninGame : MonoBehaviour
         }
 
         TimeLeft -= Time.deltaTime;
-        if (TimeLeft <= 0f)
-        {
-            TimeLeft = neverEnd ? roundSeconds : 0f;
-            if (!neverEnd) EndRound(Phase.Closed);
-        }
+        if (TimeLeft > 0f) return;
+
+        TimeLeft = 0f;
+        EndRound(Phase.Closed);
     }
 
     // ---- what the players do -----------------------------------------
@@ -213,7 +323,7 @@ public class ShokuninGame : MonoBehaviour
         HeldPropChanged?.Invoke(prop);
     }
 
-    /// <summary>The meter was hit inside the target zone.</summary>
+    /// <summary>The meter was hit inside the green band, or a drop landed well.</summary>
     public void Hit(bool perfect = false)
     {
         if (!ReadyToWork) return;
@@ -223,7 +333,7 @@ public class ShokuninGame : MonoBehaviour
             // The wasabi goes on first, and no slice is used up for it.
             WasabiIsOn = true;
             PieceFinished?.Invoke(CurrentStep, perfect);
-            WasabiPlaced?.Invoke(MadeHere + 1);
+            WasabiPlaced?.Invoke(BedInUse);
             Shout?.Invoke("Wasabi on");
             return;
         }
@@ -235,23 +345,47 @@ public class ShokuninGame : MonoBehaviour
         }
 
         WasabiIsOn = false;
+
+        if (CurrentStep == Step.Plate)
+        {
+            // Onto the running pile, not into a basket that is emptied every
+            // lap. This is what carries a part plate over.
+            PlatedPieces++;
+            MadeHere++;
+            PieceFinished?.Invoke(CurrentStep, perfect);
+            SushiPlated?.Invoke(PlatedPieces);
+            CheckStation();
+            return;
+        }
+
         MadeHere++;
         PieceFinished?.Invoke(CurrentStep, perfect);
 
-        switch (CurrentStep)
-        {
-            case Step.Chop: SliceCut?.Invoke(MadeHere); break;
-            case Step.Roll: TunaPlaced?.Invoke(MadeHere); break;
-            default: SushiPlated?.Invoke(MadeHere); break;
-        }
+        if (CurrentStep == Step.Chop) SliceCut?.Invoke(MadeHere);
+        else TunaPlaced?.Invoke(MadeHere);
 
         CheckStation();
     }
 
     /// <summary>
-    /// The meter was hit outside the target zone. At the chop station the fish
-    /// is simply wasted and the elephant cuts another one, which costs time.
-    /// Further down the line the piece in hand is gone for good.
+    /// The meter was pressed on the yellow band, just outside the green one.
+    /// Nothing is finished and nothing is lost: the players try the same piece
+    /// again, and the only thing it cost them is the time it took.
+    /// </summary>
+    public void Nearly()
+    {
+        if (!ReadyToWork) return;
+
+        PieceNearly?.Invoke(CurrentStep);
+        Shout?.Invoke("Try again");
+    }
+
+    /// <summary>
+    /// The meter was pressed on the bare red track. At the chop station the
+    /// fish is cut wrong and thrown away. At the roll station the hand slips
+    /// on the grater, the bed of rice takes far too much wasabi, and no fish
+    /// can go on it: that piece is skipped and the ruined bed sits there until
+    /// the elephant comes back round to the chop station.
     /// </summary>
     public void Miss()
     {
@@ -261,7 +395,22 @@ public class ShokuninGame : MonoBehaviour
         {
             WastedFish++;
             PieceLost?.Invoke(CurrentStep);
-            Shout?.Invoke("Wasted");
+            Shout?.Invoke("Cut badly");
+            return;
+        }
+
+        if (CurrentStep == Step.Roll && !WasabiIsOn)
+        {
+            if (Stock <= 0) return;
+
+            int bed = BedInUse;
+            Stock--;
+            MarkBedSpoiled(bed);
+            WastedFish++;
+            PieceLost?.Invoke(CurrentStep);
+            BedSpoiled?.Invoke(bed);
+            Shout?.Invoke("Too much wasabi on bed " + bed);
+            CheckStation();
             return;
         }
 
@@ -278,16 +427,47 @@ public class ShokuninGame : MonoBehaviour
     }
 
     /// <summary>
-    /// A mouse got through to the food. The whole plate in progress is gone,
-    /// the elephant goes back to the chop station, and a star comes off.
+    /// A dropped piece landed where it should not have: on bare counter, or on
+    /// top of something already finished. It is ruined and it stays lying
+    /// where it fell until the elephant returns to the chop station.
+    /// </summary>
+    public void DropMissed()
+    {
+        if (!ReadyToWork || UsesMeter) return;
+        if (Stock <= 0) return;
+
+        int bed = CurrentStep == Step.Plate ? PlatedPieces + 1 : BedInUse;
+
+        Stock--;
+        WasabiIsOn = false;
+
+        if (CurrentStep == Step.Plate) ContaminatedSushi++;
+        else WastedFish++;
+
+        PieceLost?.Invoke(CurrentStep);
+        DropFell?.Invoke(CurrentStep, bed);
+        Shout?.Invoke("Dropped it");
+        CheckStation();
+    }
+
+    /// <summary>Which bed of rice the roll station is working on, counting from one.</summary>
+    int BedInUse => Mathf.Clamp(MadeHere + 1, 1, Mathf.Max(1, piecesPerPlate));
+
+    void MarkBedSpoiled(int bed)
+    {
+        if (bed < 1 || bed > 32) return;
+        SpoiledBeds |= 1 << (bed - 1);
+    }
+
+    /// <summary>
+    /// A mouse got through to the food. A star comes off, and that is all: it
+    /// used to wipe out the plate in progress as well, which made a round
+    /// almost impossible to walk through from end to end.
     /// </summary>
     public void MouseReachedFood()
     {
         if (!CanWork) return;
 
-        // For now a mouse only costs a star. It used to wipe out the plate in
-        // progress as well, which made a round almost impossible to walk
-        // through from end to end.
         PlatesLostToMice++;
         Shout?.Invoke("A mouse got the food");
         TakeStar();
@@ -312,11 +492,20 @@ public class ShokuninGame : MonoBehaviour
 
     /// <summary>
     /// Decides whether the elephant stays, moves on, or walks back. At the
-    /// chop station it leaves once the stock is full. Everywhere else it
-    /// works until the stock in hand runs out.
+    /// chop station it leaves once it has cut five. Everywhere else it works
+    /// until the stock in hand runs out.
     /// </summary>
     void CheckStation()
     {
+        // A full geta goes out by itself. Five pieces is one plate and one
+        // point, and asking for a separate press to send it out only put a
+        // pause between finishing the plate and being told so.
+        if (CurrentStep == Step.Plate && PlatedPieces >= piecesPerPlate)
+        {
+            ServePlate();
+            return;
+        }
+
         if (AtFirstStation)
         {
             if (MadeHere < piecesPerPlate) return;
@@ -327,6 +516,17 @@ public class ShokuninGame : MonoBehaviour
 
         if (Stock > 0) return;
 
+        if (CurrentStep == Step.Plate)
+        {
+            // The geta is short of a plate, so there is nothing to serve and
+            // nothing more to put on it. Back for more fish, and what is on
+            // the geta stays there.
+            Waiting = Pending.Back;
+            Shout?.Invoke(PlatedPieces + " on the geta, going back for " +
+                          (piecesPerPlate - PlatedPieces) + " more");
+            return;
+        }
+
         if (MadeHere <= 0)
         {
             Waiting = Pending.Back;
@@ -334,8 +534,8 @@ public class ShokuninGame : MonoBehaviour
             return;
         }
 
-        Waiting = CurrentStep == Step.Plate ? Pending.Serve : Pending.CarryOn;
-        Shout?.Invoke(CurrentStep == Step.Plate ? "Ready to serve" : "Moving on");
+        Waiting = Pending.CarryOn;
+        Shout?.Invoke("Moving on");
     }
 
     /// <summary>
@@ -351,7 +551,6 @@ public class ShokuninGame : MonoBehaviour
         switch (waiting)
         {
             case Pending.CarryOn: CarryOn(); break;
-            case Pending.Serve: ServePlate(); break;
             case Pending.Back: BackToStart(); break;
         }
     }
@@ -370,21 +569,35 @@ public class ShokuninGame : MonoBehaviour
 
     void BackToStart()
     {
+        SentBackToStart?.Invoke();
+        ReturnToChop();
+    }
+
+    /// <summary>
+    /// The elephant is at the chop station again. The ruined beds of rice and
+    /// everything dropped on the counter go with it, which is the one chance
+    /// the players get to wipe the mess they made this lap. What is on the
+    /// geta is deliberately left alone.
+    /// </summary>
+    void ReturnToChop()
+    {
         Stock = 0;
         MadeHere = 0;
+        SpoiledBeds = 0;
         WasabiIsOn = false;
         Held = Prop.None;
         HeldPropChanged?.Invoke(Held);
         CurrentStep = Step.Chop;
         StepChanged?.Invoke(CurrentStep);
-        SentBackToStart?.Invoke();
+        StationsReset?.Invoke();
     }
 
     void ServePlate()
     {
-        int pieces = MadeHere;
+        int pieces = Mathf.Min(PlatedPieces, piecesPerPlate);
+
         PlatesServed++;
-        Stock = 0;
+        PlatedPieces -= pieces;
         MadeHere = 0;
         WasabiIsOn = false;
         Held = Prop.None;
@@ -392,22 +605,28 @@ public class ShokuninGame : MonoBehaviour
         PlateServed?.Invoke(pieces);
         Shout?.Invoke("Served a plate of " + pieces);
 
-        if (PlatesServed >= platesToClear && !neverEnd) { EndRound(Phase.Cleared); return; }
+        if (PlatesServed >= ServesToClear) { EndRound(Phase.Cleared); return; }
 
-        CurrentStep = Step.Chop;
-        StepChanged?.Invoke(CurrentStep);
+        // Whatever is still in hand is carried back and cut again, because the
+        // chop station always starts a fresh five.
+        Stock = 0;
+        ReturnToChop();
     }
 
     void TakeStar()
     {
         Stars = Mathf.Max(0, Stars - 1);
         StarLost?.Invoke(Stars);
-        if (Stars == 0 && !neverEnd) EndRound(Phase.Closed);
+        if (Stars == 0) EndRound(Phase.Closed);
     }
 
     void EndRound(Phase phase)
     {
+        if (CurrentPhase != Phase.Cooking) return;
+
         CurrentPhase = phase;
+        Waiting = Pending.None;
+        Held = Prop.None;
         Shout?.Invoke(phase == Phase.Cleared ? "Cleared" : "Closed");
         RoundEnded?.Invoke(phase);
     }

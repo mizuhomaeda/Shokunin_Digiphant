@@ -144,8 +144,12 @@ public class ShokuninDropper : MonoBehaviour
         falling = fallSeconds;
         fallFrom = piece.localPosition.y;
 
+        // A drop that landed where it should not have is its own kind of
+        // mistake, not a mistimed press: the piece is left lying where it fell
+        // until the elephant walks back to the chop station, which is what
+        // DropMissed reports and Miss does not.
         if (fallWasGood) game.Hit(perfect);
-        else game.Miss();
+        else game.DropMissed();
     }
 
     /// <summary>How far the piece is from the middle of the station, in metres.</summary>
@@ -190,10 +194,13 @@ public class ShokuninDropper : MonoBehaviour
 
         // A slice of tuna, and under it the pressed rice it sits on. The rice
         // is only shown at the plate station, where a whole nigiri is dropped.
-        Part(PrimitiveType.Cube, "Tuna", piece, new Vector3(0f, 0.1f, 0f),
-             new Vector3(0.3f, 0.05f, 0.48f), tunaMaterial);
+        // The same curved slice the counter uses. It is curved even at the
+        // roll station, where there is no rice under it yet, because it is the
+        // same piece of fish either way and two different shapes for one slice
+        // read as two different things.
+        ShokuninNeta.Build("Tuna", piece, tunaMaterial);
         Part(PrimitiveType.Sphere, "Rice", piece, Vector3.zero,
-             new Vector3(0.26f, 0.14f, 0.42f), riceMaterial);
+             ShokuninNeta.RiceSize, riceMaterial);
 
         piece.gameObject.SetActive(false);
     }

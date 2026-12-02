@@ -20,6 +20,7 @@ public static class ShokuninKitchenStage
     const string RootName = "Kitchen Stage";
     const string MaterialFolder = "Assets/StudentWork/Materials";
     const string TextureFolder = "Assets/StudentWork/Textures";
+    const string CeilingFrameName = "Ceiling Frame";
 
     /// <summary>
     /// Refuses to run while the game is playing, and says why.
@@ -58,15 +59,26 @@ public static class ShokuninKitchenStage
             Undo.DestroyObjectImmediate(existing);
         }
 
-        // Flat, saturated palette. Almost nothing is metallic, because shiny
-        // surfaces read as grey under the scene light and kill the toy look.
-        var floorLight = Material("Kitchen Floor Light", new Color(0.33f, 0.26f, 0.20f));
-        var floorDark = Material("Kitchen Floor Dark", new Color(0.28f, 0.22f, 0.17f));
-        var wall = Material("Kitchen Wall", new Color(0.90f, 0.86f, 0.78f));
-        var wallTile = Material("Kitchen Wall Tile", new Color(0.26f, 0.18f, 0.12f));
-        var wood = Material("Kitchen Wood", new Color(0.88f, 0.80f, 0.64f));
-        var woodDark = Material("Kitchen Wood Dark", new Color(0.30f, 0.21f, 0.14f));
-        var top = Material("Kitchen Top", new Color(0.94f, 0.89f, 0.76f));
+        // The counter is the brightest thing in the room.
+        //
+        // Every sushi bar in the references is built this way: an almost white
+        // hinoki counter, warm plaster walls, and a dark floor. This kitchen
+        // had it the other way round, with the counter the darkest thing in
+        // the frame, which is why it read as a western bar. Only the floor and
+        // a few small lacquered things are dark now.
+        var floorLight = Material("Kitchen Floor Light", new Color(0.26f, 0.21f, 0.17f));
+        var floorDark = Material("Kitchen Floor Dark", new Color(0.22f, 0.18f, 0.14f));
+        var wall = Material("Kitchen Wall", new Color(0.93f, 0.89f, 0.82f));
+        var wallTile = Material("Kitchen Wall Tile", new Color(0.84f, 0.78f, 0.67f));
+        var wood = Material("Kitchen Wood", new Color(0.93f, 0.86f, 0.71f));
+        var woodDark = Material("Kitchen Wood Dark", new Color(0.84f, 0.74f, 0.57f));
+        var top = Material("Kitchen Top", new Color(0.95f, 0.91f, 0.80f));
+        var wainscot = Material("Kitchen Wainscot", new Color(0.88f, 0.82f, 0.71f));
+        var frame = Material("Kitchen Frame", new Color(0.86f, 0.80f, 0.68f));
+
+        // Paper and plaster that are lit from behind. Emission is what makes a
+        // shoji read as a window rather than as a pale wall.
+        var glow = Glowing("Kitchen Glow", new Color(0.99f, 0.95f, 0.85f), 0.55f);
         var metal = Material("Kitchen Metal", new Color(0.62f, 0.63f, 0.65f), 0.3f, 0.5f);
         var dark = Material("Kitchen Dark", new Color(0.12f, 0.12f, 0.13f));
         var red = Material("Kitchen Red", new Color(0.63f, 0.18f, 0.18f));
@@ -82,9 +94,10 @@ public static class ShokuninKitchenStage
 
         HideGroundPlane();
         BuildLighting(root.transform);
-        BuildRoom(root.transform, floorLight, floorDark, wall, wallTile, woodDark);
+        BuildRoom(root.transform, floorLight, floorDark, wall, wallTile, woodDark, wainscot);
+        BuildCeilingFrame(root.transform, frame, glow);
         BuildCounter(root.transform, wood, woodDark, top, metal, dark, red, yellow, green, blue);
-        BuildSideProps(root.transform, wood, woodDark, metal, dark, red, yellow, green, blue, top);
+        BuildSideProps(root.transform, wood, woodDark, metal, dark, red, yellow, green, blue, top, glow);
         BuildPerformers(root.transform, wood, mouse, bird, dark);
 
         Selection.activeGameObject = root;
@@ -260,19 +273,54 @@ public static class ShokuninKitchenStage
         var lights = Group("Lighting", parent, Vector3.zero);
         var warm = new Color(1f, 0.89f, 0.72f);
 
+        // One spotlight straight down over each station.
+        //
+        // These were point lights before, and that is why the room looked
+        // evenly lit however the numbers were changed: three point lights
+        // 3.7m apart with a 9m reach overlap completely, so there was never
+        // a pool of light anywhere, only one flat wash over everything.
+        //
+        // A spotlight is cut off outside its cone, so each station gets its
+        // own circle of light on the counter and the wood between the
+        // stations falls away. That is what a sushi bar actually looks like,
+        // and it also tells the players where the work is happening.
         for (int i = 0; i < 3; i++)
         {
             var spot = new GameObject("Counter Light " + (i + 1));
             spot.transform.SetParent(lights.transform, false);
-            spot.transform.localPosition = new Vector3(-3.7f + i * 3.7f, 4.6f, 3.2f);
+            spot.transform.localPosition = new Vector3(-3.7f + i * 3.7f, 5.3f, 0.6f);
+
+            // Straight down. Pointed at an angle the cone comes out as an
+            // ellipse stretched across the counter, which reads as a stage
+            // light rather than as a lamp over a work surface.
+            spot.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
 
             var light = spot.AddComponent<Light>();
-            light.type = LightType.Point;
+            light.type = LightType.Spot;
             light.color = warm;
-            light.range = 9f;
-            light.intensity = 2.4f;
-            light.shadows = LightShadows.None;
+            light.range = 10f;
+            light.spotAngle = 58f;
+            light.innerSpotAngle = 26f;
+            light.intensity = 5.5f;
+
+            // Shadows on, because the pool only reads as a pool if the things
+            // standing in it drop something onto the counter.
+            light.shadows = LightShadows.Soft;
+            light.shadowStrength = 0.72f;
         }
+
+        // A low wash over the whole counter, so the wood between two pools is
+        // dim rather than black. Without it the stations look like three
+        // separate tables floating in the dark.
+        var wash = new GameObject("Counter Wash");
+        wash.transform.SetParent(lights.transform, false);
+        wash.transform.localPosition = new Vector3(0f, 4.4f, 1.2f);
+        var spread = wash.AddComponent<Light>();
+        spread.type = LightType.Point;
+        spread.color = new Color(1f, 0.93f, 0.82f);
+        spread.range = 22f;
+        spread.intensity = 0.95f;
+        spread.shadows = LightShadows.None;
 
         // One dim light at the back, so the shoji glow rather than going black.
         var back = new GameObject("Back Glow");
@@ -286,8 +334,75 @@ public static class ShokuninKitchenStage
         fill.shadows = LightShadows.None;
     }
 
+    /// <summary>
+    /// The wooden frame that drops out of the ceiling over the counter, with
+    /// the lights hidden inside it.
+    ///
+    /// Every one of the reference rooms does something to the ceiling above
+    /// the counter: a dropped box, a lit beam, a run of slats. None of them
+    /// has a flat ceiling. It is what tells you the counter is the important
+    /// part of the room before you have looked at anything on it.
+    ///
+    /// It may well sit above the top of the shot, in which case it costs
+    /// nothing and can stay. It is built as its own group so it can be
+    /// switched off from the menu without rebuilding the kitchen.
+    /// </summary>
+    static void BuildCeilingFrame(Transform parent, Material frame, Material glow)
+    {
+        var box = Group(CeilingFrameName, parent, new Vector3(0f, 0f, 3.2f));
+
+        const float Height = 6.1f;     // the underside of the frame
+        const float Deep = 0.75f;      // how far it drops
+        const float Long = 15f;
+        const float Wide = 6.2f;
+
+        // Four sides of a box, open in the middle, so the ceiling shows
+        // through and the frame reads as something hung below it.
+        Box("Frame Front", box.transform, new Vector3(0f, Height + Deep * 0.5f, -Wide * 0.5f),
+            new Vector3(Long, Deep, 0.5f), frame);
+        Box("Frame Back", box.transform, new Vector3(0f, Height + Deep * 0.5f, Wide * 0.5f),
+            new Vector3(Long, Deep, 0.5f), frame);
+        Box("Frame Left", box.transform, new Vector3(-Long * 0.5f, Height + Deep * 0.5f, 0f),
+            new Vector3(0.5f, Deep, Wide), frame);
+        Box("Frame Right", box.transform, new Vector3(Long * 0.5f, Height + Deep * 0.5f, 0f),
+            new Vector3(0.5f, Deep, Wide), frame);
+
+        // The ceiling inside the frame, lit from the frame itself.
+        Box("Frame Ceiling", box.transform, new Vector3(0f, Height + Deep, 0f),
+            new Vector3(Long - 1f, 0.2f, Wide - 1f), glow);
+
+        // The downlights, as small bright discs in the underside of the frame.
+        var lamps = Group("Frame Lamps", box.transform, Vector3.zero);
+        for (int i = 0; i < 4; i++)
+        {
+            Cylinder("Lamp " + (i + 1), lamps.transform,
+                     new Vector3(-5.1f + i * 3.4f, Height + 0.02f, -1.4f),
+                     new Vector3(0.5f, 0.03f, 0.5f), glow);
+        }
+    }
+
+    [MenuItem("DigiPhant/Shokunin/Ceiling frame on or off", false, 3)]
+    public static void ToggleCeilingFrame()
+    {
+        if (!NotWhilePlaying("Ceiling frame on or off")) return;
+
+        var box = GameObject.Find(CeilingFrameName);
+        if (box == null)
+        {
+            Debug.LogWarning("Shokunin: there is no ceiling frame in the scene. "
+                           + "Run Build kitchen stage first.");
+            return;
+        }
+
+        Undo.RecordObject(box, "Ceiling frame on or off");
+        box.SetActive(!box.activeSelf);
+        EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+        Debug.Log("Shokunin: the ceiling frame is now "
+                + (box.activeSelf ? "on." : "off."));
+    }
+
     static void BuildRoom(Transform parent, Material light, Material darkTile,
-                          Material wall, Material tile, Material skirting)
+                          Material wall, Material tile, Material skirting, Material wainscot)
     {
         var room = Group("Room", parent, Vector3.zero);
 
@@ -312,19 +427,31 @@ public static class ShokuninKitchenStage
         Box("Side Wall Left", room.transform, new Vector3(-12f, 5.0f, 1.5f), new Vector3(0.3f, 10f, 26f), wall);
         Box("Side Wall Right", room.transform, new Vector3(12f, 5.0f, 1.5f), new Vector3(0.3f, 10f, 26f), wall);
 
-        // A dark wooden rail runs along the walls at counter height, and
-        // light vertical battens stand above it, like the slatted screens in
-        // a small sushi place.
-        Box("Rail Back", room.transform, new Vector3(0f, 2.3f, 10.2f), new Vector3(23.6f, 0.24f, 0.16f), tile);
-        Box("Rail Left", room.transform, new Vector3(-11.8f, 2.3f, 1.5f), new Vector3(0.16f, 0.24f, 25.6f), tile);
-        Box("Rail Right", room.transform, new Vector3(11.8f, 2.3f, 1.5f), new Vector3(0.16f, 0.24f, 25.6f), tile);
+        // The lower part of every wall is panelled in pale boards and the
+        // upper part is left as bare plaster. Splitting a wall at about chest
+        // height is the plainest thing a Japanese room does, and it stops a
+        // big flat wall reading as a blank screen. The capping rail along the
+        // top of the panelling is what makes the split deliberate.
+        const float DadoTop = 2.3f;
 
-        var battens = Group("Battens", room.transform, Vector3.zero);
+        Box("Dado Back", room.transform, new Vector3(0f, DadoTop * 0.5f, 10.18f),
+            new Vector3(23.8f, DadoTop, 0.12f), wainscot);
+        Box("Dado Left", room.transform, new Vector3(-11.78f, DadoTop * 0.5f, 1.5f),
+            new Vector3(0.12f, DadoTop, 25.8f), wainscot);
+        Box("Dado Right", room.transform, new Vector3(11.78f, DadoTop * 0.5f, 1.5f),
+            new Vector3(0.12f, DadoTop, 25.8f), wainscot);
+
+        Box("Rail Back", room.transform, new Vector3(0f, DadoTop, 10.14f), new Vector3(23.8f, 0.12f, 0.2f), tile);
+        Box("Rail Left", room.transform, new Vector3(-11.74f, DadoTop, 1.5f), new Vector3(0.2f, 0.12f, 25.8f), tile);
+        Box("Rail Right", room.transform, new Vector3(11.74f, DadoTop, 1.5f), new Vector3(0.2f, 0.12f, 25.8f), tile);
+
+        // The joints between the boards, as fine shadow lines.
+        var joints = Group("Dado Joints", room.transform, Vector3.zero);
         for (int i = 0; i < 24; i++)
         {
-            Box($"Batten {i}", battens.transform,
-                new Vector3(-11.5f + i * 1f, 1.15f, 10.18f),
-                new Vector3(0.12f, 2.3f, 0.1f), tile);
+            Box($"Joint {i}", joints.transform,
+                new Vector3(-11.5f + i * 1f, DadoTop * 0.5f, 10.11f),
+                new Vector3(0.04f, DadoTop, 0.06f), tile);
         }
 
         // A short curtain hanging across the top of the back wall, the way a
@@ -370,8 +497,10 @@ public static class ShokuninKitchenStage
         // not move; the extra depth is all in front of the food, which is the
         // ground the mice have to crawl across to reach it. On the floor they
         // were almost invisible from where the players are standing.
-        Box("Counter Body", counter.transform, new Vector3(0f, 0.9f, -1.0f), new Vector3(11f, 1.8f, 4.0f), woodDark);
-        Box("Counter Top", counter.transform, new Vector3(0f, 1.85f, -1.1f), new Vector3(11.4f, 0.12f, 4.4f), wood);
+        // Longer than the three stations need, so it runs off both sides of
+        // the frame instead of stopping in mid air.
+        Box("Counter Body", counter.transform, new Vector3(0f, 0.9f, -1.0f), new Vector3(17f, 1.8f, 4.0f), woodDark);
+        Box("Counter Top", counter.transform, new Vector3(0f, 1.85f, -1.1f), new Vector3(17.4f, 0.12f, 4.4f), wood);
 
         // The three stations sit at these x positions, and the elephant stops
         // in front of each one in this order.
@@ -391,7 +520,10 @@ public static class ShokuninKitchenStage
 
         // Station 1, chop. A block of tuna, a board and a sushi knife.
         var chop = Group("Station Chop", counter.transform, new Vector3(chopX, 1.91f, 0f));
-        Box("Cutting Board", chop.transform, new Vector3(0f, 0.06f, 0f), new Vector3(2.2f, 0.12f, 1.3f), woodDark);
+        // Its own grain, a shade deeper than the geta, so the two pieces of
+        // wood on the counter do not read as the same plank.
+        var boardWood = Textured("Kitchen Board", ShokuninFood.Board(), 0.14f);
+        Box("Cutting Board", chop.transform, new Vector3(0f, 0.06f, 0f), new Vector3(2.2f, 0.12f, 1.3f), boardWood);
         Box("Tuna Block", chop.transform, new Vector3(-0.45f, 0.26f, 0.05f), new Vector3(0.9f, 0.28f, 0.6f), tuna);
         // No slices are laid out here any more. The board starts empty, and
         // every slice on it is one the players cut during the round.
@@ -496,7 +628,10 @@ public static class ShokuninKitchenStage
         var grater = Group("Grater", roll.transform, new Vector3(1.35f, 0.05f, 0.55f));
         grater.transform.localRotation = Quaternion.Euler(0f, -14f, 0f);
         Box("Grater Dish", grater.transform, new Vector3(0f, 0.05f, -0.28f), new Vector3(0.7f, 0.1f, 0.5f), metal);
-        var plate2 = Box("Grater Plate", grater.transform, new Vector3(0f, 0.26f, 0.2f), new Vector3(0.66f, 0.05f, 0.8f), metal);
+        // The grating face carries the teeth, so it reads as something that
+        // could actually shred a root rather than a sloped metal tile.
+        var teeth = Textured("Kitchen Grater", ShokuninFood.Grater(), 0.45f);
+        var plate2 = Box("Grater Plate", grater.transform, new Vector3(0f, 0.26f, 0.2f), new Vector3(0.66f, 0.05f, 0.8f), teeth);
         plate2.transform.localRotation = Quaternion.Euler(-34f, 0f, 0f);
         Box("Grater Handle", grater.transform, new Vector3(0f, 0.5f, 0.52f), new Vector3(0.66f, 0.12f, 0.1f), woodDark);
         Sphere("Ground Wasabi", grater.transform, new Vector3(0f, 0.11f, -0.28f), new Vector3(0.3f, 0.08f, 0.26f), wasabi);
@@ -505,9 +640,13 @@ public static class ShokuninKitchenStage
         // Station 3, plate. Plates, a wooden serving tray and soy sauce.
         var plate = Group("Station Plate", counter.transform, new Vector3(plateX, 1.91f, 0f));
         var tray = Group("Serving Tray", plate.transform, new Vector3(0f, 0.06f, 0.05f));
-        Box("Tray Board", tray.transform, new Vector3(0f, 0.16f, 0f), new Vector3(2.1f, 0.1f, 1.04f), woodDark);
-        Box("Tray Foot Left", tray.transform, new Vector3(-0.82f, 0.06f, 0f), new Vector3(0.18f, 0.12f, 0.96f), woodDark);
-        Box("Tray Foot Right", tray.transform, new Vector3(0.82f, 0.06f, 0f), new Vector3(0.18f, 0.12f, 0.96f), woodDark);
+        // Pale blond hinoki. The geta in the reference photographs is almost
+        // white; this one was dark brown, which is why it looked like a slab
+        // of something rather than a serving board.
+        var getaWood = Textured("Kitchen Geta", ShokuninFood.Hinoki(), 0.18f);
+        Box("Tray Board", tray.transform, new Vector3(0f, 0.16f, 0f), new Vector3(2.1f, 0.1f, 1.04f), getaWood);
+        Box("Tray Foot Left", tray.transform, new Vector3(-0.82f, 0.06f, 0f), new Vector3(0.18f, 0.12f, 0.96f), getaWood);
+        Box("Tray Foot Right", tray.transform, new Vector3(0.82f, 0.06f, 0f), new Vector3(0.18f, 0.12f, 0.96f), getaWood);
         Group("Waste Plate", plate.transform, new Vector3(0f, 0.08f, -0.85f));
 
         // Where the elephant stands for each station. The rules move it from
@@ -533,7 +672,7 @@ public static class ShokuninKitchenStage
     /// </summary>
     static void BuildSideProps(Transform parent, Material wood, Material woodDark, Material metal,
                                Material dark, Material red, Material yellow, Material green,
-                               Material blue, Material top)
+                               Material blue, Material top, Material glow)
     {
         var paper = Material("Sushi Paper", new Color(0.97f, 0.95f, 0.88f));
         var indigo = Material("Sushi Indigo", new Color(0.13f, 0.22f, 0.40f));
@@ -572,7 +711,9 @@ public static class ShokuninKitchenStage
         for (int panel = 0; panel < 4; panel++)
         {
             float px = -5.4f + panel * 3.6f;
-            Box("Shoji Paper " + panel, shoji.transform, new Vector3(px, 5.4f, 0.1f), new Vector3(3.4f, 4.2f, 0.06f), paper);
+            // Glowing, not merely pale. A shoji is a window: unlit it is just
+            // a grid of sticks on a wall.
+            Box("Shoji Paper " + panel, shoji.transform, new Vector3(px, 5.4f, 0.1f), new Vector3(3.4f, 4.2f, 0.06f), glow);
             Box("Shoji Frame " + panel, shoji.transform, new Vector3(px, 5.4f, 0.04f), new Vector3(3.6f, 4.4f, 0.05f), woodDark);
             for (int bar = 0; bar < 4; bar++)
             {
@@ -608,12 +749,22 @@ public static class ShokuninKitchenStage
         Cylinder("Barrel Top Rope", barrels.transform, new Vector3(-0.65f, 1.9f, 0f), new Vector3(1.25f, 0.1f, 1.25f), indigo);
 
         // A shelf of sake bottles over the back counter.
-        var shelf = Group("Shelf", parent, new Vector3(2.5f, 4.0f, 9.9f));
-        Box("Shelf Board", shelf.transform, Vector3.zero, new Vector3(9f, 0.14f, 0.9f), woodDark);
-        SakeBottle("Sake A", shelf.transform, new Vector3(-3.4f, 0.1f, 0f), top, indigo);
-        SakeBottle("Sake B", shelf.transform, new Vector3(-2.2f, 0.1f, 0f), top, red);
-        SakeBottle("Sake C", shelf.transform, new Vector3(2.0f, 0.1f, 0f), top, indigo);
-        SakeBottle("Sake D", shelf.transform, new Vector3(3.2f, 0.1f, 0f), top, green);
+        // A niche cut into the wall with the bottles standing in it, lit from
+        // behind, in place of the heavy dark shelf that used to hang here.
+        // The shelf was filling the top of the frame with brown; a niche puts
+        // the same bottles in the one bright spot on the wall instead.
+        var niche = Group("Sake Niche", parent, new Vector3(3.6f, 4.35f, 10.0f));
+        Box("Niche Back", niche.transform, new Vector3(0f, 0f, 0.1f), new Vector3(5.6f, 2.0f, 0.1f), glow);
+        Box("Niche Shelf", niche.transform, new Vector3(0f, -1.0f, -0.2f), new Vector3(5.8f, 0.14f, 0.7f), wood);
+        Box("Niche Head", niche.transform, new Vector3(0f, 1.0f, -0.2f), new Vector3(5.8f, 0.14f, 0.7f), wood);
+        Box("Niche Jamb Left", niche.transform, new Vector3(-2.86f, 0f, -0.2f), new Vector3(0.14f, 2.1f, 0.7f), wood);
+        Box("Niche Jamb Right", niche.transform, new Vector3(2.86f, 0f, -0.2f), new Vector3(0.14f, 2.1f, 0.7f), wood);
+
+        SakeBottle("Sake A", niche.transform, new Vector3(-1.9f, -0.93f, -0.1f), green, top);
+        SakeBottle("Sake B", niche.transform, new Vector3(-0.95f, -0.93f, -0.1f), dark, top);
+        SakeBottle("Sake C", niche.transform, new Vector3(0.1f, -0.93f, -0.1f), woodDark, top);
+        SakeBottle("Sake D", niche.transform, new Vector3(1.05f, -0.93f, -0.1f), green, top);
+        SakeBottle("Sake E", niche.transform, new Vector3(2.0f, -0.93f, -0.1f), dark, top);
     }
 
     // -------------------------------------------------------- performers
@@ -664,13 +815,38 @@ public static class ShokuninKitchenStage
         Cylinder("Rim Bottom", lantern.transform, new Vector3(0f, 3.24f, 0f), new Vector3(0.6f, 0.05f, 0.6f), cord);
     }
 
-    /// <summary>A sake bottle, standing on the shelf.</summary>
-    static void SakeBottle(string name, Transform parent, Vector3 localPosition, Material body, Material label)
+    /// <summary>
+    /// A one sho bottle, which is the tall dark bottle sake is sold in.
+    ///
+    /// The shape is what makes it a bottle rather than a coloured stick: a
+    /// straight body for most of its height, a shoulder that steps in, a long
+    /// narrow neck well above the body, a small cap on top, and a paper label
+    /// that wraps the lower half. The old one was a fat cylinder with a stub
+    /// on it and no shoulder at all.
+    /// </summary>
+    static void SakeBottle(string name, Transform parent, Vector3 localPosition,
+                           Material glass, Material paper)
     {
         var bottle = Group(name, parent, localPosition);
-        Cylinder("Body", bottle.transform, new Vector3(0f, 0.33f, 0f), new Vector3(0.36f, 0.33f, 0.36f), body);
-        Cylinder("Label", bottle.transform, new Vector3(0f, 0.3f, 0f), new Vector3(0.38f, 0.14f, 0.38f), label);
-        Cylinder("Neck", bottle.transform, new Vector3(0f, 0.78f, 0f), new Vector3(0.14f, 0.14f, 0.14f), body);
+
+        Cylinder("Body", bottle.transform, new Vector3(0f, 0.46f, 0f),
+                 new Vector3(0.30f, 0.46f, 0.30f), glass);
+
+        // The shoulder, as two short rings of falling width.
+        Cylinder("Shoulder Low", bottle.transform, new Vector3(0f, 0.95f, 0f),
+                 new Vector3(0.26f, 0.05f, 0.26f), glass);
+        Cylinder("Shoulder High", bottle.transform, new Vector3(0f, 1.03f, 0f),
+                 new Vector3(0.18f, 0.05f, 0.18f), glass);
+
+        Cylinder("Neck", bottle.transform, new Vector3(0f, 1.26f, 0f),
+                 new Vector3(0.115f, 0.19f, 0.115f), glass);
+        Cylinder("Cap", bottle.transform, new Vector3(0f, 1.47f, 0f),
+                 new Vector3(0.135f, 0.035f, 0.135f), paper);
+
+        // The label sits on the lower half and stands a hair proud of the
+        // glass, so it does not z fight with the body underneath it.
+        Cylinder("Label", bottle.transform, new Vector3(0f, 0.42f, 0f),
+                 new Vector3(0.308f, 0.26f, 0.308f), paper);
     }
 
     static void Crate(string name, Transform parent, Vector3 localPosition,
@@ -765,6 +941,23 @@ public static class ShokuninKitchenStage
 
         var material = Material(name, Color.white, 0f, smoothness);
         ShokuninFood.Dress(material, saved, smoothness);
+        EditorUtility.SetDirty(material);
+        return material;
+    }
+
+    /// <summary>
+    /// A material that gives off its own light, for paper and plaster with a
+    /// lamp behind them. Without emission a lit panel is just a pale rectangle.
+    /// </summary>
+    static Material Glowing(string name, Color colour, float strength)
+    {
+        var material = Material(name, colour, 0f, 0.1f);
+
+        material.EnableKeyword("_EMISSION");
+        material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+        if (material.HasProperty("_EmissionColor"))
+            material.SetColor("_EmissionColor", colour * strength);
+
         EditorUtility.SetDirty(material);
         return material;
     }

@@ -316,6 +316,10 @@
 }
 
 .meter__bar {
+    /* Rocked from side to side in code when a press misses, so the movement
+       needs somewhere to ease to. Without the transition the bar would snap
+       between the three angles and read as a glitch. */
+    transition: rotate 0.11s ease-out;
     width: 780px;
     height: 44px;
 }
@@ -450,4 +454,269 @@
     text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
     margin: 0;
     padding: 0;
+}
+
+/* --------------------------------------------------------- the geta count */
+
+/*
+    Smaller than the other two figures on purpose. It changes on every single
+    piece, and at the size of the clock it pulled the eye away from the
+    kitchen every time it ticked.
+*/
+.figure--small {
+    font-size: 34px;
+}
+
+/* ------------------------------------------------------- the answer bubble */
+
+/*
+    The answer to a press that missed the green band, sitting right above the
+    bar. It comes up fast and goes away slowly, which is the shape that reads
+    as a reaction rather than as a label that happens to be there.
+
+    It is positioned absolutely out of the meter's flow, so putting it on and
+    taking it off never moves the bar underneath it by a pixel.
+*/
+.bubble {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 352px;
+    align-items: center;
+    opacity: 0;
+    scale: 0.8 0.8;
+    translate: 0 10px;
+    transition: opacity 0.3s ease-out, scale 0.3s ease-out, translate 0.3s ease-out;
+}
+
+.bubble--up {
+    opacity: 1;
+    scale: 1 1;
+    translate: 0 0;
+    transition: opacity 0.08s ease-out, scale 0.12s ease-out, translate 0.12s ease-out;
+}
+
+.bubble__line {
+    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Bold.ttf");
+    font-size: 30px;
+    letter-spacing: 2px;
+    color: rgb(28, 24, 22);
+    -unity-text-align: middle-center;
+    background-color: var(--amber);
+    border-radius: 9px;
+    padding: 9px 22px 11px 22px;
+    margin: 0;
+}
+
+/* Red for a piece that is gone, amber for one that can be tried again. The
+   two have to be told apart without reading the words, because the players
+   are watching their hands. */
+.bubble--bad .bubble__line {
+    background-color: var(--vermilion);
+    color: rgb(252, 246, 242);
+}
+
+/* A small square turned on its corner, which is all a stylesheet needs to
+   make a speech bubble point at something. */
+.bubble__tail {
+    width: 16px;
+    height: 16px;
+    margin-top: -8px;
+    rotate: 45deg;
+    background-color: var(--amber);
+}
+
+.bubble--bad .bubble__tail {
+    background-color: var(--vermilion);
+}
+
+/* ------------------------------------------------- the end of stage screen */
+
+/*
+    Both endings use this. A cleared stage and a closed shop report the same
+    numbers, so two separate layouts would only have been two places to keep
+    the same thing in step.
+
+    The card is the one place in the whole display with a filled panel behind
+    it. Everywhere else the text sits straight on the kitchen, but here the
+    kitchen is finished with and the numbers are the only thing to read.
+*/
+.screen {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(12, 10, 9, 0.78);
+    display: none;
+    opacity: 0;
+    transition: opacity 0.4s ease-out;
+}
+
+.screen--up {
+    display: flex;
+    opacity: 1;
+}
+
+.screen__card {
+    width: 620px;
+    align-items: center;
+    padding: 46px 54px 38px 54px;
+    background-color: rgb(28, 24, 22);
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-color: var(--ghost);
+    border-radius: 4px;
+    scale: 0.94 0.94;
+    transition: scale 0.4s ease-out;
+}
+
+.screen--up .screen__card {
+    scale: 1 1;
+}
+
+.screen__kicker {
+    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-SemiBold.ttf");
+    font-size: 13px;
+    letter-spacing: 6px;
+    color: var(--faint);
+    -unity-text-align: middle-center;
+    margin: 0 0 14px 0;
+    padding: 0;
+}
+
+.screen__title {
+    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Bold.ttf");
+    font-size: 52px;
+    letter-spacing: 1px;
+    color: var(--paper);
+    -unity-text-align: middle-center;
+    margin: 0;
+    padding: 0;
+}
+
+.screen--closed .screen__title {
+    color: var(--vermilion);
+}
+
+.screen__note {
+    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Medium.ttf");
+    font-size: 17px;
+    color: var(--faint);
+    -unity-text-align: middle-center;
+    margin: 10px 0 0 0;
+    padding: 0;
+    white-space: normal;
+}
+
+.screen__stars {
+    flex-direction: row;
+    margin: 26px 0 30px 0;
+}
+
+/* A rule above and below the numbers, so the block reads as a receipt rather
+   than as four lines that happen to be stacked. */
+.screen__rows {
+    width: 100%;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-color: var(--ghost);
+    padding: 6px 0 6px 0;
+}
+
+.screen__row {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 2px 9px 2px;
+}
+
+.screen__label {
+    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-SemiBold.ttf");
+    font-size: 13px;
+    letter-spacing: 3px;
+    color: var(--faint);
+    margin: 0;
+    padding: 0;
+}
+
+.screen__value {
+    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Bold.ttf");
+    font-size: 26px;
+    color: var(--paper);
+    -unity-text-align: middle-right;
+    min-width: 60px;
+    margin: 0;
+    padding: 0;
+}
+
+.screen__buttons {
+    flex-direction: row;
+    margin: 32px 0 0 0;
+}
+
+.screen__countdown {
+    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Medium.ttf");
+    font-size: 12px;
+    letter-spacing: 2px;
+    color: var(--ghost);
+    -unity-text-align: middle-center;
+    margin: 20px 0 0 0;
+    padding: 0;
+}
+
+/* ------------------------------------------------------------- the buttons */
+
+/*
+    Outlined, not filled, except for the one the stage is pushing you towards.
+    Unity's own button look is overridden completely here: a default button
+    carries a grey gradient and a rounded border that belong to the editor and
+    nothing else.
+*/
+.button {
+    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-SemiBold.ttf");
+    font-size: 14px;
+    letter-spacing: 3px;
+    color: var(--paper);
+    background-color: rgba(0, 0, 0, 0);
+    background-image: none;
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-color: var(--faint);
+    border-radius: 3px;
+    padding: 15px 30px 15px 30px;
+    margin: 0 7px 0 7px;
+    transition: background-color 0.18s ease-out, color 0.18s ease-out,
+                border-color 0.18s ease-out, scale 0.18s ease-out;
+}
+
+.button:hover {
+    border-color: var(--paper);
+    background-color: rgba(244, 241, 234, 0.08);
+    scale: 1.03 1.03;
+}
+
+.button--primary {
+    background-color: var(--amber);
+    border-color: var(--amber);
+    color: rgb(28, 24, 22);
+}
+
+.button--primary:hover {
+    background-color: rgb(243, 199, 102);
+    border-color: rgb(243, 199, 102);
+    color: rgb(28, 24, 22);
+}
+
+/* A button with nowhere to go. The last stage has no next stage, and taking
+   the button away would move the other one to the middle of the card, which
+   reads as a different screen. */
+.button--spent {
+    opacity: 0.3;
 }

@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>厨房デザイン案</title>
+<style>
+  :root {
+    --bg: #faf7f1;
+    --ink: #221d16;
+    --muted: #6d6358;
+    --line: #ddd3c4;
+    --card: #fffdf9;
+
+    /* 提案するパレット */
+    --hinoki:   #e8d5b0;
+    --hinoki-2: #d9c096;
+    --plaster:  #ece3d4;
+    --kabe:     #ddd0ba;
+    --sumi:     #2a2622;
+    --floor:    #3b322a;
+    --shu:      #c2502e;
+    --slate:    #4e5a63;
+    --glow:     #ffeec9;
+
+    /* 今の色 */
+    --old-top:  #8a6a45;
+    --old-body: #4a382a;
+    --old-wall: #e3dcc9;
+    --old-shelf:#3d2e22;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17140f;
+      --ink: #f0ebe1;
+      --muted: #a89c8b;
+      --line: #352f26;
+      --card: #201c16;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #17140f; --ink: #f0ebe1; --muted: #a89c8b; --line: #352f26; --card: #201c16;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", system-ui, sans-serif;
+    line-height: 1.85;
+    font-size: 15px;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 56px 16px 90px; }
+
+  h1 { font-size: 27px; letter-spacing: .02em; margin: 0 0 6px; line-height: 1.4; }
+  .sub { color: var(--muted); margin: 0 0 44px; font-size: 14px; }
+
+  h2 {
+    font-size: 19px; margin: 52px 0 6px; padding-top: 22px;
+    border-top: 1px solid var(--line); line-height: 1.5;
+  }
+  h2 .n {
+    display: inline-block; min-width: 26px; color: var(--muted);
+    font-size: 14px; font-variant-numeric: tabular-nums;
+  }
+  h3 { font-size: 15px; margin: 26px 0 4px; }
+  p { margin: 8px 0; }
+  .note { color: var(--muted); font-size: 13.5px; }
+
+  figure { margin: 22px 0 8px; }
+  svg { display: block; width: 100%; height: auto; border-radius: 10px; }
+  figcaption { color: var(--muted); font-size: 13px; margin-top: 10px; }
+
+  .cards { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin: 22px 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  .card h4 { margin: 0 0 6px; font-size: 14.5px; }
+  .card p { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+  .swatches { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); margin: 20px 0 8px; }
+  .sw { border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--card); }
+  .sw .chip { height: 56px; }
+  .sw .lab { padding: 8px 10px; font-size: 12.5px; line-height: 1.5; }
+  .sw .hex { color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+
+  table { width: 100%; border-collapse: collapse; margin: 18px 0; font-size: 14px; }
+  th, td { text-align: left; padding: 11px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12.5px; letter-spacing: .04em; }
+  td:first-child { white-space: nowrap; }
+
+  .ba { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; margin: 18px 0; }
+  @media (max-width: 640px) { .ba { grid-template-columns: 1fr; } }
+  .ba div { border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--card); }
+  .ba .bar { height: 44px; display: flex; }
+  .ba .bar span { flex: 1; }
+  .ba .cap { padding: 9px 12px; font-size: 13px; }
+
+  ul { padding-left: 20px; margin: 8px 0; }
+  li { margin: 5px 0; }
+  .key { background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--shu);
+         border-radius: 8px; padding: 14px 18px; margin: 20px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>厨房の作り直し案</h1>
+<p class="sub">Shokunin Digiphant ／ 寿司屋リファレンス3枚からの設計 ／ 実装前の確認用</p>
+
+<div class="key">
+  <p style="margin:0"><strong>結論から。</strong> 一番の問題は木の色です。リファレンスの3軒はどれもカウンターがほぼ白に近い淡い檜で、部屋の中で一番明るいものがカウンターです。今の厨房はカウンターが濃い茶色で、部屋の中で一番暗いものになっています。明暗が逆です。ここを入れ替えるだけで、半分以上は解決します。</p>
+</div>
+
+<h2><span class="n">01</span> リファレンスから抜き出した共通点</h2>
+<p>3枚とも店の格も様式も違いますが、共通している要素が7つありました。これを設計の軸にします。</p>
+
+<div class="cards">
+  <div class="card"><h4>カウンターが一番明るい</h4><p>白木の檜。無垢の厚い一枚板で、木目以外に模様がない。部屋で最も光を集める面。</p></div>
+  <div class="card"><h4>壁は無地の暖かいクリーム</h4><p>漆喰または聚楽壁。タイルも柄も一切なし。面積の大半を占めるのに何も主張しない。</p></div>
+  <div class="card"><h4>天井に必ず仕掛けがある</h4><p>1枚目は折り上げ天井の木枠、2枚目は間接照明の梁、3枚目は木のルーバー。平らな天井の店は1軒もない。</p></div>
+  <div class="card"><h4>光が手元に溜まる</h4><p>天井から直接ではなく、梁や折り上げに仕込んだ光がカウンターに落ちる。奥は暗く沈む。</p></div>
+  <div class="card"><h4>障子と間接光</h4><p>板前の背後に障子。裏から光っていて、面として発光する。暗い穴にはなっていない。</p></div>
+  <div class="card"><h4>光るニッチ</h4><p>壁をくり抜いた棚に酒瓶。奥が白く光っている。部屋で唯一の「見せ場」。</p></div>
+  <div class="card"><h4>色は朱だけ</h4><p>彩度のある色は、朱の漆のランチョンマットと料理だけ。他は木・白・墨の3色。</p></div>
+</div>
+
+<h2><span class="n">02</span> 色を入れ替える</h2>
+<p>今と提案の比較です。上が今、下が提案。左からカウンター天板、カウンター本体、壁、天井まわり、床。</p>
+
+<div class="ba">
+  <div>
+    <div class="bar">
+      <span style="background:var(--old-top)"></span>
+      <span style="background:var(--old-body)"></span>
+      <span style="background:var(--old-wall)"></span>
+      <span style="background:var(--old-shelf)"></span>
+      <span style="background:#2e261f"></span>
+    </div>
+    <div class="cap">今。カウンターが濃い茶、頭上の棚が焦げ茶。暗いものが手前と上に集まっていて、重い。</div>
+  </div>
+  <div>
+    <div class="bar">
+      <span style="background:var(--hinoki)"></span>
+      <span style="background:var(--hinoki-2)"></span>
+      <span style="background:var(--plaster)"></span>
+      <span style="background:var(--kabe)"></span>
+      <span style="background:var(--floor)"></span>
+    </div>
+    <div class="cap">提案。カウンターが一番明るい。暗いのは床と、墨色の小物だけ。</div>
+  </div>
+</div>
+
+<div class="swatches">
+  <div class="sw"><div class="chip" style="background:var(--hinoki)"></div><div class="lab">檜 天板<br><span class="hex">E8D5B0</span></div></div>
+  <div class="sw"><div class="chip" style="background:var(--hinoki-2)"></div><div class="lab">檜 側面<br><span class="hex">D9C096</span></div></div>
+  <div class="sw"><div class="chip" style="background:var(--plaster)"></div><div class="lab">漆喰 壁<br><span class="hex">ECE3D4</span></div></div>
+  <div class="sw"><div class="chip" style="background:var(--kabe)"></div><div class="lab">腰板・天井枠<br><span class="hex">DDD0BA</span></div></div>
+  <div class="sw"><div class="chip" style="background:var(--floor)"></div><div class="lab">床<br><span class="hex">3B322A</span></div></div>
+  <div class="sw"><div class="chip" style="background:var(--sumi)"></div><div class="lab">墨（漆器・framing）<br><span class="hex">2A2622</span></div></div>
+  <div class="sw"><div class="chip" style="background:var(--shu)"></div><div class="lab">朱（唯一の差し色）<br><span class="hex">C2502E</span></div></div>
+  <div class="sw"><div class="chip" style="background:var(--glow)"></div><div class="lab">障子・ニッチの光<br><span class="hex">FFEEC9</span></div></div>
+</div>
+
+<h2><span class="n">03</span> 完成イメージ</h2>
+<p>カメラから見た正面です。象はカウンターの向こう側に立ちます。</p>
+
+<figure>
+<svg viewBox="0 0 1200 560" xmlns="http://www.w3.org/2000/svg" role="img"
+     aria-label="提案する厨房の正面図">
+  <defs>
+    <linearGradient id="wallG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f3ebdc"/>
+      <stop offset="100%" stop-color="#e2d6c0"/>
+    </linearGradient>
+    <linearGradient id="topG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f6e7c7"/>
+      <stop offset="100%" stop-color="#e3cfa6"/>
+    </linearGradient>
+    <linearGradient id="shojiG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff6e0"/>
+      <stop offset="100%" stop-color="#f5e3bd"/>
+    </linearGradient>
+    <radialGradient id="pool" cx="50%" cy="0%" r="75%">
+      <stop offset="0%" stop-color="#fff3d4" stop-opacity=".95"/>
+      <stop offset="100%" stop-color="#fff3d4" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="coveG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffeec9" stop-opacity=".85"/>
+      <stop offset="100%" stop-color="#ffeec9" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 壁 -->
+  <rect x="0" y="0" width="1200" height="470" fill="url(#wallG)"/>
+
+  <!-- 天井：折り上げの内側（光が当たって明るい） -->
+  <rect x="0" y="0" width="1200" height="40" fill="#efe6d4"/>
+  <rect x="0" y="36" width="1200" height="26" fill="url(#coveG)"/>
+
+  <!-- 天井：折り上げ枠。カウンターの真上に降りてくる木の箱 -->
+  <path d="M150 0 L1050 0 L1050 88 L1010 110 L190 110 L150 88 Z" fill="#ddd0ba"/>
+  <path d="M190 88 L1010 88 L1010 110 L190 110 Z" fill="#cdbd9f"/>
+  <!-- ダウンライト -->
+  <g fill="#fff4d8">
+    <ellipse cx="300" cy="99" rx="17" ry="6"/><ellipse cx="480" cy="99" rx="17" ry="6"/>
+    <ellipse cx="660" cy="99" rx="17" ry="6"/><ellipse cx="840" cy="99" rx="17" ry="6"/>
+  </g>
+
+  <!-- 腰板（壁の下half） -->
+  <rect x="0" y="330" width="1200" height="140" fill="#e0d2b9"/>
+  <rect x="0" y="330" width="1200" height="5" fill="#cbb995"/>
+  <g stroke="#d3c3a4" stroke-width="2">
+    <line x1="120" y1="335" x2="120" y2="470"/><line x1="300" y1="335" x2="300" y2="470"/>
+    <line x1="480" y1="335" x2="480" y2="470"/><line x1="720" y1="335" x2="720" y2="470"/>
+    <line x1="900" y1="335" x2="900" y2="470"/><line x1="1080" y1="335" x2="1080" y2="470"/>
+  </g>
+
+  <!-- 障子（板前の背後・裏から光る） -->
+  <g>
+    <rect x="356" y="150" width="200" height="176" fill="url(#shojiG)"/>
+    <rect x="644" y="150" width="200" height="176" fill="url(#shojiG)"/>
+    <g stroke="#cdb98f" stroke-width="2.5" fill="none">
+      <rect x="356" y="150" width="200" height="176"/><rect x="644" y="150" width="200" height="176"/>
+      <line x1="422" y1="150" x2="422" y2="326"/><line x1="489" y1="150" x2="489" y2="326"/>
+      <line x1="710" y1="150" x2="710" y2="326"/><line x1="777" y1="150" x2="777" y2="326"/>
+      <line x1="356" y1="208" x2="556" y2="208"/><line x1="356" y1="267" x2="556" y2="267"/>
+      <line x1="644" y1="208" x2="844" y2="208"/><line x1="644" y1="267" x2="844" y2="267"/>
+    </g>
+  </g>
+
+  <!-- 光るニッチ（酒瓶） -->
+  <rect x="930" y="178" width="196" height="118" fill="#fffaf0"/>
+  <rect x="930" y="178" width="196" height="118" fill="none" stroke="#cdb98f" stroke-width="3"/>
+  <rect x="930" y="288" width="196" height="8" fill="#d8c7a5"/>
+  <g>
+    <rect x="958" y="222" width="16" height="66" rx="3" fill="#3d3a2f"/>
+    <rect x="988" y="212" width="18" height="76" rx="3" fill="#6a5531"/>
+    <rect x="1020" y="218" width="17" height="70" rx="3" fill="#2f4634"/>
+    <rect x="1051" y="208" width="18" height="80" rx="3" fill="#5a3a24"/>
+    <rect x="1082" y="228" width="15" height="60" rx="3" fill="#7a6a47"/>
+  </g>
+
+  <!-- 掛け軸のニッチ（左） -->
+  <rect x="74" y="168" width="94" height="158" fill="#ded0b7"/>
+  <rect x="74" y="168" width="94" height="158" fill="none" stroke="#cdb98f" stroke-width="3"/>
+  <rect x="104" y="186" width="34" height="122" fill="#f4ecd9"/>
+  <rect x="104" y="186" width="34" height="9" fill="#7c6a4c"/>
+  <rect x="104" y="299" width="34" height="9" fill="#7c6a4c"/>
+
+  <!-- 象（カウンターの向こう） -->
+  <g opacity=".92">
+    <ellipse cx="600" cy="352" rx="88" ry="62" fill="#9b9a96"/>
+    <ellipse cx="548" cy="330" rx="36" ry="30" fill="#8e8d89"/>
+    <ellipse cx="652" cy="330" rx="36" ry="30" fill="#8e8d89"/>
+    <rect x="589" y="384" width="22" height="66" rx="11" fill="#9b9a96"/>
+  </g>
+
+  <!-- 手元にたまる光 -->
+  <ellipse cx="600" cy="430" rx="470" ry="92" fill="url(#pool)"/>
+
+  <!-- カウンター本体 -->
+  <rect x="0" y="432" width="1200" height="92" fill="#d9c096"/>
+  <!-- 天板（部屋で一番明るい面） -->
+  <rect x="0" y="412" width="1200" height="30" rx="4" fill="url(#topG)"/>
+  <rect x="0" y="412" width="1200" height="4" fill="#fdf2db"/>
+  <!-- 根元の影 -->
+  <rect x="0" y="516" width="1200" height="10" fill="#8e7a58" opacity=".55"/>
+
+  <!-- 下駄・漆器・朱のマット -->
+  <g>
+    <rect x="150" y="426" width="150" height="16" rx="2" fill="#e6d3ad"/>
+    <rect x="162" y="422" width="126" height="12" rx="2" fill="#2a2622"/>
+    <rect x="525" y="426" width="150" height="16" rx="2" fill="#e6d3ad"/>
+    <rect x="537" y="422" width="126" height="12" rx="2" fill="#2a2622"/>
+    <rect x="900" y="426" width="150" height="16" rx="2" fill="#e6d3ad"/>
+    <rect x="912" y="422" width="126" height="12" rx="2" fill="#4e5a63"/>
+  </g>
+  <g fill="#c2502e" opacity=".92">
+    <ellipse cx="230" cy="470" rx="78" ry="21"/>
+    <ellipse cx="600" cy="470" rx="78" ry="21"/>
+    <ellipse cx="970" cy="470" rx="78" ry="21"/>
+  </g>
+
+  <!-- 床 -->
+  <rect x="0" y="524" width="1200" height="36" fill="#3b322a"/>
+</svg>
+<figcaption>正面図。天井から降りてくる木枠と、その下に光が溜まるのが骨格です。朱の楕円は客側のランチョンマットで、画面内で唯一の彩度のある色になります。</figcaption>
+</figure>
+
+<h2><span class="n">04</span> 断面で見る光の作り方</h2>
+<p>ここが今との一番の違いです。今は天井から部屋全体を照らしているので、どこも同じ明るさです。リファレンスはどれも、光源が隠れていて、光だけが落ちています。</p>
+
+<figure>
+<svg viewBox="0 0 1200 380" xmlns="http://www.w3.org/2000/svg" role="img"
+     aria-label="天井と照明の断面図">
+  <defs>
+    <linearGradient id="dropG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff2d2" stop-opacity=".9"/>
+      <stop offset="100%" stop-color="#fff2d2" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="upG" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0%" stop-color="#ffeec9" stop-opacity=".85"/>
+      <stop offset="100%" stop-color="#ffeec9" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="0" y="0" width="1200" height="380" fill="#efe6d4"/>
+
+  <!-- 天井スラブ -->
+  <rect x="0" y="30" width="1200" height="16" fill="#ddd0ba"/>
+
+  <!-- 折り上げの木枠 -->
+  <rect x="250" y="46" width="700" height="52" fill="#cdbd9f"/>
+  <rect x="250" y="94" width="700" height="8" fill="#b8a582"/>
+
+  <!-- 上向きの間接光（枠の裏から天井を舐める） -->
+  <rect x="190" y="46" width="60" height="56" fill="url(#upG)"/>
+  <rect x="950" y="46" width="60" height="56" fill="url(#upG)"/>
+  <circle cx="232" cy="92" r="6" fill="#ffeec9"/>
+  <circle cx="968" cy="92" r="6" fill="#ffeec9"/>
+
+  <!-- ダウンライトと落ちる光 -->
+  <g>
+    <ellipse cx="420" cy="99" rx="18" ry="6" fill="#fff4d8"/>
+    <path d="M402 102 L330 300 L510 300 Z" fill="url(#dropG)"/>
+    <ellipse cx="600" cy="99" rx="18" ry="6" fill="#fff4d8"/>
+    <path d="M582 102 L510 300 L690 300 Z" fill="url(#dropG)"/>
+    <ellipse cx="780" cy="99" rx="18" ry="6" fill="#fff4d8"/>
+    <path d="M762 102 L690 300 L870 300 Z" fill="url(#dropG)"/>
+  </g>
+
+  <!-- カウンター -->
+  <rect x="150" y="296" width="900" height="18" rx="3" fill="#f0dcb5"/>
+  <rect x="150" y="314" width="900" height="44" fill="#d9c096"/>
+  <rect x="0" y="358" width="1200" height="22" fill="#3b322a"/>
+
+  <!-- 注記 -->
+  <g font-family="Hiragino Sans, system-ui, sans-serif" font-size="15" fill="#6d6358">
+    <text x="24" y="24">天井スラブ</text>
+    <text x="1012" y="78">間接光：枠の裏から</text>
+    <text x="1012" y="100">天井を舐める</text>
+    <text x="268" y="76" fill="#4c4338">折り上げ天井の木枠（カウンターの真上だけ降ろす）</text>
+    <text x="24" y="206">奥と手前は</text>
+    <text x="24" y="228">暗いまま</text>
+    <text x="520" y="268" fill="#8a5a2a">光はここに溜まる</text>
+  </g>
+</svg>
+<figcaption>照明は2種類だけです。木枠に仕込んだダウンライトがカウンターに落ちる光と、木枠の裏から天井を舐める間接光。部屋全体を照らす光は置きません。</figcaption>
+</figure>
+
+<h2><span class="n">05</span> 何を変えるか</h2>
+
+<table>
+  <tr><th>場所</th><th>今</th><th>提案</th><th>なぜ</th></tr>
+  <tr>
+    <td>カウンター天板</td><td>中くらいの茶</td><td>ほぼ白に近い檜</td>
+    <td>リファレンス3軒とも、部屋で一番明るいのがカウンター。ここが暗いと寿司屋に見えない。</td>
+  </tr>
+  <tr>
+    <td>カウンター本体</td><td>焦げ茶</td><td>天板より一段だけ濃い檜、根元に影の線</td>
+    <td>一枚板の厚みを出す。色で段差をつけるのではなく、影で出す。</td>
+  </tr>
+  <tr>
+    <td>天井</td><td>なし（平ら）</td><td>カウンターの真上だけ降りてくる木枠</td>
+    <td>3軒とも天井に仕掛けがある。これが店の格を決めている。実装は箱を1個置くだけ。</td>
+  </tr>
+  <tr>
+    <td>照明</td><td>裸の点光源が3つ</td><td>木枠に仕込んだダウンライト＋枠裏からの間接光</td>
+    <td>光源が見えていると照明器具に見える。隠して光だけ見せる。</td>
+  </tr>
+  <tr>
+    <td>壁</td><td>クリーム一色</td><td>上が漆喰、下が腰板（淡い木の羽目板）</td>
+    <td>壁を上下に割るのは和の基本。縦のラインが入って、のっぺりしなくなる。</td>
+  </tr>
+  <tr>
+    <td>障子</td><td>暗いまま</td><td>裏に光を置いて発光させる</td>
+    <td>障子は光を通す建具。光っていないとただの格子の壁になる。</td>
+  </tr>
+  <tr>
+    <td>頭上の棚</td><td>焦げ茶の重い棚に酒瓶</td><td>廃止。壁をくり抜いた光るニッチに酒瓶</td>
+    <td>今の棚は画面の上半分を暗く潰している。ニッチなら明るいまま見せ場になる。</td>
+  </tr>
+  <tr>
+    <td>左の壁</td><td>紙のメニュー</td><td>掛け軸のニッチ</td>
+    <td>リファレンス1枚目と同じ。文字を読ませるものは画面に要らない。</td>
+  </tr>
+  <tr>
+    <td>床</td><td>濃い木の板</td><td>そのまま（より無地のマット）</td>
+    <td>床だけは暗いままでいい。暗い床がカウンターの明るさを引き立てる。</td>
+  </tr>
+  <tr>
+    <td>客席側</td><td>なし</td><td>朱の楕円マット＋黒漆の板</td>
+    <td>画面内で唯一の彩度のある色。寿司（マグロの赤）と響く。</td>
+  </tr>
+</table>
+
+<h2><span class="n">06</span> 変えないもの</h2>
+<ul>
+  <li><strong>カウンターの寸法と3つのステーションの位置。</strong> ゲームのルールと当たり判定がここに乗っているので触りません。</li>
+  <li><strong>カメラの画角。</strong> 今の正面固定のままです。</li>
+  <li><strong>食べ物とネタの形。</strong> 別で詰めている最中なので、今回は一切触りません。</li>
+  <li><strong>床の暗さ。</strong> 明るくすると全部が同じ明るさになって、締まりがなくなります。</li>
+</ul>
+
+<h2><span class="n">07</span> 実装の順番</h2>
+<p>効果の大きい順です。上2つで印象の8割が変わります。</p>
+<ol>
+  <li>木の色を入れ替える（天板・本体・腰板・天井枠）</li>
+  <li>折り上げ天井の木枠を作って、照明をその中に移す</li>
+  <li>頭上の棚を外して、光るニッチに差し替える</li>
+  <li>障子の裏に光を入れる</li>
+  <li>壁を上下に割って腰板を入れる</li>
+  <li>客席側に朱のマットと黒漆の板を置く</li>
+</ol>
+
+<p class="note" style="margin-top:34px">
+全部 <code>ShokuninKitchenStage.cs</code> の中だけで完結します。ルール、ネタの形、カメラ、UIには一切触りません。
+</p>
+
+</div>
+</body>
+</html>

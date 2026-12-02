@@ -5,13 +5,13 @@ using UnityEngine;
 /// Team Shokunin: a throwaway panel for trying the rules by hand.
 ///
 /// This is not the real display. It stands in for all three players so that
-/// one person can walk through a whole round and see whether the rules
-/// behave the way the team wrote them down. There are only two choices,
-/// success and failure, and the panel holds up whatever prop the station is
-/// waiting for by itself. Delete this component once the real input and the
-/// real display are in.
+/// one person can walk through a whole round and see whether the rules behave
+/// the way the team wrote them down. It holds up whatever prop the station is
+/// waiting for by itself, and it offers the three things a press can be:
+/// right, nearly right, and wrong. Delete this component once the real input
+/// and the real display are in.
 ///
-/// Keys: S success, F failure, T trunk swing, C chair, R restart.
+/// Keys: S right, A nearly, F wrong, T trunk swing, C chair, R restart.
 /// </summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(ShokuninGame))]
@@ -21,7 +21,6 @@ public class ShokuninTestPanel : MonoBehaviour
     ShokuninMice mice;
     ShokuninDropper dropper;
     readonly List<string> lines = new List<string>();
-    Vector2 scroll;
 
     void Awake()
     {
@@ -33,20 +32,22 @@ public class ShokuninTestPanel : MonoBehaviour
 
         game.Shout += Say;
         game.StepChanged += step => Say("-> station: " + step);
-        game.SentBackToStart += () => Say("<- all the way back to Chop");
+        game.SentBackToStart += () => Say("<- back to Chop for more fish");
         game.PieceFinished += (step, perfect) => Say((perfect ? "perfect" : "good") + " at " + step);
         game.PieceLost += step => Say("lost a piece at " + step);
+        game.PieceNearly += step => Say("near miss at " + step + ", nothing lost");
+        game.BedSpoiled += bed => Say("bed " + bed + " is buried in wasabi");
+        game.DropFell += (step, slot) => Say("dropped at " + step + ", slot " + slot);
         game.PlateServed += pieces => Say("served " + pieces + " pieces");
         game.StarLost += left => Say("star lost, " + left + " left");
         game.ChairChanged += on => Say(on ? "chair up" : "chair down");
-        game.RoundEnded += phase => Say("round ended: " + phase);
+        game.RoundEnded += phase => Say("stage ended: " + phase);
     }
 
     void Say(string line)
     {
         lines.Add(line);
         if (lines.Count > 200) lines.RemoveAt(0);
-        scroll.y = float.MaxValue;
     }
 
     void Update()
@@ -58,6 +59,7 @@ public class ShokuninTestPanel : MonoBehaviour
 
 #if ENABLE_LEGACY_INPUT_MANAGER
         if (Input.GetKeyDown(KeyCode.S)) Success();
+        if (Input.GetKeyDown(KeyCode.A)) NearMiss();
         if (Input.GetKeyDown(KeyCode.F)) Failure();
         if (Input.GetKeyDown(KeyCode.T)) Swing();
         if (Input.GetKeyDown(KeyCode.C)) game.RaiseChair();
@@ -78,12 +80,29 @@ public class ShokuninTestPanel : MonoBehaviour
         game.Hit(true);
     }
 
-    /// <summary>The same one step, with the timing wrong.</summary>
+    /// <summary>
+    /// The press that landed on the yellow band. Nothing is made and nothing
+    /// is lost, so pressing this over and over should only ever burn clock.
+    /// </summary>
+    void NearMiss()
+    {
+        if (game.Waiting != ShokuninGame.Pending.None) return;
+        game.HoldProp(game.NeededProp);
+        game.Nearly();
+    }
+
+    /// <summary>
+    /// The press that cost something. At a station that uses the meter this is
+    /// the red track, and at a station that drops the food it is a drop that
+    /// landed on bare counter.
+    /// </summary>
     void Failure()
     {
         if (game.Waiting != ShokuninGame.Pending.None) { game.Advance(); return; }
         game.HoldProp(game.NeededProp);
-        game.Miss();
+
+        if (game.UsesMeter) game.Miss();
+        else game.DropMissed();
     }
 
     void Swing()
@@ -94,35 +113,37 @@ public class ShokuninTestPanel : MonoBehaviour
 
     string WhatIsHappening()
     {
-        if (game.CurrentPhase != ShokuninGame.Phase.Cooking) return game.CurrentPhase.ToString();
-        if (game.OnChair) return "Up on the chair";
-        if (game.Waiting != ShokuninGame.Pending.None) return "The elephant is about to move";
+        if (game.CurrentPhase != ShokuninGame.Phase.Cooking)
+            return "Stage " + game.Stage + ": " + game.CurrentPhase;
+
+        string plate = "S" + game.Stage + "  geta " + game.PlatedPieces + "/"
+                     + game.piecesPerPlate + "  served " + game.PlatesServed + "/"
+                     + game.ServesToClear + "   ";
+
+        if (game.OnChair) return plate + "Up on the chair";
+        if (game.Waiting != ShokuninGame.Pending.None)
+            return plate + "The elephant is about to move";
 
         switch (game.CurrentStep)
         {
             case ShokuninGame.Step.Chop:
-                return "Cutting tuna  " + game.MadeHere + "/" + game.piecesPerPlate;
+                return plate + "Cutting tuna " + game.MadeHere + "/" + game.piecesPerPlate;
             case ShokuninGame.Step.Roll:
-                return (game.WasabiIsOn ? "Tuna onto the rice" : "Grinding the wasabi")
-                     + "   in hand " + game.Stock + "   done " + game.MadeHere;
+                return plate + (game.WasabiIsOn ? "Tuna onto the rice" : "Grinding the wasabi")
+                     + " in hand " + game.Stock;
             default:
-                return "Sushi onto the tray   in hand " + game.Stock + "   done " + game.MadeHere;
+                return plate + "Sushi onto the geta, in hand " + game.Stock;
         }
     }
 
     void OnGUI()
     {
-        // Back at the bottom of the screen, in the middle, where it was. It is
-        // measured as a fraction of the screen rather than in pixels, because
-        // the Game view can be scaled up, which makes the drawing area wider
-        // than the part of it the window actually shows. A panel in pixels then
-        // hangs off the side where it cannot be clicked.
-        //
-        // It is one button now. Walking a round through only ever needed the
-        // success button, and the rest are still on the keyboard: F fails a
-        // step, T pushes the mice away, C raises the chair, R restarts.
-        float width = Mathf.Max(Screen.width * 0.26f, 220f);
-        float height = Mathf.Min(Screen.height * 0.15f, 118f);
+        // Measured as a fraction of the screen, never in pixels. The Game view
+        // can be scaled up, which makes the drawing area wider than the part
+        // of it the window actually shows, and a panel in pixels then hangs
+        // off the side where it cannot be clicked.
+        float width = Mathf.Max(Screen.width * 0.3f, 280f);
+        float height = Mathf.Min(Screen.height * 0.19f, 150f);
         var area = new Rect((Screen.width - width) * 0.5f,
                             Screen.height - height - Screen.height * 0.05f,
                             width, height);
@@ -131,13 +152,37 @@ public class ShokuninTestPanel : MonoBehaviour
         GUILayout.BeginArea(area, GUI.skin.box);
         GUI.backgroundColor = Color.white;
 
+        // Says what it is. Somebody looking at a screenshot of this should not
+        // have to wonder whether these buttons are part of the game.
+        GUILayout.Label("<b><color=#E8B64C>DEVELOPER TEST PANEL</color></b>   "
+                      + "<color=#AAAAAA>not part of the game</color>",
+                        new GUIStyle(GUI.skin.label) { richText = true, fontSize = 11 });
+
         GUILayout.Label("<b>" + WhatIsHappening() + "</b>",
-                        new GUIStyle(GUI.skin.label) { richText = true });
+                        new GUIStyle(GUI.skin.label) { richText = true, fontSize = 11 });
 
         bool moving = game.Waiting != ShokuninGame.Pending.None;
-        if (GUILayout.Button(moving ? "NEXT (S)  move the elephant" : "SUCCESS (S)  one step",
-                             GUILayout.Height(46f))) Success();
+        bool cooking = game.CurrentPhase == ShokuninGame.Phase.Cooking;
 
+        GUILayout.BeginHorizontal();
+
+        // Every button is disabled once the stage is over, because from there
+        // the only thing that moves the game on is a click on the end of
+        // stage screen, and leaving them live made it look as though the
+        // panel had stopped working.
+        var was = GUI.enabled;
+        GUI.enabled = cooking;
+
+        if (GUILayout.Button(moving ? "NEXT\nmove the elephant" : "SUCCESS\none step",
+                             GUILayout.Height(44f))) Success();
+
+        GUI.enabled = cooking && !moving;
+        if (GUILayout.Button("MISS\nruins the piece", GUILayout.Height(44f))) Failure();
+        if (GUILayout.Button("NEARLY\ntry again", GUILayout.Height(44f))) NearMiss();
+
+        GUI.enabled = was;
+
+        GUILayout.EndHorizontal();
         GUILayout.EndArea();
     }
 }

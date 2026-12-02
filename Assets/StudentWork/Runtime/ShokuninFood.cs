@@ -20,7 +20,7 @@ using UnityEngine;
 /// </summary>
 public static class ShokuninFood
 {
-    static Texture2D tuna, rice, wasabi;
+    static Texture2D tuna, rice, wasabi, grater, hinoki, board;
 
     /// <summary>
     /// A cut face of tuna. An even red with the pale sinew running across it in
@@ -249,6 +249,144 @@ public static class ShokuninFood
                 pixels[at] = Color.Lerp(pixels[at], want, strength);
             }
         }
+    }
+
+    /// <summary>
+    /// The teeth of a wasabi grater. A Japanese grater is a sheet of metal
+    /// covered in hundreds of small raised spikes, laid out in offset rows so
+    /// that no two rows line up. That offset is what makes it read as a rough
+    /// surface rather than as a printed grid.
+    /// </summary>
+    public static Texture2D Grater(int size = 256)
+    {
+        if (grater != null) return grater;
+        grater = New("Grater", size);
+
+        var metal = new Color(0.62f, 0.63f, 0.66f);
+        var lit = new Color(0.88f, 0.89f, 0.92f);
+        var shade = new Color(0.34f, 0.35f, 0.38f);
+
+        var pixels = new Color[size * size];
+        for (int i = 0; i < pixels.Length; i++) pixels[i] = metal;
+
+        const int rows = 26;
+        float spacing = size / (float)rows;
+
+        for (int row = 0; row < rows; row++)
+        {
+            // Every other row is pushed over by half a tooth.
+            float offset = (row % 2 == 0) ? 0f : spacing * 0.5f;
+
+            for (int column = 0; column < rows; column++)
+            {
+                float cx = column * spacing + offset;
+                float cy = row * spacing;
+                Tooth(pixels, size, cx, cy, spacing * 0.34f, lit, shade);
+            }
+        }
+
+        grater.SetPixels(pixels);
+        grater.Apply();
+        return grater;
+    }
+
+    /// <summary>
+    /// One tooth: lit on the side the light comes from, dark on the other, so
+    /// it reads as something standing up off the sheet.
+    /// </summary>
+    static void Tooth(Color[] pixels, int size, float cx, float cy,
+                      float radius, Color lit, Color shade)
+    {
+        int reach = Mathf.CeilToInt(radius) + 1;
+
+        for (int dy = -reach; dy <= reach; dy++)
+        {
+            for (int dx = -reach; dx <= reach; dx++)
+            {
+                int x = ((int)cx + dx + size) % size;
+                int y = ((int)cy + dy + size) % size;
+
+                float away = new Vector2(dx, dy).magnitude / radius;
+                if (away > 1f) continue;
+
+                // Light from the upper left, which is where the kitchen's own
+                // lights are, so the teeth agree with the rest of the scene.
+                float facing = (-dx + dy) / (radius * 1.5f);
+                var want = Color.Lerp(shade, lit, Mathf.Clamp01(0.5f + facing));
+
+                int at = y * size + x;
+                pixels[at] = Color.Lerp(pixels[at], want,
+                                        Mathf.Clamp01((1f - away) * 2.4f));
+            }
+        }
+    }
+
+    /// <summary>
+    /// Pale hinoki, for the geta the finished sushi is served on. Almost
+    /// white, with a fine straight grain and no knots. The reference pieces
+    /// are blond bamboo and plain hinoki, far lighter than the brown this
+    /// kitchen was using.
+    /// </summary>
+    public static Texture2D Hinoki(int size = 256)
+    {
+        if (hinoki != null) return hinoki;
+        hinoki = Grain("Hinoki", size,
+                       new Color(0.92f, 0.85f, 0.70f),
+                       new Color(0.84f, 0.74f, 0.56f),
+                       lines: 26, wobble: 0.5f, strength: 0.5f);
+        return hinoki;
+    }
+
+    /// <summary>
+    /// The cutting board. A shade deeper than the geta and with a wider, more
+    /// open grain, so the two pieces of wood do not read as the same plank.
+    /// </summary>
+    public static Texture2D Board(int size = 256)
+    {
+        if (board != null) return board;
+        board = Grain("Board", size,
+                      new Color(0.85f, 0.74f, 0.55f),
+                      new Color(0.72f, 0.59f, 0.40f),
+                      lines: 15, wobble: 1.1f, strength: 0.75f);
+        return board;
+    }
+
+    /// <summary>
+    /// Straight wood grain: fine lines running one way, bent slowly so they
+    /// are not mechanical, over a base that drifts between two shades.
+    /// </summary>
+    static Texture2D Grain(string name, int size, Color pale, Color deep,
+                           int lines, float wobble, float strength)
+    {
+        var texture = New(name, size);
+
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float u = x / (float)size, v = y / (float)size;
+
+                // Broad drift, so one end of the board is warmer than the other.
+                float drift = Perlin(u * 2.2f, v * 0.7f, 5f);
+                var colour = Color.Lerp(pale, Color.Lerp(pale, deep, 0.45f), drift);
+
+                // The grain itself, bent by slow noise.
+                float bend = (Perlin(u * 1.6f, v * 3.2f, 13f) - 0.5f) * wobble * 0.12f;
+                float band = Mathf.Sin((u + bend) * lines * Mathf.PI * 2f);
+                float line = Mathf.InverseLerp(0.55f, 1f, band);
+
+                colour = Color.Lerp(colour, deep, line * strength * 0.5f);
+
+                // A fine speckle, so a flat face is not perfectly smooth.
+                float fleck = Perlin(u * 70f, v * 70f, 29f);
+                colour *= 0.97f + fleck * 0.06f;
+
+                texture.SetPixel(x, y, colour);
+            }
+        }
+
+        texture.Apply();
+        return texture;
     }
 
     /// <summary>
