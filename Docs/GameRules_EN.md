@@ -1,7 +1,7 @@
 # Sushi Chef Elephant: Game Rules
 
 DES INV 202 / DesComp Project 2, Team Shokunin
-Rules version 8
+Rules version 9
 Last updated 2026-12-01
 
 ---
@@ -94,7 +94,7 @@ The hand slips on the grater and that bed of rice takes far too much wasabi. A h
 
 A drop is judged by where it lands, not by timing. Where the next piece is going is shown by a vermilion arrow hovering over it: the bed of rice at the roll station, the free space on the geta at the plate station. Letting the fish go over that bed is a hit, and letting it go away from the bed ruins it. The players do not get to choose a bed. The wasabi goes onto the bed in play, so if the fish could land on a different one the result would be a piece with no wasabi on it, and the wasabi step would stop meaning anything.
 
-A ruined piece is left lying exactly where it fell, tipped over, so a bad drop at the geta sits proud of the row and is plainly not part of it.
+A ruined piece is left lying on the counter, tipped over, and never on the geta itself. A wrecked piece standing in the next free slot would mean the place the players are being told to aim at already has something in the way of it. It ends up on the bare counter in front of the board instead: a bare slice of fish at the roll station, a whole piece of sushi at the geta.
 
 ### Clearing up
 

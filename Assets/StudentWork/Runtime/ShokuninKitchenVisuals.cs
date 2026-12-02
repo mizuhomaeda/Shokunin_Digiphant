@@ -715,13 +715,21 @@ public class ShokuninKitchenVisuals : MonoBehaviour
 
         var fallen = new GameObject("Fallen Piece").transform;
 
-        if (step == ShokuninGame.Step.Plate && tray != null)
+        if (step == ShokuninGame.Step.Plate)
         {
-            // Stacked on the geta, sitting proud of the row and plainly not
-            // part of it.
-            fallen.SetParent(tray, false);
-            fallen.localPosition = GetaSlot(slot) + new Vector3(
-                Random.Range(-0.08f, 0.08f), 0.2f, Random.Range(-0.06f, 0.06f));
+            // Off the board, never on it. It used to land in the slot it was
+            // aimed at, sitting proud of the row, which said plainly enough
+            // that it did not count and then sat in the way of the next piece:
+            // the place the players were being told to aim at already had a
+            // wrecked piece standing in it.
+            //
+            // In front of the geta instead, on the bare counter, which is
+            // where something knocked off a board actually ends up.
+            fallen.SetParent(station, false);
+            fallen.localPosition = new Vector3(
+                Random.Range(-0.9f, 0.9f),
+                ShokuninNeta.RiceSize.y * 0.5f,
+                Random.Range(-1.05f, -0.68f));
         }
         else
         {

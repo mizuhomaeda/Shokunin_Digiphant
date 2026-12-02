@@ -103,12 +103,16 @@ public class ShokuninGame : MonoBehaviour
     ///    and the sushi has to be let go over that space, instead of over the
     ///    middle of the station while the piece appeared wherever the next
     ///    free slot happened to be.
+    /// 9  A ruined piece never lands on the geta. It used to sit in the slot
+    ///    it was aimed at, which left something in the way of the place the
+    ///    players were next being told to aim at. It scatters on the bare
+    ///    counter instead.
     ///
     /// Raise this number whenever the rules change in a way a player would
     /// notice, and write the same number into both rules documents in the
     /// same commit.
     /// </summary>
-    public const string RulesVersion = "8";
+    public const string RulesVersion = "9";
 
     public const int StepCount = 3;
 
