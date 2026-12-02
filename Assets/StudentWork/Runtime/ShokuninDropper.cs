@@ -5,8 +5,15 @@ using UnityEngine;
 ///
 /// The chop station uses a sliding meter. The other two stations do not.
 /// There a piece of food hangs in the air above the station and slides left
-/// and right, and P1 drops it by clapping. Landing it near enough to the
-/// middle of the station is a hit, and dropping it off to the side wastes it.
+/// and right, and P1 drops it by clapping.
+///
+/// What counts as landing it depends on the station. At the geta it is near
+/// enough to the middle. At the roll station it is over the bed of rice the
+/// fish is actually going onto, which moves along the row as the beds are
+/// used up. It used to be the middle of the station there as well, so the
+/// fish appeared on a bed at the left while the only place it could be
+/// released was the centre: the players were aiming at one thing and hitting
+/// another, and there was nothing on screen admitting it.
 ///
 /// The piece is built from primitives here so that nothing has to be set up
 /// by hand. Replacing it with real artwork later means changing BuildPiece
@@ -36,6 +43,13 @@ public class ShokuninDropper : MonoBehaviour
 
     [Tooltip("How close to the middle still counts as a hit, in metres.")]
     [Min(0.05f)] public float tolerance = 0.5f;
+
+    [Tooltip("How close to the bed of rice the fish has to be let go, at the "
+           + "roll station. Wider than a bed, so it is forgiving.")]
+    [Min(0.05f)] public float bedTolerance = 0.22f;
+
+    [Tooltip("Dead centre over the bed, at the roll station.")]
+    [Min(0.02f)] public float bedPerfect = 0.1f;
 
     [Tooltip("How close to the middle counts as perfect, in metres.")]
     [Min(0.02f)] public float perfectTolerance = 0.2f;
@@ -79,12 +93,17 @@ public class ShokuninDropper : MonoBehaviour
         // Forced because a component already saved in the scene keeps the
         // number it was given when it was added.
         height = 0.4f;
-        swing = 0.95f;
+        // Wide enough to carry the fish past the last bed of the five. It was
+        // 0.95, and the bed at the far end sits at 1.0, so that bed could not
+        // be reached at all once the aim had to be over the bed itself.
+        swing = 1.2f;
         floatingScale = 1.2f;
         plateHeight = 0.6f;
         plateSwing = 1.7f;
         tolerance = 0.3f;
         perfectTolerance = 0.12f;
+        bedTolerance = 0.22f;
+        bedPerfect = 0.1f;
 
         BuildPiece();
     }
@@ -137,9 +156,10 @@ public class ShokuninDropper : MonoBehaviour
     {
         if (!game.DropIsLive || piece == null || falling > 0f) return;
 
-        float off = Mathf.Abs(OffsetFromCentre());
-        fallWasGood = off <= tolerance;
-        bool perfect = off <= perfectTolerance;
+        bool onRice = game.CurrentStep == ShokuninGame.Step.Roll;
+        float off = Mathf.Abs(OffsetFromCentre() - TargetOffset());
+        fallWasGood = off <= (onRice ? bedTolerance : tolerance);
+        bool perfect = off <= (onRice ? bedPerfect : perfectTolerance);
 
         falling = fallSeconds;
         fallFrom = piece.localPosition.y;
@@ -150,6 +170,27 @@ public class ShokuninDropper : MonoBehaviour
         // DropMissed reports and Miss does not.
         if (fallWasGood) game.Hit(perfect);
         else game.DropMissed();
+    }
+
+    /// <summary>
+    /// Where along the station a good drop has to be let go, in metres from
+    /// the station's middle.
+    ///
+    /// At the roll station this is the bed of rice that is in play, read off
+    /// the bed itself rather than worked out from a number here, so it stays
+    /// right if the kitchen builder ever moves the beds. Everywhere else it is
+    /// the middle.
+    /// </summary>
+    public float TargetOffset()
+    {
+        if (game.CurrentStep != ShokuninGame.Step.Roll) return 0f;
+
+        var station = stations[(int)ShokuninGame.Step.Roll];
+        var beds = station != null ? station.Find("Rice Beds") : null;
+        if (beds == null || beds.childCount == 0) return 0f;
+
+        int index = Mathf.Clamp(game.BedsUsed, 0, beds.childCount - 1);
+        return beds.localPosition.x + beds.GetChild(index).localPosition.x;
     }
 
     /// <summary>How far the piece is from the middle of the station, in metres.</summary>

@@ -53,6 +53,7 @@ public class ShokuninKitchenVisuals : MonoBehaviour
     float knifeLeft;
 
     Transform wasabiRoot;    // the lump being ground on the grater
+    Transform bedMarker;     // the arrow over the bed of rice in play
     Transform grater;
     Vector3 wasabiHome;
 
@@ -188,6 +189,89 @@ public class ShokuninKitchenVisuals : MonoBehaviour
         RunFlights();
         RunKnife();
         RunGrinding();
+        RunBedMarker();
+    }
+
+    // ------------------------------------------------- which bed is in play
+
+    /// <summary>
+    /// An arrow over the bed of rice that is in play, and a lamp above it.
+    ///
+    /// Five identical beds of rice in a row look like five choices, and only
+    /// one of them is the one the wasabi and the fish are going to. Without
+    /// something pointing at it, the players have to work out the order from
+    /// what happened last time, and the one who has to let the fish go has no
+    /// way of knowing where to let it go.
+    ///
+    /// The bed is not lifted. A bed of rice that rises off the counter when it
+    /// is your turn reads as the rice doing something rather than as the game
+    /// telling you something.
+    /// </summary>
+    void RunBedMarker()
+    {
+        bool wanted = bedsRoot != null
+                   && game.CurrentPhase == ShokuninGame.Phase.Cooking
+                   && game.CurrentStep == ShokuninGame.Step.Roll
+                   && game.Waiting == ShokuninGame.Pending.None;
+
+        if (!wanted)
+        {
+            if (bedMarker != null) bedMarker.gameObject.SetActive(false);
+            return;
+        }
+
+        if (bedMarker == null) BuildBedMarker();
+        if (bedMarker == null) return;
+
+        var bed = Bed(game.BedsUsed + 1);
+        if (bed == null) { bedMarker.gameObject.SetActive(false); return; }
+
+        bedMarker.gameObject.SetActive(true);
+        bedMarker.SetParent(bed.parent, false);
+
+        // Bobbing, because a still arrow over a still bed of rice in a still
+        // kitchen is easy to stop seeing.
+        float bob = Mathf.Sin(Time.time * 3.4f) * 0.035f;
+        bedMarker.localPosition = bed.localPosition + new Vector3(0f, 0.52f + bob, 0f);
+    }
+
+    void BuildBedMarker()
+    {
+        if (bedsRoot == null) return;
+
+        bedMarker = new GameObject("Bed Marker").transform;
+        bedMarker.SetParent(bedsRoot, false);
+
+        // Amber, the colour the display uses for something the players still
+        // have, and bright enough in its own right that it does not depend on
+        // where the counter lights happen to fall.
+        var glow = ShokuninFood.Make("Bed Marker", null, 0.2f);
+        glow.color = new Color(1f, 0.74f, 0.26f);
+        if (glow.HasProperty("_BaseColor")) glow.SetColor("_BaseColor", glow.color);
+        glow.EnableKeyword("_EMISSION");
+        if (glow.HasProperty("_EmissionColor"))
+            glow.SetColor("_EmissionColor", new Color(1f, 0.62f, 0.16f) * 2.2f);
+
+        // A cone standing on its point, which is an arrow pointing down at the
+        // bed under it.
+        var head = Part(PrimitiveType.Cylinder, "Head", bedMarker,
+                        new Vector3(0f, 0.09f, 0f), new Vector3(0.17f, 0.09f, 0.17f), glow);
+        head.transform.localRotation = Quaternion.Euler(180f, 0f, 0f);
+        head.transform.localScale = new Vector3(0.17f, 0.09f, 0.17f);
+
+        Part(PrimitiveType.Cube, "Shaft", bedMarker,
+             new Vector3(0f, 0.3f, 0f), new Vector3(0.045f, 0.22f, 0.045f), glow);
+
+        // A small lamp, so the bed itself is lit and not only pointed at.
+        var lamp = new GameObject("Bed Lamp");
+        lamp.transform.SetParent(bedMarker, false);
+        lamp.transform.localPosition = new Vector3(0f, 0.1f, 0f);
+        var light = lamp.AddComponent<Light>();
+        light.type = LightType.Point;
+        light.color = new Color(1f, 0.82f, 0.52f);
+        light.range = 1.5f;
+        light.intensity = 2.6f;
+        light.shadows = LightShadows.None;
     }
 
     // ------------------------------------------------------------ the chop

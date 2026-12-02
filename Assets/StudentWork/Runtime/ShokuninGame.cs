@@ -94,12 +94,17 @@ public class ShokuninGame : MonoBehaviour
     ///    two heaps of wasabi could pile onto one bed, fish could be laid on
     ///    top of a ruined one, and the last bed of the five was never offered
     ///    at all.
+    /// 7  The fish is let go over the bed of rice that is in play, not over
+    ///    the middle of the station, and that bed is marked with an arrow and
+    ///    a lamp. The rules used to say any free bed would do, which was never
+    ///    built and could not be: the wasabi goes on one named bed, so fish
+    ///    landing anywhere else would finish a piece with no wasabi on it.
     ///
     /// Raise this number whenever the rules change in a way a player would
     /// notice, and write the same number into both rules documents in the
     /// same commit.
     /// </summary>
-    public const string RulesVersion = "6";
+    public const string RulesVersion = "7";
 
     public const int StepCount = 3;
 
