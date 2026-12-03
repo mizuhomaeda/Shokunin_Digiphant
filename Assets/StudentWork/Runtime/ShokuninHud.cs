@@ -227,6 +227,12 @@ public class ShokuninHud : MonoBehaviour
         titleStart = root.Q<Button>("title-start");
         titleCheckRows = root.Q("title-check-rows");
         titleCheckStatus = root.Q<Label>("title-check-status");
+        // Looked up here and not with the rest of the start screen further
+        // down, because the check below names every element it was given and
+        // refuses to build the display if one of them is null. Anything in
+        // that list has to be found before the check runs, and this one was
+        // being found after it, which stopped the whole display being built.
+        titleCount = root.Q<Label>("title-count");
         topBlock = root.Q("top");
 
         meterRoot = root.Q("meter");
@@ -356,7 +362,6 @@ public class ShokuninHud : MonoBehaviour
         // The one piece of setting up that is still a button. Pressed again
         // while the count is running, it stops it, because ten seconds of
         // holding a pose you have already given up on is a long time.
-        titleCount = root.Q<Label>("title-count");
         titleNeutral = root.Q<Button>("title-neutral");
         if (titleNeutral != null)
             titleNeutral.clicked += () =>
