@@ -24,7 +24,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--model', type=Path, default=Path(__file__).parent / 'props_classifier.tflite')
     parser.add_argument('--camera', type=int, default=0)
-    parser.add_argument('--threshold', type=float, default=0.7,
+    parser.add_argument('--threshold', type=float, default=0.6,
                         help='guesses below this confidence are treated as none')
     parser.add_argument('--frames', type=int, default=6,
                         help='how many frames in a row a label must win before it counts; '
