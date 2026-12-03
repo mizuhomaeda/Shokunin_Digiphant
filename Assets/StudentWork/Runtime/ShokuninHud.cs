@@ -390,13 +390,10 @@ public class ShokuninHud : MonoBehaviour
         AddCheck("Everybody in frame");
         AddCheck("Neutral pose set");
 
-        // Each player's own reading goes on that player's own panel. P1 and
-        // P2 both have a detector now; the one move with none left stays on
-        // the screen so the shape of the game is visible, and says so rather
-        // than sitting dark.
+        // Each player's own reading goes on their own panel.
         AddMove(root, 0, false);
         AddMove(root, 1, false);
-        AddMove(root, 2, true);
+        AddMove(root, 2, false);
 
         built = true;
 
@@ -870,8 +867,11 @@ if (tracking != null && ShokuninKey.Hit(ShokuninKey.Key.P))
         bool receiving = onCamera && tracking.ReceivedFrames > 0;
 
         int people = Mathf.Clamp(tracking.performerCount, 1, 4);
-        bool everybody = receiving;
-        for (int i = 1; i <= people; i++) everybody &= tracking.IsTracked(i, now);
+        int inFrame = 0;
+        for (int i = 1; i <= people; i++)
+            if (tracking.UsesRoleZones ? tracking.ZoneRecentlyVisible(i, now) : tracking.IsTracked(i, now)) inFrame++;
+        bool enoughPeople = receiving && inFrame >= (people == 3 ? 2 : people);
+        checks[1].label.text = people == 3 ? "Two or more players in frame" : "Everybody in frame";
 
         // The same performer ShokuninTrunkInput reads, so this panel cannot
         // report a hand that the trunk is not listening to.
@@ -882,21 +882,33 @@ if (tracking != null && ShokuninKey.Hit(ShokuninKey.Key.P))
         lastOpenGestureSeen = openGestures;
 
         Light(checks[0], onCamera, now);
-        Light(checks[1], everybody, now);
+        Light(checks[1], enoughPeople, now);
         Light(checks[2], receiving && tracking.IsCalibrated, now);
 
         // Each player's panel says which half of their own move the camera
         // has, because the difference between the two is the difference
         // between a hand it can see and a move that actually landed.
         //
-        // P1: hands open and armed, then a clap counted between them.
+        // P1 can be calibrated by raised wrists before a hand is armed.
+        bool p1Calibrated = receiving && tracking.IsCalibrated && tracking.ClapPerformer != 0;
         bool clapSucceeded = tracking.ClapSucceeded;
-        if (moves[0] != null) moves[0].onText = clapSucceeded ? "CURL SEEN" : "HAND READY";
-        Light(moves[0], clapSucceeded || tracking.ClapReady, now);
+        if (moves[0] != null)
+            moves[0].onText = clapSucceeded ? "CURL SEEN" : tracking.ClapReady ? "HAND READY" : "P1 READY";
+        Light(moves[0], p1Calibrated, now);
 
         // P2: a fist the camera can see, then that fist counted as opening.
         if (moves[1] != null) moves[1].onText = swept ? "HAND OPENED" : "FIST SEEN";
         Light(moves[1], fistSeen || swept, now);
+
+        var p3 = moves[2];
+        if (p3 != null)
+        {
+            bool seen = receiving && people >= 3 &&
+                (tracking.UsesRoleZones ? tracking.ZoneRecentlyVisible(3, now) : tracking.IsTracked(3, now));
+            bool ready = seen && tracking.IsCalibrated;
+            p3.row.EnableInClassList(p3.onClass, ready);
+            p3.label.text = ready ? "P3 READY" : seen ? "P3 IN FRAME" : "STEP INTO P3 ZONE";
+        }
 
         // The button says what pressing it will do, which during the count
         // is stop it.
@@ -925,8 +937,10 @@ if (tracking != null && ShokuninKey.Hit(ShokuninKey.Key.P))
                               : tracking.IsCalibrated ? "SET NEUTRAL POSE AGAIN"
                                                       : "SET NEUTRAL POSE";
 
-        string neutralHint = people == 2
-            ? "P1: show an open palm in the left zone. P2 can join on the right."
+        string neutralHint = people == 3
+            ? "Any two can set neutral. P1: one open palm or both hands up. P2: fist. P3: empty hands."
+            : people == 2
+            ? "P1: show one open palm or raise both hands in the left zone. P2 can join on the right."
             : "Show one open palm to register P1.";
         titleCheckStatus.text =
             !onCamera ? "Camera mode is off. Choose Camera in the panel on the left."
@@ -936,7 +950,7 @@ if (tracking != null && ShokuninKey.Hit(ShokuninKey.Key.P))
           : clapSucceeded ? "P1 curl detected. Open your hand to try again."
           : tracking.ClapReady ? "P1 ready. Curl the four fingers inward, keeping your thumb relaxed."
           : tracking.ClapPerformer != 0 ? "Show an open hand to get ready for P1's curl."
-          : "Ready. Press START when everybody is in place.";
+          : "Ready. Press START to begin.";
     }
 
     /// <summary>

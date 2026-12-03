@@ -21,13 +21,13 @@ public class ShokuninMice : MonoBehaviour
     public bool letThemIn = true;
 
     [Header("How often they come")]
-    const float SpawnInterval = 2f;
+    const float SpawnInterval = 3f;
 
     [Tooltip("How many mice can be on the floor at once.")]
     [Range(1, 30)] public int mostAtOnce = 12;
 
     [Header("How they move")]
-    [Min(0.1f)] public float speed = 0.68f;
+    [Min(0.1f)] public float speed = 0.50f;
 
     [Tooltip("How close to the food counts as reaching it.")]
     [Min(0.1f)] public float reachDistance = 0.9f;
@@ -88,7 +88,7 @@ public class ShokuninMice : MonoBehaviour
         // Forced here because a component already saved in the scene keeps the
         // numbers it was given when it was added. The mice moved from the floor
         // up onto the counter, so these three have to change for everyone.
-        speed = 0.68f;
+        speed = 0.50f;
         reachDistance = 0.9f;
         size = 0.42f;
         counterHeight = 1.95f;

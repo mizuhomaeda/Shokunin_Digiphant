@@ -20,8 +20,8 @@ the positions of the body and the hands, turns those into a small set of
 numbers, and sends them to Unity over the local network as UDP on port 5055.
 Unity never sees MediaPipe. Unity only reads numbers out of a socket.
 
-The reason for this split is that macOS will not give Unity access to the
-camera, so the camera has to be opened by a program started from a terminal.
+Unity starts the Python bridge in Play mode. On macOS, Unity first gives the
+camera permission prompt time to complete, then releases the webcam for Python.
 
 ### It is NOT set up automatically, and it is per machine
 
@@ -56,7 +56,14 @@ Then fetch the two model files, once:
 .venv/bin/python bridge.py --download-model
 ```
 
-### Every time you want to play
+### Playing in Unity
+
+Press **Play**, allow Unity camera access if macOS asks, then press **Set
+neutral pose** in the camera panel. If you previously started the bridge
+manually, stop it before testing automatic startup.
+
+If the preview cannot connect, check **System Settings > Privacy & Security >
+Camera** and allow Unity. You can still start the bridge manually as a fallback:
 
 ```bash
 cd DigiPhantStarter/Tracking && .venv/bin/python bridge.py --people 3
