@@ -492,7 +492,22 @@ namespace DigiPhant
             Array.Clear(clapCurlFrames, 0, clapCurlFrames.Length);
             nextClapAt = now;
             Array.Clear(openFingerReach, 0, openFingerReach.Length);
-            // Only camera frames received after calibration can arm a clap.
+            // In the kitchen zones, the open palm held through neutral is
+            // already the starting pose for the first curl. Raised wrists
+            // alone can establish the role, but cannot arm a hand.
+            if (splitRoles && p1NeutralSlot != 0)
+            {
+                for (int side = 0; side < clapArmed.Length; side++)
+                {
+                    if (TryGetHand(p1NeutralSlot, (HandSide)side, now, out var hand) &&
+                        hand.IsOpenPalm && !hand.IsClosedFist)
+                    {
+                        SaveClapOpenPose(side, hand);
+                        clapArmed[side] = true;
+                    }
+                }
+            }
+            // Only a new camera frame can register the first clap.
             lastClapFrame = ReceivedFrames;
             Status = !splitRoles ? "Neutral pose saved"
                 : performerCount == 3 ? "Neutral pose saved. Ready to start."

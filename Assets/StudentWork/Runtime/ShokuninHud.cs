@@ -889,10 +889,12 @@ if (tracking != null && ShokuninKey.Hit(ShokuninKey.Key.P))
         // has, because the difference between the two is the difference
         // between a hand it can see and a move that actually landed.
         //
-        // P1: hands open and armed, then a clap counted between them.
+        // P1 can be calibrated by raised wrists before a hand is armed.
+        bool p1Calibrated = receiving && tracking.IsCalibrated && tracking.ClapPerformer != 0;
         bool clapSucceeded = tracking.ClapSucceeded;
-        if (moves[0] != null) moves[0].onText = clapSucceeded ? "CURL SEEN" : "HAND READY";
-        Light(moves[0], clapSucceeded || tracking.ClapReady, now);
+        if (moves[0] != null)
+            moves[0].onText = clapSucceeded ? "CURL SEEN" : tracking.ClapReady ? "HAND READY" : "P1 READY";
+        Light(moves[0], p1Calibrated, now);
 
         // P2: a fist the camera can see, then that fist counted as opening.
         if (moves[1] != null) moves[1].onText = swept ? "HAND OPENED" : "FIST SEEN";
