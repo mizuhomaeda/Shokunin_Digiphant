@@ -147,13 +147,20 @@ def hand_frame(hand, world_hand, wrist, is_open):
 class PalmSwipes:
     """Track each visible palm separately and publish short-lived swipe events."""
 
+    OPEN_SAMPLE_WINDOW = .42
+    SWIPE_DISTANCE = .14
+    SETTLE_DISTANCE = .06
+    SETTLE_TIME = .22
+
     def __init__(self):
         self.samples = {}
+        self.settling = {}
         self.events = {}
         self.preview_hands = {}
 
     def reset(self):
         self.samples.clear()
+        self.settling.clear()
         self.events.clear()
         self.preview_hands.clear()
 
@@ -176,7 +183,15 @@ class PalmSwipes:
                         if abs(offset) < .35 and (offset >= 0) == (wrist == 15):
                             candidates.append((.35 + abs(offset), slot, wrist, hand_index))
 
+        # A matching hand can roll edge-on or briefly drop out of detection.
+        # Only a recognized open palm refreshes the time limit.
         current = {}
+        self.settling = {key: sample for key, sample in self.settling.items() if key[0] in assignments}
+        for key, samples in self.samples.items():
+            if key[0] in assignments:
+                recent = [sample for sample in samples if moment - sample[0] <= self.OPEN_SAMPLE_WINDOW]
+                if recent:
+                    current[key] = recent
         self.preview_hands.clear()
         used_hands = set()
         matched_wrists = set()
@@ -196,30 +211,55 @@ class PalmSwipes:
                 continue
             frames[slot].append(frame)
             self.preview_hands[hand_index] = (slot, frame)
-            if not is_open:
+            counts[slot] += int(is_open)
+            history = current.get(key, [])
+            if not is_open and not history and key not in self.settling:
                 continue
-            counts[slot] += 1
+
             pose = poses[assignments[slot]]
             width = max(math.hypot(pose[11].x - pose[12].x, pose[11].y - pose[12].y), .03)
             centre = shoulder_centre_x(pose)
             # The preview is unmirrored. Map motion to the performer's own left and right.
-            coordinates = tuple((centre - hand[i].x) / width for i in (4, 8, 12, 16, 20))
-            history = [(time, values) for time, values in self.samples.get(key, ())
-                       if moment - time <= .32]
-            current[key] = history + [(moment, coordinates)]
-            if not history:
-                continue
-            delta = [value - previous for value, previous in zip(coordinates, history[0][1])]
-            # All five tips must be visible. One can lag behind as the hand turns.
-            side = 1 if sum(d >= .14 for d in delta) >= 4 else -1 if sum(d <= -.14 for d in delta) >= 4 else 0
+            wrist_x = (centre - hand[0].x) / width
+            palm_x = (centre - sum(hand[i].x for i in (0, 5, 9, 13, 17)) / 5) / width
+            fingertips = tuple((centre - hand[i].x) / width for i in (4, 8, 12, 16, 20))
+            sample = (moment, wrist_x, palm_x, fingertips)
+            settled_from = self.settling.get(key)
+            if settled_from is not None:
+                travel = max(abs(wrist_x - settled_from[1]), abs(palm_x - settled_from[2]),
+                             *(abs(a - b) for a, b in zip(fingertips, settled_from[3])))
+                if travel >= self.SETTLE_DISTANCE:
+                    self.settling[key] = sample
+                    continue
+                if moment - settled_from[0] < self.SETTLE_TIME:
+                    continue
+                del self.settling[key]
+
+            side = self.swipe_direction(history[0], sample, is_open) if history else 0
             previous_event = self.events.get(slot)
             if side and (previous_event is None or moment - previous_event[0] >= .4):
                 self.events[slot] = (moment, round(moment * 1000), side, wrist)
-                current[key] = [(moment, coordinates)]
+                current.pop(key, None)
+                self.settling[key] = sample
+                continue
+            if is_open:
+                current[key] = history + [sample]
 
         self.samples = current
         return {slot: self.packet_fields(slot, count, face_visible(poses[assignments[slot]]), frames[slot], moment)
                 for slot, count in counts.items()}
+
+    def swipe_direction(self, start, end, is_open):
+        wrist_delta = end[1] - start[1]
+        palm_delta = end[2] - start[2]
+        for side in (1, -1):
+            # Both must translate together so a stationary wrist roll does
+            # not count as a swipe even if it shifts the projected fingertips.
+            if min(side * wrist_delta, side * palm_delta) >= self.SWIPE_DISTANCE:
+                return side
+            if is_open and sum(side * (b - a) >= self.SWIPE_DISTANCE for a, b in zip(start[3], end[3])) >= 4:
+                return side
+        return 0
 
     def packet_fields(self, slot, count, has_face, hands, moment):
         fields = {'openPalmCount': count, 'faceVisible': has_face, 'hands': hands}
@@ -463,6 +503,7 @@ def main():
     palm_swipes = PalmSwipes()
     last_print = 0.0
     lost_since = None
+    show_solo_p2 = False
     print('Stand side by side, all visible. IDs start left-to-right in the unmirrored preview.')
     print('R: reset identities (then recalibrate in Unity). Q: quit.')
     try:
@@ -480,6 +521,8 @@ def main():
                         try:
                             command = json.loads(data)
                             if isinstance(command, dict) and command.get('version') == 1:
+                                if type(command.get('showSoloP2')) is bool:
+                                    show_solo_p2 = command['showSoloP2']
                                 upper = command.get('upperBodyOnly')
                                 if type(upper) is bool and upper != args.upper_body_only:
                                     args.upper_body_only = upper
@@ -489,6 +532,7 @@ def main():
                                 if command.get('reset') is True:
                                     tracker.reset()
                                     palm_swipes.reset()
+                                    show_solo_p2 = False
                         except (ValueError, UnicodeError):
                             pass
                     count = requested_count(data) if address == ('127.0.0.1', args.port) else None
@@ -571,6 +615,7 @@ def main():
                 # Draw every detection, even while waiting for the full group or
                 # rejecting an ambiguous identity. Only assigned bodies drive Unity.
                 slots = {id(observations[i][3]): slot for slot, i in assignments.items()}
+                solo_p2 = args.people == 1 and show_solo_p2
                 thickness = max(2, round(max(w / 320, h / 240) * 2))
                 radius = max(3, round(thickness * 1.5))
                 for landmarks in result.pose_landmarks:
@@ -592,7 +637,7 @@ def main():
                         cv2.circle(frame, point, radius, color, -1, cv2.LINE_AA)
                     anchor = points.get(11, next(iter(points.values()), None))
                     if anchor is not None:
-                        label = f'P{slot}' if slot is not None else 'Unassigned'
+                        label = f'P{2 if solo_p2 else slot}' if slot is not None else 'Unassigned'
                         font_scale = max(.6, thickness * .3)
                         cv2.putText(frame, label, anchor, cv2.FONT_HERSHEY_SIMPLEX, font_scale,
                                     (20, 20, 20), thickness + 2, cv2.LINE_AA)
@@ -601,12 +646,16 @@ def main():
                 for index, hand in enumerate(hand_result.hand_landmarks if hand_result else ()):
                     assigned = palm_swipes.preview_hands.get(index)
                     tracked = assigned[1] if assigned else {}
-                    if tracked.get('pinching'):
+                    if open_palm(hand):
+                        color = (58, 145, 48)
+                    elif tracked.get('pinching'):
                         color = (230, 110, 255)
-                    elif tracked.get('closedFist'):
-                        color = (90, 145, 255)
+                    elif assigned:
+                        # Match the pose overlay even during frames when the
+                        # fist classification flickers or fingers are curling.
+                        color = colors[assigned[0] - 1]
                     else:
-                        color = (255, 240, 80) if open_palm(hand) else (40, 175, 255)
+                        color = (40, 175, 255)
                     points = {i: (min(w - 1, int(p.x * w)), min(h - 1, int(p.y * h)))
                               for i, p in enumerate(hand) if 0 <= p.x <= 1 and 0 <= p.y <= 1}
                     for a, b in finger_edges:
@@ -617,7 +666,8 @@ def main():
                             cv2.circle(frame, points[i], radius + 1, color, -1, cv2.LINE_AA)
                     if assigned and 0 in points:
                         side = 'L' if tracked['side'] == 0 else 'R'
-                        cv2.putText(frame, f'P{assigned[0]} {side}', points[0],
+                        performer = 2 if solo_p2 else assigned[0]
+                        cv2.putText(frame, f'P{performer} {side}', points[0],
                                     cv2.FONT_HERSHEY_SIMPLEX, .55, color, 2, cv2.LINE_AA)
                 message = f'{len(assignments)}/{args.people} assigned' if args.no_window else f'{len(assignments)}/{args.people} assigned | R: reassign | Q: quit'
                 if tracker.positions is None:

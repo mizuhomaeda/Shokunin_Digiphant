@@ -80,6 +80,7 @@ namespace DigiPhant
         UdpClient socket;
         Vector2 scroll;
         float nextCountRequest;
+        bool soloFistSeenDuringNeutral;
         int previousCount;
         InputMode previousMode;
         bool previousUpperBodyOnly;
@@ -161,6 +162,7 @@ namespace DigiPhant
         void ClearTracking()
         {
             calibrationDeadline = -1;
+            soloFistSeenDuringNeutral = false;
             GetComponent<DigiPhantLocomotion>()?.StopMotion();
             IsCalibrated = false;
             Array.Clear(confidence, 0, confidence.Length);
@@ -251,7 +253,11 @@ namespace DigiPhant
             {
                 if (now >= nextCountRequest)
                 {
-                    var request = Encoding.UTF8.GetBytes("{\"version\":1,\"performerCount\":" + performerCount + ",\"upperBodyOnly\":" + (upperBodyOnly ? "true" : "false") + "}");
+                    bool showSoloP2 = performerCount == 1 && RequirePalmCalibration &&
+                        soloFistSeenDuringNeutral && (CalibrationPending || IsCalibrated);
+                    var request = Encoding.UTF8.GetBytes("{\"version\":1,\"performerCount\":" + performerCount +
+                        ",\"upperBodyOnly\":" + (upperBodyOnly ? "true" : "false") +
+                        ",\"showSoloP2\":" + (showSoloP2 ? "true" : "false") + "}");
                     socket.Send(request, request.Length, new IPEndPoint(IPAddress.Loopback, port + 1));
                     nextCountRequest = now + .5f;
                 }
@@ -286,6 +292,8 @@ namespace DigiPhant
         public void InvalidateCalibration()
         {
             calibrationDeadline = -1;
+            soloFistSeenDuringNeutral = false;
+            nextCountRequest = 0;
             IsCalibrated = false;
             GetComponent<DigiPhantLocomotion>()?.StopMotion();
         }
@@ -363,15 +371,26 @@ namespace DigiPhant
             CalibrateAt(now);
         }
         public void Calibrate() => CalibrateAt(Time.realtimeSinceStartup);
+
+        int CountVisibleFists(int performer, float now)
+        {
+            int count = 0;
+            for (int side = 0; side < 2; side++)
+                if (TryGetHand(performer, (HandSide)side, now, out var hand) && hand.IsClosedFist)
+                    count++;
+            return count;
+        }
+
         public bool CalibrateAt(float now)
         {
             calibrationDeadline = -1;
             if (RequirePalmCalibration)
             {
                 int performer = performerCount == 1 ? 1 : 2;
-                if (!IsTracked(performer, now) || !faceVisible[performer - 1] || openPalmCount[performer - 1] == 0)
+                bool handVisible = openPalmCount[performer - 1] > 0 || CountVisibleFists(performer, now) > 0;
+                if (!IsTracked(performer, now) || !faceVisible[performer - 1] || !handVisible)
                 {
-                    Status = $"Neutral pose needs P{performer}'s face and one open hand with all five fingertips visible.";
+                    Status = "P2 trunk calibration needs your face and one visible fist or open palm.";
                     return false;
                 }
             }
@@ -427,8 +446,18 @@ namespace DigiPhant
             if (previousUpperBodyOnly != upperBodyOnly) SetUpperBodyOnly(upperBodyOnly);
             if (previousCount != performerCount) SetPerformerCount(performerCount);
             if (previousMode != inputMode) SetInputMode(inputMode);
-            if (inputMode == InputMode.Camera) PollCamera(Time.realtimeSinceStartup);
-            UpdateCalibrationCountdown(Time.realtimeSinceStartup);
+            float now = Time.realtimeSinceStartup;
+            if (inputMode == InputMode.Camera)
+            {
+                PollCamera(now);
+                if (CalibrationPending && RequirePalmCalibration && performerCount == 1 &&
+                    !soloFistSeenDuringNeutral && CountVisibleFists(1, now) > 0)
+                {
+                    soloFistSeenDuringNeutral = true;
+                    nextCountRequest = 0;
+                }
+            }
+            UpdateCalibrationCountdown(now);
             ApplyControls(Time.realtimeSinceStartup, Time.deltaTime);
             var stageCamera = Camera.main;
             if (stageCamera != null)
@@ -467,11 +496,14 @@ namespace DigiPhant
                 if (RequirePalmCalibration)
                 {
                     int palmPerformer = performerCount == 1 ? 1 : 2;
-                    bool tracked = IsTracked(palmPerformer, Time.realtimeSinceStartup);
+                    float now = Time.realtimeSinceStartup;
+                    bool tracked = IsTracked(palmPerformer, now);
                     int visiblePalms = tracked ? openPalmCount[palmPerformer - 1] : 0;
-                    string face = tracked && faceVisible[palmPerformer - 1] ? "visible" : "waiting";
-                    Label($"Trunk swat · P{palmPerformer} · face {face} · open palms {visiblePalms}/2");
-                    Label("For neutral, hold your face and one whole open hand in frame. Afterward, move your fingertips sideways to swat.");
+                    int visibleFists = CountVisibleFists(palmPerformer, now);
+                    string face = tracked && faceVisible[palmPerformer - 1] ? "Visible" : "Waiting";
+                    string trunkRole = performerCount == 1 ? "P2 trunk swat · solo test" : "P2 trunk swat";
+                    Label($"{trunkRole} · face {face.ToLowerInvariant()} · fists {visibleFists} · open palms {visiblePalms}");
+                    Label("For neutral, hold a fist beside your face. In the kitchen, open that hand to swat once.");
                 }
                 if (!IsCalibrated) Label("Set neutral pose to begin controlling the elephant.");
                 if (CalibrationPending)

@@ -112,7 +112,11 @@ public class ShokuninHud : MonoBehaviour
     // One per player, by player number less one, and null where the layout
     // file has no panel for that player.
     readonly CheckLine[] moves = new CheckLine[3];
-    long lastSwipeSeen;
+
+    // The swat is a fist opened, and the count of those is kept by the thing
+    // that drives the trunk, so this panel and the trunk cannot disagree.
+    ShokuninTrunkInput trunkInput;
+    int lastOpenGestureSeen;
 
     void Awake()
     {
@@ -120,6 +124,7 @@ public class ShokuninHud : MonoBehaviour
         meter = GetComponent<ShokuninMeter>();
         document = GetComponent<UIDocument>();
         tracking = FindAnyObjectByType<DigiPhantController>();
+        trunkInput = GetComponent<ShokuninTrunkInput>();
 
         // The tracking panel is a black band down the left of the screen and
         // the camera preview puts itself in a corner whenever that band is
@@ -769,10 +774,7 @@ public class ShokuninHud : MonoBehaviour
     /// reading the meter and the clock, and because this walks the hands every
     /// frame.
     ///
-    /// Nothing here consumes anything. The sweep is read by watching the
-    /// identifier on the hand go up, not by calling TryConsumePalmSwipe, which
-    /// would eat the event that ShokuninTrunkInput is waiting for and leave the
-    /// trunk dead while this panel reported everything as working.
+    /// Read the same opening gesture that drives the swat in the kitchen.
     /// </summary>
     void ShowMotionCheck()
     {
@@ -799,29 +801,22 @@ public class ShokuninHud : MonoBehaviour
         // The same performer ShokuninTrunkInput reads, so this panel cannot
         // report a hand that the trunk is not listening to.
         int who = people == 1 ? 1 : 2;
-        bool openHand = false;
-        long swipe = lastSwipeSeen;
-
-        if (receiving)
-            for (int side = 0; side <= 1; side++)
-                if (tracking.TryGetHand(who, (HandSide)side, now, out var hand))
-                {
-                    openHand |= hand.IsOpenPalm;
-                    if (hand.SwipeId > swipe) swipe = hand.SwipeId;
-                }
-
-        bool swept = swipe > lastSwipeSeen;
-        lastSwipeSeen = swipe;
+        bool fistSeen = receiving &&
+            ((tracking.TryGetHand(who, HandSide.Left, now, out var left) && left.IsClosedFist) ||
+             (tracking.TryGetHand(who, HandSide.Right, now, out var right) && right.IsClosedFist));
+        int openGestures = trunkInput != null ? trunkInput.OpenGestureCount : 0;
+        bool swept = receiving && openGestures > lastOpenGestureSeen;
+        lastOpenGestureSeen = openGestures;
 
         Light(checks[0], onCamera, now);
         Light(checks[1], everybody, now);
         Light(checks[2], receiving && tracking.IsCalibrated, now);
 
-        // An open hand the camera can see and a sweep it has counted are two
-        // different answers, and the difference is the whole of why the trunk
-        // was not moving, so P2's strip says which of the two it is.
-        if (moves[1] != null) moves[1].onText = swept ? "SWEEP SEEN" : "OPEN HAND";
-        Light(moves[1], openHand || swept, now);
+        // A fist the camera can see and a fist it has counted as opening are
+        // two different answers, and the difference is the whole of whether
+        // the trunk moves, so P2's strip says which of the two it is.
+        if (moves[1] != null) moves[1].onText = swept ? "HAND OPENED" : "FIST SEEN";
+        Light(moves[1], fistSeen || swept, now);
 
         // The button says what pressing it will do, which during the count
         // is stop it.
