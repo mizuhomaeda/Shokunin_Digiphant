@@ -646,6 +646,7 @@ def main():
                 solo_p2 = args.people == 1 and show_solo_p2
                 p1_role_slot = p1_slot if 1 <= p1_slot <= args.people else 0
                 purple = (255, 90, 220)
+                p2_label_blue = (255, 145, 45)
 
                 def display_role(slot):
                     if solo_p2:
@@ -681,7 +682,7 @@ def main():
                         cv2.putText(frame, label, anchor, cv2.FONT_HERSHEY_SIMPLEX, font_scale,
                                     (20, 20, 20), thickness + 2, cv2.LINE_AA)
                         cv2.putText(frame, label, anchor, cv2.FONT_HERSHEY_SIMPLEX, font_scale,
-                                    color, thickness, cv2.LINE_AA)
+                                    p2_label_blue if role == 2 else color, thickness, cv2.LINE_AA)
                 for index, hand in enumerate(hand_result.hand_landmarks if hand_result else ()):
                     assigned = palm_swipes.preview_hands.get(index)
                     tracked = assigned[1] if assigned else {}
@@ -709,7 +710,8 @@ def main():
                         side = 'L' if tracked['side'] == 0 else 'R'
                         performer = display_role(assigned[0])
                         cv2.putText(frame, f'P{performer} {side}', points[0],
-                                    cv2.FONT_HERSHEY_SIMPLEX, .55, color, 2, cv2.LINE_AA)
+                                    cv2.FONT_HERSHEY_SIMPLEX, .55,
+                                    p2_label_blue if performer == 2 else color, 2, cv2.LINE_AA)
                 message = f'{len(assignments)}/{args.people} assigned' if args.no_window else f'{len(assignments)}/{args.people} assigned | R: reassign | Q: quit'
                 if not tracker.split_roles and tracker.positions is None:
                     message = f'Waiting for {args.people} visible people' if args.no_window else f'Stand side by side: waiting for {args.people} visible people | Q: quit'
