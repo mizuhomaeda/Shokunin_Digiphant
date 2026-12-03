@@ -67,10 +67,12 @@
     top: 0;
     right: 0;
     flex-direction: row;
-    /* Everything on the right half. The tracking panel draws a black column
-       down the left of the screen while the game is running, and anything the
-       display puts over there is behind it and cannot be read. */
-    justify-content: flex-end;
+    /* Lives on the left, the three steps in the middle, the counts on the
+       right. The two outer blocks are given equal width rather than being
+       left to their own sizes, which is what puts the middle step exactly in
+       the middle of the screen: the row between them is centred only if what
+       is either side of it is the same width. */
+    justify-content: space-between;
     align-items: flex-start;
     padding-top: 52px;
     padding-left: 60px;
@@ -615,12 +617,11 @@
 
 /* ---------------------------------------------------- both screens' ground */
 
-/* Both cards sit against the right edge rather than in the middle of the
-   screen. The tracking panel is a black band down the left, and the camera
-   preview puts itself in a corner when that band is hidden, so the middle of
-   the screen is the one place a card cannot safely be. Hard against the
-   right, a card cannot be covered by either of them however wide the window
-   is. */
+/* Both cards sit in the middle of the screen. They were pushed to the right
+   while the tracking panel was a black band down the left of it; with the
+   band off by default there is nothing left to dodge. Press P for the band
+   and the left of the card goes under it again, which is a fair trade for a
+   key nobody presses during a round. */
 .screen,
 .title {
     position: absolute;
@@ -630,7 +631,7 @@
     bottom: 0;
     padding-left: 40px;
     padding-right: 40px;
-    align-items: flex-end;
+    align-items: center;
     justify-content: center;
     background-color: rgba(10, 8, 7, 0.74);
     display: none;
@@ -1049,6 +1050,17 @@
     align-items: center;
 }
 
+/* The way back to every key in the game, in the smallest type on the card.
+   It is for whoever is running the demonstration, not for the players. */
+.title__keys {
+    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Medium.ttf");
+    font-size: 16px;
+    letter-spacing: 3px;
+    color: rgba(35, 31, 25, 0.3);
+    margin: 6px 0 0 0;
+    padding: 0;
+}
+
 .title__note {
     -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-SemiBold.ttf");
     font-size: 18px;
@@ -1291,13 +1303,26 @@
     margin-right: -12px;
 }
 
+/* The two outer blocks take the same share of the bar, whatever is in them,
+   so the middle arrow sits on the middle of the screen. */
 #stars-block {
-    margin-right: 46px;
+    flex-grow: 1;
+    flex-basis: 0;
 }
 
-/* Clear of the right hand column and of the arrows beside it. */
+#top-right {
+    flex-grow: 1;
+    flex-basis: 0;
+    justify-content: flex-end;
+}
+
 #stations {
-    margin-right: 56px;
+    flex-shrink: 0;
+}
+
+/* The gap between the clock and the two counts. */
+#clock {
+    margin-right: 46px;
 }
 
 /* A star going out, at the end of its three beats. It leaves the row rather

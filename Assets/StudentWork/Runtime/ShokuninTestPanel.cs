@@ -26,6 +26,27 @@ public class ShokuninTestPanel : MonoBehaviour
     // keys, so hiding it costs nothing.
     bool show;
 
+    // The list of every key in the game. Whoever is running this on the day
+    // has four keys to remember and will not remember them, and a list they
+    // have to find in a file is a list they do not have.
+    bool showKeys;
+
+    static readonly string[,] Keys =
+    {
+        { "1", "right, one step" },
+        { "2", "a real clap, through the meter" },
+        { "3", "wrong, ruins the piece" },
+        { "4", "nearly, nothing lost" },
+        { "T", "swing the trunk at the mice" },
+        { "C", "the chair" },
+        { "Return", "start the round" },
+        { "R", "back to the title" },
+        { "D", "the developer test panel" },
+        { "P", "the tracking panel" },
+        { "V", "the camera preview" },
+        { "H", "this list" },
+    };
+
     ShokuninGame game;
     ShokuninMice mice;
     ShokuninDropper dropper;
@@ -77,11 +98,53 @@ public class ShokuninTestPanel : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.Alpha3)) Failure();
         if (Input.GetKeyDown(KeyCode.Alpha4)) NearMiss();
         if (Input.GetKeyDown(KeyCode.D)) show = !show;
+        if (Input.GetKeyDown(KeyCode.H)) showKeys = !showKeys;
         if (Input.GetKeyDown(KeyCode.T)) Swing();
         if (Input.GetKeyDown(KeyCode.C)) game.RaiseChair();
         if (Input.GetKeyDown(KeyCode.R)) game.StartRound();
         if (Input.GetKeyDown(KeyCode.Return)) game.Begin();
 #endif
+    }
+
+    /// <summary>
+    /// Every key in the game, on one card in the middle of the screen. H
+    /// shows it and H takes it away again, so it can be checked in the
+    /// middle of a round without anything being pressed by accident.
+    /// </summary>
+    void DrawKeys()
+    {
+        if (!showKeys) return;
+
+        const float width = 440f;
+        float height = 78f + Keys.GetLength(0) * 26f;
+        var area = new Rect((Screen.width - width) * 0.5f,
+                            (Screen.height - height) * 0.5f, width, height);
+
+        GUI.backgroundColor = new Color(0f, 0f, 0f, 0.92f);
+        GUILayout.BeginArea(area, GUI.skin.box);
+        GUI.backgroundColor = Color.white;
+
+        GUILayout.Label("<b><color=#E8B64C>KEYS</color></b>   "
+                      + "<color=#AAAAAA>H puts this away</color>",
+                        new GUIStyle(GUI.skin.label) { richText = true, fontSize = 12 });
+        GUILayout.Space(6f);
+
+        var key = new GUIStyle(GUI.skin.label)
+        {
+            richText = true, fontSize = 12, alignment = TextAnchor.MiddleRight
+        };
+        var what = new GUIStyle(GUI.skin.label) { richText = true, fontSize = 12 };
+
+        for (int i = 0; i < Keys.GetLength(0); i++)
+        {
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("<b>" + Keys[i, 0] + "</b>", key, GUILayout.Width(58f));
+            GUILayout.Space(14f);
+            GUILayout.Label("<color=#CCCCCC>" + Keys[i, 1] + "</color>", what);
+            GUILayout.EndHorizontal();
+        }
+
+        GUILayout.EndArea();
     }
 
     /// <summary>
@@ -190,6 +253,7 @@ public class ShokuninTestPanel : MonoBehaviour
 
     void OnGUI()
     {
+        DrawKeys();
         if (!show) return;
 
         // Measured as a fraction of the screen, never in pixels. The Game view

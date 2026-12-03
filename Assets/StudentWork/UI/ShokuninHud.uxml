@@ -35,6 +35,17 @@
             form. The shape is a picture generated in code, because a stylesheet
             can only make rectangles.
             -->
+            <!--
+            Lives, on the left of the bar. They were on the right, beside the
+            counts, from the day the tracking panel covered the left of the
+            screen. The panel is off now, so the one reading that says how
+            close the shop is to closing gets a corner to itself again.
+            -->
+            <ui:VisualElement name="stars-block" class="corner" picking-mode="Ignore">
+                <ui:Label text="MICHELIN" class="caption" />
+                <ui:VisualElement name="stars" class="stars" picking-mode="Ignore" />
+            </ui:VisualElement>
+
             <ui:VisualElement name="stations" class="stations" picking-mode="Ignore">
                 <ui:VisualElement name="station-0" class="station" picking-mode="Ignore">
                     <ui:Label text="CUT" class="station__name" />
@@ -63,11 +74,6 @@
             -->
             <ui:VisualElement name="top-right" class="top__right" picking-mode="Ignore">
 
-                <ui:VisualElement name="stars-block" class="corner corner--right" picking-mode="Ignore">
-                    <ui:Label text="MICHELIN" class="caption caption--right" />
-                    <ui:VisualElement name="stars" class="stars" picking-mode="Ignore" />
-                </ui:VisualElement>
-
                 <!--
                 How far along the current plate is. A plate only goes out at
                 five, and without this there is no way to tell one piece
@@ -79,18 +85,25 @@
                 display is read at a glance by people who have never played
                 this before, so it is not the place to teach vocabulary.
                 -->
-                <ui:VisualElement name="stats" class="corner corner--right" picking-mode="Ignore">
-                <ui:VisualElement class="stat" picking-mode="Ignore">
-                    <ui:Label text="THIS PLATE" class="caption caption--right" />
-                    <ui:Label name="geta" text="0/5" class="figure figure--small" />
-                </ui:VisualElement>
-                <ui:VisualElement class="stat" picking-mode="Ignore">
-                    <ui:Label text="SERVED" class="caption caption--right" />
-                    <ui:Label name="served" text="0/1" class="figure" />
-                </ui:VisualElement>
-                <ui:VisualElement class="stat" picking-mode="Ignore">
+                <!--
+                The clock, in the column the stars have left. It is the one
+                reading on this bar that nobody can do anything about, so it
+                stands apart from the two that count what the players have
+                made.
+                -->
+                <ui:VisualElement name="clock" class="corner corner--right" picking-mode="Ignore">
                     <ui:Label text="TIME" class="caption caption--right" />
                     <ui:Label name="time" text="3:00" class="figure" />
+                </ui:VisualElement>
+
+                <ui:VisualElement name="stats" class="corner corner--right" picking-mode="Ignore">
+                    <ui:VisualElement class="stat" picking-mode="Ignore">
+                        <ui:Label text="THIS PLATE" class="caption caption--right" />
+                        <ui:Label name="geta" text="0/5" class="figure figure--small" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="stat" picking-mode="Ignore">
+                        <ui:Label text="SERVED" class="caption caption--right" />
+                        <ui:Label name="served" text="0/1" class="figure" />
                     </ui:VisualElement>
                 </ui:VisualElement>
 
@@ -392,6 +405,7 @@
                                 <ui:Button name="title-start" text="START" class="button button--primary button--wide" />
                             </ui:VisualElement>
                             <ui:Label text="TAKE YOUR PLACES FIRST" class="title__note" />
+                            <ui:Label text="H SHOWS THE KEY LIST" class="title__keys" />
                         </ui:VisualElement>
                     </ui:VisualElement>
 
