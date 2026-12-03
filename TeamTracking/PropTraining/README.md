@@ -80,8 +80,14 @@ Check it on its own first:
 DigiPhantStarter/Tracking/.venv/bin/python TeamTracking/PropTraining/test_props_model.py
 ```
 
-Then play: `bridge.py` in one Terminal window, `props.py` in another, and Play
-in Unity.
+Then press Play in Unity. Unity starts `bridge.py` and `props.py` by itself,
+hidden, and stops them again when Play stops. This needs Unity to have camera
+permission: System Settings > Privacy & Security > Camera > Unity, then
+restart Unity. The Console shows `[Shokunin] Prop camera connected`.
+
+If Unity cannot get the camera, start both from Terminal instead, each in its
+own window, before pressing Play. Unity sees they are already running and
+leaves them alone.
 
 ```bash
 cd DigiPhantStarter/Tracking && .venv/bin/python bridge.py --people 3
@@ -91,8 +97,8 @@ cd DigiPhantStarter/Tracking && .venv/bin/python bridge.py --people 3
 DigiPhantStarter/Tracking/.venv/bin/python TeamTracking/PropTraining/props.py
 ```
 
-Nothing in Unity changes when the model changes. Restarting `props.py` is all
-it takes.
+Nothing in Unity changes when the model changes. Stopping and starting Play
+picks up the new one.
 
 If the new model is worse, put the old one back:
 
@@ -126,7 +132,8 @@ If the model is mostly right but flickers, try these before taking more photos.
 ## In Unity
 
 `ShokuninPropInput` attaches itself to the game when Play starts, listens on
-port 5060, and calls `game.HoldProp`. The Console shows
+port 5060, and calls `game.HoldProp`. `ShokuninPropCamera` starts `props.py`
+hidden when Play starts, unless it is already running, and stops it after. The Console shows
 `[Shokunin] Prop camera connected` once `props.py` is running. When `props.py`
 is not running, the test panel holds the right prop up by itself, as before.
 
