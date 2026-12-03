@@ -111,7 +111,7 @@ cp TeamTracking/PropTraining/props_classifier.previous.tflite TeamTracking/PropT
 `props.py` and `test_props_model.py` take two settings:
 
 - `--threshold 0.8` makes it more careful: anything less than 80% sure counts
-  as `none`. The default is 0.7.
+  as `none`. The default is 0.6.
 - `--frames 10` waits for 10 matching frames in a row before telling the game.
   The default is 6. Steadier, but slower to react.
 

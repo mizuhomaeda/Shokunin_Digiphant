@@ -142,6 +142,9 @@ public sealed class ShokuninPropInput : MonoBehaviour
 
         if (prop == seen) return;
         seen = prop;
+        // Nothing on screen says what the camera saw, so without this line a
+        // prop that was never recognised and one the rules ignored look the same.
+        Debug.Log($"[Shokunin] Prop camera sees: {prop} ({packet.score:P0} sure)");
         if (prop == ShokuninGame.Prop.Chair) game.HoldProp(prop);
     }
 
