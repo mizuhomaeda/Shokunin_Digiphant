@@ -504,6 +504,7 @@ def main():
     last_print = 0.0
     lost_since = None
     show_solo_p2 = False
+    p1_slot = 0
     print('Stand side by side, all visible. IDs start left-to-right in the unmirrored preview.')
     print('R: reset identities (then recalibrate in Unity). Q: quit.')
     try:
@@ -523,6 +524,8 @@ def main():
                             if isinstance(command, dict) and command.get('version') == 1:
                                 if type(command.get('showSoloP2')) is bool:
                                     show_solo_p2 = command['showSoloP2']
+                                if type(command.get('p1Slot')) is int:
+                                    p1_slot = command['p1Slot']
                                 upper = command.get('upperBodyOnly')
                                 if type(upper) is bool and upper != args.upper_body_only:
                                     args.upper_body_only = upper
@@ -533,6 +536,7 @@ def main():
                                     tracker.reset()
                                     palm_swipes.reset()
                                     show_solo_p2 = False
+                                    p1_slot = 0
                         except (ValueError, UnicodeError):
                             pass
                     count = requested_count(data) if address == ('127.0.0.1', args.port) else None
@@ -616,11 +620,22 @@ def main():
                 # rejecting an ambiguous identity. Only assigned bodies drive Unity.
                 slots = {id(observations[i][3]): slot for slot, i in assignments.items()}
                 solo_p2 = args.people == 1 and show_solo_p2
+                p1_role_slot = p1_slot if 1 <= p1_slot <= args.people else 0
+                purple = (255, 90, 220)
+
+                def display_role(slot):
+                    if solo_p2:
+                        return 2
+                    if slot == p1_role_slot:
+                        return 1
+                    return p1_role_slot if slot == 1 and p1_role_slot else slot
+
                 thickness = max(2, round(max(w / 320, h / 240) * 2))
                 radius = max(3, round(thickness * 1.5))
                 for landmarks in result.pose_landmarks:
                     slot = slots.get(id(landmarks))
-                    color = colors[slot - 1] if slot is not None else (180, 180, 180)
+                    role = display_role(slot) if slot is not None else None
+                    color = (purple if slot == p1_role_slot else colors[slot - 1]) if slot is not None else (180, 180, 180)
                     points = {}
                     for index, landmark in enumerate(landmarks):
                         if (min(landmark.visibility, landmark.presence) >= .5
@@ -637,7 +652,7 @@ def main():
                         cv2.circle(frame, point, radius, color, -1, cv2.LINE_AA)
                     anchor = points.get(11, next(iter(points.values()), None))
                     if anchor is not None:
-                        label = f'P{2 if solo_p2 else slot}' if slot is not None else 'Unassigned'
+                        label = f'P{role}' if role is not None else 'Unassigned'
                         font_scale = max(.6, thickness * .3)
                         cv2.putText(frame, label, anchor, cv2.FONT_HERSHEY_SIMPLEX, font_scale,
                                     (20, 20, 20), thickness + 2, cv2.LINE_AA)
@@ -646,7 +661,9 @@ def main():
                 for index, hand in enumerate(hand_result.hand_landmarks if hand_result else ()):
                     assigned = palm_swipes.preview_hands.get(index)
                     tracked = assigned[1] if assigned else {}
-                    if open_palm(hand):
+                    if assigned and assigned[0] == p1_role_slot:
+                        color = purple
+                    elif open_palm(hand):
                         color = (58, 145, 48)
                     elif tracked.get('pinching'):
                         color = (230, 110, 255)
@@ -666,7 +683,7 @@ def main():
                             cv2.circle(frame, points[i], radius + 1, color, -1, cv2.LINE_AA)
                     if assigned and 0 in points:
                         side = 'L' if tracked['side'] == 0 else 'R'
-                        performer = 2 if solo_p2 else assigned[0]
+                        performer = display_role(assigned[0])
                         cv2.putText(frame, f'P{performer} {side}', points[0],
                                     cv2.FONT_HERSHEY_SIMPLEX, .55, color, 2, cv2.LINE_AA)
                 message = f'{len(assignments)}/{args.people} assigned' if args.no_window else f'{len(assignments)}/{args.people} assigned | R: reassign | Q: quit'

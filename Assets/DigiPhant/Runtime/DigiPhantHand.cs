@@ -81,6 +81,15 @@ namespace DigiPhant
                 Vector3.Angle(middle, tip - endJoint));
         }
 
+        internal float GetFingerReach(HandFinger finger)
+        {
+            var points = frame.world ?? frame.image;
+            var wrist = ReadLandmark(points, (int)HandLandmark.Wrist);
+            var palm = ReadLandmark(points, (int)HandLandmark.MiddleMcp);
+            var tip = ReadLandmark(points, (int)HandLandmark.ThumbTip + (int)finger * 4);
+            return Vector3.Distance(wrist, tip) / Mathf.Max(0.0001f, Vector3.Distance(wrist, palm));
+        }
+
         static Vector3 ReadLandmark(float[] values, int index)
         {
             if (index < 0 || index >= LandmarkCount)

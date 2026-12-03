@@ -98,9 +98,10 @@ public sealed class ShokuninTrunkInput : MonoBehaviour
     void ReadOpenHandGesture()
     {
         if (tracking == null) return;
-        int performer = tracking.performerCount == 1 ? 1 : 2;
+        int performer = tracking.TrunkPerformer;
         float now = Time.realtimeSinceStartup;
-        if (!tracking.IsCalibrated || tracking.inputMode != InputMode.Camera || !tracking.IsTracked(performer, now))
+        if (performer == 0 || !tracking.IsCalibrated ||
+            tracking.inputMode != InputMode.Camera || !tracking.IsTracked(performer, now))
         {
             if (handPerformer != 0) ResetHandGesture();
             return;
@@ -161,7 +162,7 @@ public sealed class ShokuninTrunkInput : MonoBehaviour
 
     void LateUpdate()
     {
-        // DigiPhant has already read this frame's camera packet.
+        // Read the current camera packet after the rig has updated its pose.
         ReadOpenHandGesture();
         if (!rigFound || swingStation == null) return;
         float elapsed = Time.time - swingStart;

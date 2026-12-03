@@ -120,8 +120,8 @@ public class ShokuninTestPanel : MonoBehaviour
     /// </summary>
     void Clap()
     {
-        if (game.MeterIsLive && meter != null) { meter.Press(); return; }
-        if (game.DropIsLive && dropper != null) dropper.Press();
+        if (game.MeterIsLive && meter != null) { meter.PressClap(); return; }
+        if (game.DropIsLive && dropper != null) dropper.PressClap();
     }
 
     /// <summary>

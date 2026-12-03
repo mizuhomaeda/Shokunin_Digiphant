@@ -17,7 +17,7 @@ using UnityEngine;
 [RequireComponent(typeof(ShokuninGame))]
 public class ShokuninMice : MonoBehaviour
 {
-    [Tooltip("Turn this off to walk through the rules without being eaten.")]
+    [Tooltip("Turn this off during Play to test the cooking stations without mouse attacks.")]
     public bool letThemIn = true;
 
     [Header("How often they come")]
@@ -82,6 +82,9 @@ public class ShokuninMice : MonoBehaviour
 
     void Awake()
     {
+        // A kitchen saved during the P1 timing test may still have attacks off.
+        letThemIn = true;
+
         // Forced here because a component already saved in the scene keeps the
         // numbers it was given when it was added. The mice moved from the floor
         // up onto the counter, so these three have to change for everyone.
