@@ -46,6 +46,7 @@ public class ShokuninHud : MonoBehaviour
 
     ShokuninGame game;
     ShokuninMeter meter;
+    ShokuninDropper dropper;
     UIDocument document;
 
     /// <summary>
@@ -58,6 +59,8 @@ public class ShokuninHud : MonoBehaviour
 
     VisualElement root, scrim, alarm, toast;
     VisualElement meterRoot, meterBar, meterGood, meterWarn, meterGloss, meterFlare, meterMarker;
+    VisualElement meterSuccess;
+    Label meterSuccessText;
     VisualElement hint, bubble;
     VisualElement handoff, handoffSweep;
     Label handoffWord, handoffWhere;
@@ -67,7 +70,8 @@ public class ShokuninHud : MonoBehaviour
     Button screenNext, screenHome, titleStart;
     Label toastLine, servedLabel, getaLabel, timeLabel, meterCaption, hintLine, bubbleLine;
     Label screenKicker, screenTitle, screenNote, screenCountdown;
-    Label screenPlates, screenFish, screenGerms, screenMice;
+    Label screenPlates, screenFish, screenGerms, screenMice, screenClaps;
+    int clapsAtStageStart;
     readonly List<VisualElement> stars = new List<VisualElement>();
     readonly List<VisualElement> screenStarList = new List<VisualElement>();
     readonly List<VisualElement> stations = new List<VisualElement>();
@@ -107,6 +111,7 @@ public class ShokuninHud : MonoBehaviour
     {
         game = GetComponent<ShokuninGame>();
         meter = GetComponent<ShokuninMeter>();
+        dropper = GetComponent<ShokuninDropper>();
         document = GetComponent<UIDocument>();
         tracking = FindAnyObjectByType<DigiPhantController>();
         trunkInput = GetComponent<ShokuninTrunkInput>();
@@ -127,6 +132,8 @@ public class ShokuninHud : MonoBehaviour
         // the same thing in much bigger letters.
         game.RoundEnded += ShowScreen;
         game.CounterCleared += HideScreen;
+        game.CounterCleared += RememberStageClapCount;
+        RememberStageClapCount();
     }
 
     /// <summary>
@@ -167,6 +174,7 @@ public class ShokuninHud : MonoBehaviour
         screenFish = root.Q<Label>("screen-fish");
         screenGerms = root.Q<Label>("screen-germs");
         screenMice = root.Q<Label>("screen-mice");
+        screenClaps = root.Q<Label>("screen-claps");
         screenNext = root.Q<Button>("screen-next");
         screenHome = root.Q<Button>("screen-home");
 
@@ -184,6 +192,9 @@ public class ShokuninHud : MonoBehaviour
         meterGloss = root.Q("meter-gloss");
         meterFlare = root.Q("meter-flare");
         meterMarker = root.Q("meter-marker");
+        meterSuccess = root.Q("meter-success");
+        meterSuccessText = root.Q<Label>("meter-success-text");
+        var meterSuccessGlow = root.Q("meter-success-glow");
         hint = root.Q("hint");
         hintLine = root.Q<Label>("hint-line");
 
@@ -207,6 +218,8 @@ public class ShokuninHud : MonoBehaviour
                                  ("meter-caption", meterCaption), ("meter-warn", meterWarn),
                                  ("meter-good", meterGood), ("meter-gloss", meterGloss),
                                  ("meter-flare", meterFlare), ("meter-marker", meterMarker),
+                                 ("meter-success", meterSuccess), ("meter-success-glow", meterSuccessGlow),
+                                 ("meter-success-text", meterSuccessText),
                                  ("hint", hint), ("hint-line", hintLine), ("stars", row),
                                  ("handoff", handoff), ("handoff-word", handoffWord),
                                  ("handoff-where", handoffWhere),
@@ -218,6 +231,7 @@ public class ShokuninHud : MonoBehaviour
                                  ("screen-countdown", screenCountdown),
                                  ("screen-plates", screenPlates), ("screen-fish", screenFish),
                                  ("screen-germs", screenGerms), ("screen-mice", screenMice),
+                                 ("screen-claps", screenClaps),
                                  ("screen-next", screenNext), ("screen-home", screenHome),
                                  ("title", title), ("title-start", titleStart),
                                  ("title-check-rows", titleCheckRows),
@@ -241,6 +255,8 @@ public class ShokuninHud : MonoBehaviour
         row.Clear();
         stars.Clear();
         var starImage = new StyleBackground(Images.Star(128));
+        meterSuccessGlow.style.backgroundImage = new StyleBackground(Images.Flare(128));
+        meterSuccess.Query<VisualElement>(className: "meter-success__star").ForEach(star => star.style.backgroundImage = starImage);
         for (int i = 0; i < game.startingStars; i++)
         {
             var piece = new VisualElement { name = "star-" + i, pickingMode = PickingMode.Ignore };
@@ -302,7 +318,8 @@ public class ShokuninHud : MonoBehaviour
         AddCheck("Neutral pose set");
         AddCheck("P2 fist seen");
         AddCheck("P2 open hand sweep");
-        AddCheck("P1 clap, not built yet", true);
+        AddCheck("P1 open hand", p1: true);
+        AddCheck("P1 clap hands seen", p1: true);
         AddCheck("P3 prop, not built yet", true);
 
         built = true;
@@ -367,42 +384,70 @@ public class ShokuninHud : MonoBehaviour
         // the yellow band and the marker, which left the bare red track lying
         // there saying nothing anybody could read. The station is over; the
         // meter has nothing left to say about it.
-        bool uses = meter != null
-                 && game.CurrentPhase == ShokuninGame.Phase.Cooking
-                 && game.UsesMeter
-                 && game.Waiting == ShokuninGame.Pending.None;
+        bool cooking = game.CurrentPhase == ShokuninGame.Phase.Cooking;
+        bool dropMode = cooking && dropper != null && !game.UsesMeter;
+        bool dropLive = dropMode && game.DropIsLive;
+        bool success = cooking && ((meter != null && meter.ClapSucceeded) || (dropper != null && dropper.ClapSucceeded));
+        bool timingLive = cooking && meter != null && game.MeterIsLive;
+        bool near = dropLive ? dropper.ClapNearMiss : timingLive && meter.ClapNearMiss;
+        bool retry = dropLive ? dropper.ClapRetryPaused : timingLive && meter.ClapRetryPaused;
+        bool miss = retry && !near;
+        if (success || near || miss)
+        {
+            meterSuccess.EnableInClassList("meter-success--near", near);
+            meterSuccess.EnableInClassList("meter-success--miss", miss);
+            meterSuccessText.text = near ? "SO CLOSE!" : miss ? "TRY AGAIN" : "SUCCESS!!";
+        }
+        meterSuccess.EnableInClassList("meter-success--up", success || near || miss);
+
+        bool uses = cooking
+                 && game.Waiting == ShokuninGame.Pending.None
+                 && (dropMode || (meter != null && game.UsesMeter && meter.yellowWidth > 0f));
 
         meterRoot.EnableInClassList("meter--up", uses);
+        meterRoot.EnableInClassList("meter--drop", dropMode);
         if (!uses) return;
 
-        bool live = game.MeterIsLive;
+        bool live = dropLive || timingLive;
         meterRoot.EnableInClassList("meter--waiting", !live);
+        meterRoot.EnableInClassList("meter--missed", retry && !near);
 
         meterCaption.text = !live ? "WAITING FOR THE PROP"
-            : game.CurrentStep == ShokuninGame.Step.Roll && !game.WasabiIsOn
+            : near ? "SO CLOSE — TRY AGAIN"
+            : retry ? "MISS — TRY AGAIN"
+            : dropMode ? "CLAP ON GREEN TO DROP"
+            : game.CurrentStep == ShokuninGame.Step.Roll
                 ? "STOP ON THE GREEN"
                 : "CLAP ON THE GREEN";
 
-        if (!live) return;
+        if (!live && !dropMode) return;
 
-        float centre = meter.ZoneCentre;
-        float warn = meter.WarnHalf;
-        float good = meter.GoodHalf;
+        float span = dropMode ? dropper.ActiveSwing * 2f : 1f;
+        float centre = dropMode ? 0.5f + dropper.TargetOffset() / span : meter.ZoneCentre;
+        float good = dropMode ? dropper.ClapHitTolerance / span : meter.GoodHalf;
+        float warn = dropMode ? dropper.ClapNearTolerance / span : meter.WarnHalf;
+        float marker = dropMode ? 0.5f + dropper.OffsetFromCentre() / span : meter.Marker;
 
         // The yellow band first, then the green one on top of the middle of it.
-        meterWarn.style.left = Length.Percent((centre - warn) * 100f);
-        meterWarn.style.width = Length.Percent(warn * 200f);
+        PositionMeterBand(meterWarn, centre, warn);
 
-        meterGood.style.left = Length.Percent((centre - good) * 100f);
-        meterGood.style.width = Length.Percent(good * 200f);
+        PositionMeterBand(meterGood, centre, good);
 
         // The glow is a fixed width, so it is pulled back by half of itself to
         // sit centred on the perfect zone.
         meterFlare.style.left = Length.Percent(centre * 100f);
         meterFlare.style.marginLeft = -90f;
 
-        meterMarker.style.left = Length.Percent(meter.Marker * 100f);
-        meterRoot.EnableInClassList("meter--perfect", meter.MarkerIsOnGreen);
+        meterMarker.style.left = Length.Percent(Mathf.Clamp01(marker) * 100f);
+        meterRoot.EnableInClassList("meter--perfect", live && !retry && Mathf.Abs(marker - centre) <= good);
+    }
+
+    static void PositionMeterBand(VisualElement band, float centre, float halfWidth)
+    {
+        float start = Mathf.Clamp01(centre - halfWidth);
+        float end = Mathf.Clamp01(centre + halfWidth);
+        band.style.left = Length.Percent(start * 100f);
+        band.style.width = Length.Percent((end - start) * 100f);
     }
 
     // --------------------------------------------------------------- the hint
@@ -430,7 +475,7 @@ public class ShokuninHud : MonoBehaviour
         if (!game.ReadyToWork)
             return "P3: hold up the " + game.NeededProp.ToString().ToLowerInvariant();
 
-        if (game.DropIsLive)
+        if (game.DropIsLive && dropper == null)
             return game.CurrentStep == ShokuninGame.Step.Plate
                 ? "Drop the sushi when it is over the tray"
                 : "Drop the tuna when it is over a bed of rice";
@@ -521,6 +566,11 @@ public class ShokuninHud : MonoBehaviour
 
     // ------------------------------------------------- the end of the stage
 
+    void RememberStageClapCount()
+    {
+        clapsAtStageStart = tracking != null ? tracking.TotalClaps : 0;
+    }
+
     /// <summary>
     /// The one screen both endings use. A cleared stage and a closed shop
     /// report the same numbers, so only the heading, the note and whether
@@ -553,6 +603,7 @@ public class ShokuninHud : MonoBehaviour
         screenFish.text = game.WastedFish.ToString();
         screenGerms.text = game.ContaminatedSushi.ToString();
         screenMice.text = game.PlatesLostToMice.ToString();
+        screenClaps.text = Mathf.Max(0, (tracking != null ? tracking.TotalClaps : 0) - clapsAtStageStart).ToString();
 
         for (int i = 0; i < screenStarList.Count; i++)
         {
@@ -663,11 +714,12 @@ public class ShokuninHud : MonoBehaviour
 
     // ------------------------------------------------------ the motion check
 
-    void AddCheck(string text, bool todo = false)
+    void AddCheck(string text, bool todo = false, bool p1 = false)
     {
         var row = new VisualElement { pickingMode = PickingMode.Ignore };
         row.AddToClassList("check");
         if (todo) row.AddToClassList("check--todo");
+        if (p1) row.AddToClassList("check--p1");
 
         var dot = new VisualElement { pickingMode = PickingMode.Ignore };
         dot.AddToClassList("check__dot");
@@ -691,7 +743,7 @@ public class ShokuninHud : MonoBehaviour
     /// </summary>
     void ShowMotionCheck()
     {
-        if (!titleIsUp || checks.Count < 5) return;
+        if (!titleIsUp || checks.Count < 7) return;
 
         float now = Time.realtimeSinceStartup;
 
@@ -712,7 +764,7 @@ public class ShokuninHud : MonoBehaviour
 
         // The same performer ShokuninTrunkInput reads, so this panel cannot
         // report a hand that the trunk is not listening to.
-        int who = people == 1 ? 1 : 2;
+        int who = tracking.TrunkPerformer;
         bool fistSeen = receiving &&
             ((tracking.TryGetHand(who, HandSide.Left, now, out var left) && left.IsClosedFist) ||
              (tracking.TryGetHand(who, HandSide.Right, now, out var right) && right.IsClosedFist));
@@ -725,11 +777,19 @@ public class ShokuninHud : MonoBehaviour
         Light(checks[2], receiving && tracking.IsCalibrated, now);
         Light(checks[3], fistSeen, now);
         Light(checks[4], swept, now);
+        checks[6].row.EnableInClassList("check--on", tracking.IsCalibrated && tracking.ClapCount > 0);
+        var clapCheck = checks[5];
+        bool clapSucceeded = tracking.ClapSucceeded;
+        clapCheck.row.EnableInClassList("check--on", clapSucceeded || tracking.ClapReady);
+        clapCheck.label.text = clapSucceeded ? "P1 clap success" : "P1 open hand";
 
         titleCheckStatus.text =
             !onCamera ? "Camera mode is off. Choose Camera in the panel on the left."
           : !receiving ? "Waiting for bridge.py. Start it in a terminal, then come back."
-          : !tracking.IsCalibrated ? "Press Set neutral pose, then hold still for ten seconds."
+          : !tracking.IsCalibrated ? "Set neutral pose and show one open palm to register P1."
+          : clapSucceeded ? "P1 clap detected. Open your hand to try again."
+          : tracking.ClapReady ? "P1 ready. Curl the four fingers inward, keeping your thumb relaxed."
+          : tracking.ClapPerformer != 0 ? "Show an open hand to get ready for P1's clap."
           : "Ready. Press START when everybody is in place.";
     }
 

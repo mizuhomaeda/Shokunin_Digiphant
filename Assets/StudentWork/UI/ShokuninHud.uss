@@ -459,12 +459,175 @@
     scale: 1.3 1.05;
 }
 
+.meter--missed .meter__caption {
+    color: rgb(255, 202, 192);
+    background-color: rgb(107, 29, 28);
+}
+
+.meter--missed .meter__marker-head,
+.meter--missed .meter__marker-stem {
+    background-color: rgb(255, 113, 99);
+}
+
+.meter-success {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 350px;
+    align-items: center;
+    opacity: 0;
+    scale: 0.74 0.74;
+    translate: 0 20px;
+    transition-property: opacity, scale, translate;
+    transition-duration: 0.18s;
+    transition-timing-function: ease-out;
+}
+
+.meter-success--up {
+    opacity: 1;
+    scale: 1 1;
+    translate: 0 0;
+}
+
+.meter-success__glow {
+    position: absolute;
+    top: -108px;
+    width: 420px;
+    height: 320px;
+    -unity-background-image-tint-color: rgb(45, 255, 111);
+}
+
+.meter-success__stars {
+    flex-direction: row;
+    align-items: flex-end;
+    height: 110px;
+}
+
+.meter-success__star {
+    width: 74px;
+    height: 74px;
+    -unity-background-image-tint-color: rgb(110, 255, 133);
+}
+
+.meter-success__star--left {
+    rotate: -19deg;
+}
+
+.meter-success__star--right {
+    rotate: 19deg;
+}
+
+.meter-success__star--main {
+    width: 112px;
+    height: 112px;
+    margin: 0 -7px 0 -7px;
+    -unity-background-image-tint-color: rgb(219, 255, 193);
+}
+
+.meter-success__text {
+    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Bold.ttf");
+    font-size: 45px;
+    letter-spacing: 4px;
+    color: rgb(132, 255, 148);
+    text-shadow: 0 0 14px rgb(26, 237, 105);
+    margin: 0;
+    padding: 0;
+}
+
+.meter-success__face {
+    display: none;
+    width: 108px;
+    height: 108px;
+    border-radius: 54px;
+    background-color: rgb(255, 218, 82);
+    border-width: 4px;
+    border-color: rgb(255, 247, 156);
+}
+
+.meter-success__eye {
+    position: absolute;
+    top: 33px;
+    width: 11px;
+    height: 16px;
+    border-radius: 6px;
+    background-color: rgb(72, 30, 12);
+}
+
+.meter-success__eye--left { left: 24px; }
+.meter-success__eye--right { right: 24px; }
+
+.meter-success__brow {
+    display: none;
+    position: absolute;
+    top: 23px;
+    width: 24px;
+    height: 5px;
+    border-radius: 3px;
+    background-color: rgb(72, 30, 12);
+}
+
+.meter-success__brow--left { left: 16px; rotate: 19deg; }
+.meter-success__brow--right { right: 16px; rotate: -19deg; }
+
+.meter-success__mouth {
+    position: absolute;
+    left: 32px;
+    top: 63px;
+    width: 36px;
+    height: 20px;
+    border-top-width: 5px;
+    border-left-width: 4px;
+    border-right-width: 4px;
+    border-top-left-radius: 18px;
+    border-top-right-radius: 18px;
+    border-color: rgb(72, 30, 12);
+}
+
+.meter-success--near .meter-success__stars,
+.meter-success--miss .meter-success__stars {
+    display: none;
+}
+
+.meter-success--near .meter-success__face,
+.meter-success--miss .meter-success__face,
+.meter-success--miss .meter-success__brow {
+    display: flex;
+}
+
+.meter-success--near .meter-success__glow {
+    -unity-background-image-tint-color: rgb(255, 204, 34);
+}
+
+.meter-success--near .meter-success__text {
+    color: rgb(255, 224, 94);
+    text-shadow: 0 0 14px rgb(255, 181, 25);
+}
+
+.meter-success--miss .meter-success__face {
+    background-color: rgb(255, 76, 92);
+    border-color: rgb(255, 171, 178);
+}
+
+.meter-success--miss .meter-success__glow {
+    -unity-background-image-tint-color: rgb(255, 41, 58);
+}
+
+.meter-success--miss .meter-success__text {
+    color: rgb(255, 122, 132);
+    text-shadow: 0 0 14px rgb(255, 43, 67);
+}
+
 /* Waiting for P3 to hold the prop up. The bar is there but nothing is lit. */
 .meter--waiting .meter__good,
 .meter--waiting .meter__warn,
 .meter--waiting .meter__flare,
 .meter--waiting .meter__marker {
     opacity: 0;
+}
+
+.meter--drop.meter--waiting .meter__good,
+.meter--drop.meter--waiting .meter__warn {
+    opacity: 1;
 }
 
 /* --------------------------------------------------------------- the hint */
@@ -682,6 +845,11 @@
     color: var(--faint);
     margin: 0;
     padding: 0;
+}
+
+.screen__row--p1 .screen__label,
+.screen__row--p1 .screen__value {
+    color: rgb(216, 150, 255);
 }
 
 .screen__value {
@@ -1092,6 +1260,28 @@
 .check--on .check__label {
     -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-SemiBold.ttf");
     color: rgb(28, 24, 22);
+}
+
+.title__who--p1,
+.check--p1.check--on .check__dot {
+    background-color: rgb(179, 63, 230);
+    border-color: rgb(179, 63, 230);
+}
+
+.title__who--p1 {
+    color: rgb(24, 8, 33);
+}
+
+.check--p1 .check__dot {
+    border-color: rgba(126, 39, 176, 0.5);
+}
+
+.check--p1 .check__label {
+    color: rgba(95, 32, 136, 0.72);
+}
+
+.check--p1.check--on .check__label {
+    color: rgb(95, 32, 136);
 }
 
 /* A row for a move that has no detector written yet. It is on the list so the

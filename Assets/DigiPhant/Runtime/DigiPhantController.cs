@@ -46,6 +46,7 @@ namespace DigiPhant
         [NonSerialized] public float current;
     }
 
+    [DefaultExecutionOrder(-50)]
     public class DigiPhantController : MonoBehaviour
     {
         // Number of movement signals in one tracking packet; must match bridge.py FEATURES.
@@ -64,6 +65,14 @@ namespace DigiPhant
         public int ReceivedFrames { get; private set; }
         public bool IsCalibrated { get; private set; }
         public bool RequirePalmCalibration { get; set; }
+        public int ClapPerformer => (CalibrationPending || IsCalibrated) ? p1NeutralSlot : 0;
+        public int ClapCount { get; private set; }
+        public int TotalClaps { get; private set; }
+        public event Action ClapDetected;
+        public bool ClapReady => IsCalibrated && (clapArmed[0] || clapArmed[1]);
+        public bool ClapSucceeded => IsCalibrated && clapSuccessHands != 0;
+        public int TrunkPerformer => performerCount == 1 ? (ClapPerformer == 1 ? 0 : 1)
+            : ClapPerformer == 2 ? 1 : 2;
         float calibrationDeadline = -1;
         public bool CalibrationPending => calibrationDeadline >= 0;
         readonly float[,] values = new float[4, FeatureCount];
@@ -81,6 +90,16 @@ namespace DigiPhant
         Vector2 scroll;
         float nextCountRequest;
         bool soloFistSeenDuringNeutral;
+        int p1NeutralSlot;
+        readonly bool[] clapArmed = new bool[2];
+        readonly int[] clapReleaseFrames = new int[2];
+        readonly int[] clapCurlFrames = new int[2];
+        float nextClapAt;
+        int clapSuccessHands;
+        int lastClapFrame;
+        readonly float[,] openFingerReach = new float[2, 4];
+        readonly bool[] openPoseUsesWorld = new bool[2];
+        readonly int[] curledFingers = { -1, -1 };
         int previousCount;
         InputMode previousMode;
         bool previousUpperBodyOnly;
@@ -163,6 +182,7 @@ namespace DigiPhant
         {
             calibrationDeadline = -1;
             soloFistSeenDuringNeutral = false;
+            p1NeutralSlot = 0;
             GetComponent<DigiPhantLocomotion>()?.StopMotion();
             IsCalibrated = false;
             Array.Clear(confidence, 0, confidence.Length);
@@ -253,11 +273,12 @@ namespace DigiPhant
             {
                 if (now >= nextCountRequest)
                 {
-                    bool showSoloP2 = performerCount == 1 && RequirePalmCalibration &&
+                    bool showSoloP2 = performerCount == 1 && RequirePalmCalibration && ClapPerformer == 0 &&
                         soloFistSeenDuringNeutral && (CalibrationPending || IsCalibrated);
                     var request = Encoding.UTF8.GetBytes("{\"version\":1,\"performerCount\":" + performerCount +
                         ",\"upperBodyOnly\":" + (upperBodyOnly ? "true" : "false") +
-                        ",\"showSoloP2\":" + (showSoloP2 ? "true" : "false") + "}");
+                        ",\"showSoloP2\":" + (showSoloP2 ? "true" : "false") +
+                        ",\"p1Slot\":" + ClapPerformer + "}");
                     socket.Send(request, request.Length, new IPEndPoint(IPAddress.Loopback, port + 1));
                     nextCountRequest = now + .5f;
                 }
@@ -293,8 +314,11 @@ namespace DigiPhant
         {
             calibrationDeadline = -1;
             soloFistSeenDuringNeutral = false;
+            p1NeutralSlot = 0;
             nextCountRequest = 0;
             IsCalibrated = false;
+            ClapCount = 0;
+            clapSuccessHands = 0;
             GetComponent<DigiPhantLocomotion>()?.StopMotion();
         }
         public bool IsMovementVisible(int performer, Movement movement, float now)
@@ -386,11 +410,15 @@ namespace DigiPhant
             calibrationDeadline = -1;
             if (RequirePalmCalibration)
             {
-                int performer = performerCount == 1 ? 1 : 2;
-                bool handVisible = openPalmCount[performer - 1] > 0 || CountVisibleFists(performer, now) > 0;
+                // The countdown has ended, but the detected role is still needed to validate this frame.
+                bool soloP1 = performerCount == 1 && p1NeutralSlot == 1;
+                int performer = performerCount == 1 || p1NeutralSlot == 2 ? 1 : 2;
+                bool handVisible = soloP1 ? openPalmCount[0] > 0
+                    : openPalmCount[performer - 1] > 0 || CountVisibleFists(performer, now) > 0;
                 if (!IsTracked(performer, now) || !faceVisible[performer - 1] || !handVisible)
                 {
-                    Status = "P2 trunk calibration needs your face and one visible fist or open palm.";
+                    Status = soloP1 ? "P1 calibration needs your face and one open palm."
+                        : "P2 trunk calibration needs your face and one visible fist or open palm.";
                     return false;
                 }
             }
@@ -410,6 +438,15 @@ namespace DigiPhant
             for (int i = 0; i < palmSwipeId.Length; i++)
                 consumedPalmSwipe[i] = Math.Max(consumedPalmSwipe[i], palmSwipeId[i]);
             IsCalibrated = true;
+            ClapCount = 0;
+            clapSuccessHands = 0;
+            Array.Clear(clapArmed, 0, clapArmed.Length);
+            Array.Clear(clapReleaseFrames, 0, clapReleaseFrames.Length);
+            Array.Clear(clapCurlFrames, 0, clapCurlFrames.Length);
+            nextClapAt = now;
+            Array.Clear(openFingerReach, 0, openFingerReach.Length);
+            // Only camera frames received after calibration can arm a clap.
+            lastClapFrame = ReceivedFrames;
             Status = "Neutral pose saved";
             return true;
         }
@@ -441,7 +478,7 @@ namespace DigiPhant
                         bone.localRotation *= Quaternion.AngleAxis(c.current * c.degrees * (animated ? c.locomotionWeight : 1), c.localAxis.normalized);
             }
         }
-        void LateUpdate()
+        void Update()
         {
             if (previousUpperBodyOnly != upperBodyOnly) SetUpperBodyOnly(upperBodyOnly);
             if (previousCount != performerCount) SetPerformerCount(performerCount);
@@ -450,14 +487,14 @@ namespace DigiPhant
             if (inputMode == InputMode.Camera)
             {
                 PollCamera(now);
-                if (CalibrationPending && RequirePalmCalibration && performerCount == 1 &&
-                    !soloFistSeenDuringNeutral && CountVisibleFists(1, now) > 0)
-                {
-                    soloFistSeenDuringNeutral = true;
-                    nextCountRequest = 0;
-                }
+                if (CalibrationPending && RequirePalmCalibration) DetectNeutralRoles(now);
             }
             UpdateCalibrationCountdown(now);
+            DetectClap(now);
+        }
+
+        void LateUpdate()
+        {
             ApplyControls(Time.realtimeSinceStartup, Time.deltaTime);
             var stageCamera = Camera.main;
             if (stageCamera != null)
@@ -466,6 +503,116 @@ namespace DigiPhant
                 stageCamera.rect = new Rect(left, 0, 1 - left, 1);
             }
         }
+
+        void DetectClap(float now)
+        {
+            int performer = ClapPerformer;
+            if (performer == 0 || !IsCalibrated || !IsTracked(performer, now))
+            {
+                Array.Clear(clapReleaseFrames, 0, clapReleaseFrames.Length);
+                Array.Clear(clapCurlFrames, 0, clapCurlFrames.Length);
+                curledFingers[0] = curledFingers[1] = -1;
+                return;
+            }
+            if (lastClapFrame == ReceivedFrames) return;
+            lastClapFrame = ReceivedFrames;
+
+            int curlingMask = 0;
+            for (int side = 0; side < 2; side++)
+            {
+                curledFingers[side] = -1;
+                if (!TryGetHand(performer, (HandSide)side, now, out var hand))
+                {
+                    clapReleaseFrames[side] = 0;
+                    clapCurlFrames[side] = 0;
+                    continue;
+                }
+
+                int curled = MeasureClapHand(side, hand, out bool open, out int shortened);
+                curledFingers[side] = curled;
+                clapReleaseFrames[side] = open ? Mathf.Min(2, clapReleaseFrames[side] + 1) : 0;
+                if (clapReleaseFrames[side] == 2)
+                {
+                    clapArmed[side] = true;
+                    clapSuccessHands &= ~(1 << side);
+                }
+                // Angle noise alone should not count while the camera still
+                // sees an open palm. A real curl shortens multiple fingers.
+                bool curling = clapArmed[side] && (hand.IsClosedFist ||
+                    (curled >= 2 && !hand.IsPinching && (!hand.IsOpenPalm || shortened >= 2)));
+                clapCurlFrames[side] = curling ? Mathf.Min(2, clapCurlFrames[side] + 1) : 0;
+                bool clearCurl = curling && (hand.IsClosedFist || curled >= 3);
+                if (clearCurl || clapCurlFrames[side] == 2) curlingMask |= 1 << side;
+            }
+
+            if (curlingMask == 0) return;
+            for (int side = 0; side < 2; side++)
+                if ((curlingMask & (1 << side)) != 0) clapArmed[side] = false;
+            if (now < nextClapAt) return;
+            nextClapAt = now + 0.25f;
+            clapSuccessHands |= curlingMask;
+            ClapCount++;
+            TotalClaps++;
+            ClapDetected?.Invoke();
+        }
+
+        int MeasureClapHand(int side, TrackedHand hand, out bool open, out int shortenedFingers)
+        {
+            int straight = 0;
+            int curled = 0;
+            shortenedFingers = 0;
+            // A finger can curl at the knuckle with little bend near the tip.
+            // Compare its reach against that hand's open pose too.
+            for (int finger = (int)HandFinger.Index; finger <= (int)HandFinger.Pinky; finger++)
+            {
+                var bend = hand.GetFingerBendDegrees((HandFinger)finger);
+                float curl = bend.y + bend.z;
+                float reach = hand.GetFingerReach((HandFinger)finger);
+                float openReach = openFingerReach[side, finger - 1];
+                bool shortened = openPoseUsesWorld[side] == hand.HasWorldLandmarks &&
+                    openReach > 0f && reach < openReach * 0.88f;
+                if (shortened) shortenedFingers++;
+                if (curl < 28f) straight++;
+                if (curl >= 38f || bend.x >= 58f || shortened) curled++;
+            }
+
+            open = !hand.IsClosedFist && curled <= 1 && (hand.IsOpenPalm || straight >= 3);
+            if (open && !clapArmed[side]) SaveClapOpenPose(side, hand);
+            return curled;
+        }
+
+        void SaveClapOpenPose(int side, TrackedHand hand)
+        {
+            openPoseUsesWorld[side] = hand.HasWorldLandmarks;
+            for (int finger = (int)HandFinger.Index; finger <= (int)HandFinger.Pinky; finger++)
+                openFingerReach[side, finger - 1] = hand.GetFingerReach((HandFinger)finger);
+        }
+
+        void DetectNeutralRoles(float now)
+        {
+            if (p1NeutralSlot != 0) return;
+
+            int candidate = 0;
+            for (int slot = 1; slot <= performerCount; slot++)
+            {
+                if (openPalmCount[slot - 1] == 0 || !faceVisible[slot - 1] ||
+                    !IsTracked(slot, now) || CountVisibleFists(slot, now) > 0) continue;
+                if (candidate != 0) return;
+                candidate = slot;
+            }
+
+            if (candidate != 0)
+            {
+                p1NeutralSlot = candidate;
+                nextCountRequest = 0;
+            }
+            else if (performerCount == 1 && !soloFistSeenDuringNeutral && CountVisibleFists(1, now) > 0)
+            {
+                soloFistSeenDuringNeutral = true;
+                nextCountRequest = 0;
+            }
+        }
+
         void OnDisable() { calibrationDeadline = -1; StopReceiver(); GetComponent<DigiPhantLocomotion>()?.StopAnimation(); ResetControls(); }
         void OnGUI()
         {
@@ -495,15 +642,31 @@ namespace DigiPhant
                     Label("Performer " + i + (IsTracked(i, Time.realtimeSinceStartup) ? " · visible" : " · waiting / lost"));
                 if (RequirePalmCalibration)
                 {
-                    int palmPerformer = performerCount == 1 ? 1 : 2;
+                    int palmPerformer = TrunkPerformer;
                     float now = Time.realtimeSinceStartup;
-                    bool tracked = IsTracked(palmPerformer, now);
-                    int visiblePalms = tracked ? openPalmCount[palmPerformer - 1] : 0;
-                    int visibleFists = CountVisibleFists(palmPerformer, now);
-                    string face = tracked && faceVisible[palmPerformer - 1] ? "Visible" : "Waiting";
-                    string trunkRole = performerCount == 1 ? "P2 trunk swat · solo test" : "P2 trunk swat";
-                    Label($"{trunkRole} · face {face.ToLowerInvariant()} · fists {visibleFists} · open palms {visiblePalms}");
-                    Label("For neutral, hold a fist beside your face. In the kitchen, open that hand to swat once.");
+                    if (ClapPerformer != 0)
+                    {
+                        var p1Label = new GUIStyle(labelStyle);
+                        p1Label.normal.textColor = new Color(0.86f, 0.55f, 1f);
+                        GUILayout.Label($"P1 pose detected · claps {ClapCount}", p1Label, GUILayout.Width(width - 32));
+                        if (IsCalibrated)
+                        {
+                            string leftCurls = curledFingers[0] < 0 ? "not visible" : $"{curledFingers[0]}/4";
+                            string rightCurls = curledFingers[1] < 0 ? "not visible" : $"{curledFingers[1]}/4";
+                            GUILayout.Label($"Curled fingers · left {leftCurls} · right {rightCurls}",
+                                p1Label, GUILayout.Width(width - 32));
+                        }
+                    }
+                    if (palmPerformer != 0)
+                    {
+                        bool tracked = IsTracked(palmPerformer, now);
+                        int visiblePalms = tracked ? openPalmCount[palmPerformer - 1] : 0;
+                        int visibleFists = CountVisibleFists(palmPerformer, now);
+                        string face = tracked && faceVisible[palmPerformer - 1] ? "visible" : "waiting";
+                        string trunkRole = performerCount == 1 ? "P2 trunk swat · solo test" : "P2 trunk swat";
+                        Label($"{trunkRole} · face {face} · fists {visibleFists} · open palms {visiblePalms}");
+                    }
+                    Label("For neutral, P1 shows an open palm. P2 holds one fist beside their face.");
                 }
                 if (!IsCalibrated) Label("Set neutral pose to begin controlling the elephant.");
                 if (CalibrationPending)

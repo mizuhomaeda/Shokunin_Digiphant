@@ -1,10 +1,10 @@
+using DigiPhant;
 using UnityEngine;
 
 /// <summary>
 /// Team Shokunin: the food that floats above the counter and drops.
 ///
-/// The chop station uses a sliding meter. The other two stations do not.
-/// There a piece of food hangs in the air above the station and slides left
+/// At the drop stations, a piece of food hangs in the air and slides left
 /// and right, and P1 drops it by clapping.
 ///
 /// Landing it means letting it go over the place it is going to: the bed of
@@ -66,6 +66,7 @@ public class ShokuninDropper : MonoBehaviour
     [Min(0.05f)] public float fallSeconds = 0.25f;
 
     ShokuninGame game;
+    DigiPhantController tracking;
     readonly Transform[] stations = new Transform[ShokuninGame.StepCount];
     Transform piece;
     Material tunaMaterial, riceMaterial;
@@ -73,10 +74,30 @@ public class ShokuninDropper : MonoBehaviour
     float falling;       // seconds left of the fall, 0 when not falling
     float fallFrom;
     bool fallWasGood;
+    float clapRetryUntil;
+    float clapSuccessUntil;
+    bool clapWasNear;
+
+    public float ActiveSwing
+    {
+        get
+        {
+            float baseSwing = game.CurrentStep == ShokuninGame.Step.Plate ? plateSwing : swing;
+            float target = Mathf.Abs(TargetOffset());
+            // Leave space for the entire green zone, including the outermost beds.
+            return Mathf.Max(baseSwing, Mathf.Max(target + bedTolerance, target / (1f - ShokuninMeter.MinimumGreenWidth)));
+        }
+    }
+    public float ClapHitTolerance => Mathf.Max(bedTolerance, ActiveSwing * ShokuninMeter.MinimumGreenWidth);
+    public float ClapNearTolerance => ClapHitTolerance + 0.14f;
+    public bool ClapRetryPaused => Time.time < clapRetryUntil;
+    public bool ClapNearMiss => ClapRetryPaused && clapWasNear;
+    public bool ClapSucceeded => Time.time < clapSuccessUntil;
 
     void Awake()
     {
         game = GetComponent<ShokuninGame>();
+        tracking = FindAnyObjectByType<DigiPhantController>();
 
         var counter = GameObject.Find("Counter");
         if (counter != null)
@@ -116,6 +137,17 @@ public class ShokuninDropper : MonoBehaviour
         BuildPiece();
     }
 
+    void OnEnable()
+    {
+        if (tracking != null) tracking.ClapDetected += PressClap;
+    }
+
+    void OnDisable()
+    {
+        if (tracking != null) tracking.ClapDetected -= PressClap;
+        clapRetryUntil = clapSuccessUntil = 0f;
+    }
+
     void Update()
     {
         if (piece == null) return;
@@ -124,7 +156,11 @@ public class ShokuninDropper : MonoBehaviour
 
         bool live = game.DropIsLive;
         piece.gameObject.SetActive(live);
-        if (!live) return;
+        if (!live)
+        {
+            clapRetryUntil = clapSuccessUntil = 0f;
+            return;
+        }
 
         var station = stations[(int)game.CurrentStep];
         if (station == null) return;
@@ -140,10 +176,10 @@ public class ShokuninDropper : MonoBehaviour
         // A straight sweep at a steady speed. A sine wave slows down at each
         // end and reads as a swing rather than a slide across the rice.
         bool atTray = game.CurrentStep == ShokuninGame.Step.Plate;
-        float reach = atTray ? plateSwing : swing;
+        float reach = ActiveSwing;
         float up = atTray ? plateHeight : height;
 
-        phase += speed * Time.deltaTime * 4f * reach;
+        if (!ClapRetryPaused) phase += speed * Time.deltaTime * 4f * reach;
         float offset = Mathf.PingPong(phase, reach * 2f) - reach;
 
         piece.localPosition = new Vector3(offset, up, 0f);
@@ -159,15 +195,35 @@ public class ShokuninDropper : MonoBehaviour
 
     bool announced;
 
+    public void PressClap()
+    {
+        if (!game.DropIsLive || piece == null || !piece.gameObject.activeSelf || falling > 0f || ClapRetryPaused) return;
+
+        float offset = Mathf.Abs(OffsetFromCentre() - TargetOffset());
+        float hitTolerance = ClapHitTolerance;
+        if (offset <= hitTolerance)
+        {
+            Press(hitTolerance);
+            clapSuccessUntil = Time.time + 0.75f;
+        }
+        else
+        {
+            clapSuccessUntil = 0f;
+            clapWasNear = offset <= ClapNearTolerance;
+            clapRetryUntil = Time.time + 1f;
+        }
+    }
+
     /// <summary>P1 clapped, so the piece lets go and falls.</summary>
-    public void Press()
+    public void Press() => Press(bedTolerance);
+
+    void Press(float hitTolerance)
     {
         if (!game.DropIsLive || piece == null || falling > 0f) return;
 
-        // Both drop stations are aimed at a place now, not at the middle, so
-        // both use the narrower window. Nothing is left using the old one.
+        // Both drop stations aim at the next piece's landing spot.
         float off = Mathf.Abs(OffsetFromCentre() - TargetOffset());
-        fallWasGood = off <= bedTolerance;
+        fallWasGood = off <= hitTolerance;
         bool perfect = off <= bedPerfect;
 
         falling = fallSeconds;
