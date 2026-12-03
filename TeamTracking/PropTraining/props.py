@@ -14,12 +14,14 @@ this program. Nothing in Unity has to change.
 
 import argparse
 import json
+import select
 import socket
 import time
 from pathlib import Path
 
 import cv2
 import mediapipe as mp
+import numpy as np
 from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
 
@@ -29,6 +31,25 @@ CLASSES = {'none', 'knife', 'wasabi', 'tuna', 'tray', 'chair'}
 # Unity treats one second of silence as props.py being closed, so keep well
 # inside that even when the label has not changed.
 SEND_EVERY = 0.1
+
+
+def right_zone(frame):
+    # Unity mirrors the preview. P3's right zone is the left third in camera
+    # coordinates, minus the same divider margin used by the body bridge.
+    return frame[:, :max(1, int(frame.shape[1] * (1 / 3 - .03)))]
+
+
+def receive_frame(receiver):
+    ready, _, _ = select.select([receiver], [], [], .25)
+    if not ready:
+        return None
+    latest = None
+    for _ in range(16):
+        try:
+            latest, _ = receiver.recvfrom(65507)
+        except BlockingIOError:
+            break
+    return cv2.imdecode(np.frombuffer(latest, dtype=np.uint8), cv2.IMREAD_COLOR) if latest else None
 
 
 def main():
@@ -43,6 +64,8 @@ def main():
                         help='how many frames in a row a label must win before the game is told; '
                              'without this the elephant would twitch whenever the model hesitates')
     parser.add_argument('--no-preview', action='store_true', help='do not open the camera window')
+    parser.add_argument('--right-zone', action='store_true', help="classify only P3's zone in the mirrored frame")
+    parser.add_argument('--frame-port', type=int, help='read JPEG frames from bridge.py instead of opening the webcam')
     args = parser.parse_args()
 
     if not args.model.exists():
@@ -53,9 +76,16 @@ def main():
         running_mode=vision.RunningMode.VIDEO,
         max_results=1)
 
-    camera = cv2.VideoCapture(args.camera)
-    if not camera.isOpened():
-        raise SystemExit('Camera could not open. Check camera permission for this app, or try --camera 1.')
+    camera = None
+    receiver = None
+    if args.frame_port is not None:
+        receiver = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        receiver.bind(('127.0.0.1', args.frame_port))
+        receiver.setblocking(False)
+    else:
+        camera = cv2.VideoCapture(args.camera)
+        if not camera.isOpened():
+            raise SystemExit('Camera could not open. Check camera permission for this app, or try --camera 1.')
 
     sender = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     steady, steady_score = 'none', 0.0
@@ -68,14 +98,20 @@ def main():
     with vision.ImageClassifier.create_from_options(options) as classifier:
         try:
             while True:
-                ok, frame = camera.read()
-                if not ok:
-                    raise SystemExit('Camera stopped sending frames.')
+                if receiver is not None:
+                    frame = receive_frame(receiver)
+                    if frame is None:
+                        continue
+                else:
+                    ok, frame = camera.read()
+                    if not ok:
+                        raise SystemExit('Camera stopped sending frames.')
 
                 # VIDEO mode rejects a timestamp that does not increase.
                 ms = max(int((time.monotonic() - start) * 1000), last_ms + 1)
                 last_ms = ms
-                rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+                prop_frame = right_zone(frame) if args.right_zone else frame
+                rgb = cv2.cvtColor(prop_frame, cv2.COLOR_BGR2RGB)
                 result = classifier.classify_for_video(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), ms)
                 top = result.classifications[0].categories[0] if result.classifications[0].categories else None
 
@@ -110,7 +146,11 @@ def main():
         except KeyboardInterrupt:
             pass
         finally:
-            camera.release()
+            if camera is not None:
+                camera.release()
+            if receiver is not None:
+                receiver.close()
+            sender.close()
             cv2.destroyAllWindows()
 
 

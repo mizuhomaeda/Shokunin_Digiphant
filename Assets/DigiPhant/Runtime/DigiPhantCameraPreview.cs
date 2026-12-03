@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Diagnostics;
 using System.IO;
 using System.Net;
@@ -32,6 +33,10 @@ namespace DigiPhant
         float startAfter;
         float nextRead;
         bool startAttempted;
+#if UNITY_EDITOR_OSX
+        Coroutine cameraStartup;
+        WebCamTexture permissionProbe;
+#endif
         string bridgeOutput = "";
         readonly object outputLock = new object();
 
@@ -86,19 +91,55 @@ namespace DigiPhant
             if (!startAttempted && now >= startAfter)
             {
                 startAttempted = true;
-                if (autoStartBridge && !HasLiveFrame && !Application.isBatchMode) LaunchBridge();
+                if (autoStartBridge && !HasLiveFrame && !Application.isBatchMode)
+                {
+#if UNITY_EDITOR_OSX
+                    cameraStartup = StartCoroutine(LaunchAfterMacCameraStartup());
+#else
+                    LaunchBridge();
+#endif
+                }
             }
             if (ownedBridge != null && ownedBridge.HasExited)
             {
                 string detail;
                 lock (outputLock) detail = bridgeOutput;
-                Status = "Camera stopped. Check camera permission or close an old tracking window, then Retry.";
+                Status = Application.platform == RuntimePlatform.OSXEditor
+                    ? "Camera stopped. Allow Unity in System Settings > Privacy & Security > Camera, then Retry."
+                    : "Camera stopped. Check camera permission or close an old tracking window, then Retry.";
                 if (!string.IsNullOrWhiteSpace(detail)) UnityEngine.Debug.LogWarning("DigiPhant camera bridge: " + detail);
                 ownedBridge.Dispose();
                 ownedBridge = null;
             }
             else if (texture != null && !HasLiveFrame) Status = "Camera feed interrupted";
         }
+#if UNITY_EDITOR_OSX
+        IEnumerator LaunchAfterMacCameraStartup()
+        {
+            // OpenCV can give up before macOS finishes the Unity camera prompt.
+            // Release Unity's temporary capture before MediaPipe opens the webcam.
+            Status = "Allow Unity to access the camera if macOS asks.";
+            permissionProbe = new WebCamTexture(160, 120, 10);
+            permissionProbe.Play();
+            float deadline = Time.realtimeSinceStartup + 15f;
+            while (!HasLiveFrame && !permissionProbe.didUpdateThisFrame &&
+                   Time.realtimeSinceStartup < deadline)
+                yield return null;
+
+            ReleasePermissionProbe();
+            yield return null;
+            cameraStartup = null;
+            if (!HasLiveFrame) LaunchBridge();
+        }
+
+        void ReleasePermissionProbe()
+        {
+            if (permissionProbe == null) return;
+            permissionProbe.Stop();
+            Destroy(permissionProbe);
+            permissionProbe = null;
+        }
+#endif
         void LaunchBridge()
         {
 #if UNITY_EDITOR
@@ -112,7 +153,7 @@ namespace DigiPhant
                 lock (outputLock) bridgeOutput = "";
                 // WorkingDirectory makes all arguments fixed filenames or validated integers.
                 var info = new ProcessStartInfo(executable,
-                    "-u bridge.py --no-window --people " + controller.performerCount +
+                    "-B -u bridge.py --no-window --people " + controller.performerCount +
                     " --camera " + Mathf.Clamp(cameraIndex, 0, 8) + " --port " + controller.port)
                 {
                     WorkingDirectory = folder, UseShellExecute = false, CreateNoWindow = true,
@@ -146,6 +187,11 @@ namespace DigiPhant
         }
         public void StopPreview()
         {
+#if UNITY_EDITOR_OSX
+            if (cameraStartup != null) StopCoroutine(cameraStartup);
+            cameraStartup = null;
+            ReleasePermissionProbe();
+#endif
             receiver?.Close(); receiver = null;
             if (ownedBridge != null)
             {
@@ -173,27 +219,18 @@ namespace DigiPhant
             var size = new Vector2(texture.width * scale, texture.height * scale);
             var fitted = new Rect(picture.center - size * .5f, size);
             GUI.DrawTextureWithTexCoords(fitted, texture, new Rect(1f, 0f, -1f, 1f));
-            if (controller != null && controller.performerCount == 2) DrawPlayerZones(fitted);
+            if (controller != null && controller.UsesRoleZones) DrawPlayerZones(fitted);
         }
 
         void DrawPlayerZones(Rect picture)
         {
-            // Match the bridge's buffer around the center of the mirrored feed.
+            // Match the bridge's buffer around each divider in the mirrored feed.
+            int count = controller.performerCount;
             float buffer = picture.width * .03f;
-            float zoneWidth = picture.width * .5f - buffer;
-            var divider = new Rect(picture.center.x - buffer, picture.y, buffer * 2f, picture.height);
-            Color previous = GUI.color;
-            GUI.color = new Color(0.05f, 0.05f, 0.08f, 0.58f);
-            GUI.DrawTexture(divider, Texture2D.whiteTexture);
+            float width = picture.width / count;
             const float captionHeight = 20f;
-            var p1 = new Rect(picture.x, picture.yMax - captionHeight, zoneWidth, captionHeight);
-            var p2 = new Rect(divider.xMax, p1.y, zoneWidth, captionHeight);
-            GUI.color = new Color(0.22f, 0.08f, 0.32f, 0.92f);
-            GUI.DrawTexture(p1, Texture2D.whiteTexture);
-            GUI.color = new Color(0.08f, 0.27f, 0.63f, 0.92f);
-            GUI.DrawTexture(p2, Texture2D.whiteTexture);
-            GUI.color = previous;
-
+            Color previous = GUI.color;
+            float now = Time.realtimeSinceStartup;
             var label = new GUIStyle(GUI.skin.label)
             {
                 alignment = TextAnchor.MiddleCenter,
@@ -201,12 +238,45 @@ namespace DigiPhant
                 fontSize = 11
             };
             label.normal.textColor = Color.white;
-            float now = Time.realtimeSinceStartup;
-            GUI.Label(p1, controller.IsTracked(1, now) ? "P1 · CURL · SEEN" : "P1 · STEP LEFT", label);
-            string p2Status = !controller.IsTracked(2, now) ? "P2 · STEP RIGHT"
-                : controller.CountVisibleFists(2, now) > 0 ? "P2 · FIST SEEN"
-                : "P2 · SHOW FIST";
-            GUI.Label(p2, p2Status, label);
+
+            for (int i = 0; i < count; i++)
+            {
+                float left = picture.x + i * width;
+                if (i > 0)
+                {
+                    GUI.color = new Color(0.05f, 0.05f, 0.08f, 0.58f);
+                    GUI.DrawTexture(new Rect(left - buffer, picture.y, buffer * 2f, picture.height), Texture2D.whiteTexture);
+                }
+
+                float leftInset = i == 0 ? 0f : buffer;
+                float rightInset = i == count - 1 ? 0f : buffer;
+                var caption = new Rect(left + leftInset, picture.yMax - captionHeight,
+                    width - leftInset - rightInset, captionHeight);
+                bool seen = controller.ZoneRecentlyVisible(i + 1, now);
+                string status;
+                if (i == 0)
+                {
+                    GUI.color = new Color(0.22f, 0.08f, 0.32f, 0.92f);
+                    status = !seen ? "P1 · LEFT"
+                        : controller.CalibrationPending && controller.ClapPerformer == 1 ? "P1 · POSE SEEN"
+                        : "P1 · CURL · SEEN";
+                }
+                else if (i == 1)
+                {
+                    GUI.color = new Color(0.08f, 0.27f, 0.63f, 0.92f);
+                    status = !seen ? (count == 3 ? "P2 · MIDDLE" : "P2 · RIGHT")
+                        : controller.P2NeutralPoseSeen || controller.CountVisibleFists(2, now) > 0
+                            ? "P2 · FIST SEEN" : "P2 · SHOW FIST";
+                }
+                else
+                {
+                    GUI.color = new Color(0.06f, 0.40f, 0.20f, 0.92f);
+                    status = seen ? "P3 · PROPS · SEEN" : "P3 · RIGHT";
+                }
+                GUI.DrawTexture(caption, Texture2D.whiteTexture);
+                GUI.color = previous;
+                GUI.Label(caption, status, label);
+            }
         }
 
         public void DrawInline(float width)

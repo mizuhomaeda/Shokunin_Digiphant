@@ -113,9 +113,11 @@ def open_palm(hand):
 
 
 def face_visible(pose):
+    # The nose and both eyes are enough to locate a face. Mouth corners can
+    # flicker when a raised hand passes near the chin during neutral.
     return all(min(pose[i].visibility, pose[i].presence) >= .5 and
                0 < pose[i].x < 1 and 0 < pose[i].y < 1
-               for i in (0, 2, 5, 9, 10))
+               for i in (0, 2, 5))
 
 
 def split_zone_center(pose):
@@ -126,6 +128,21 @@ def split_zone_center(pose):
     if face_visible(pose):
         return pose[0].x, pose[0].y
     return None
+
+
+def both_wrists_raised(pose, hands):
+    for side in (0, 1):
+        hand = next((frame for frame in hands if frame['side'] == side), None)
+        wrist = pose[15 + side]
+        if hand is not None:
+            wrist_x, wrist_y = hand['image'][:2]
+        elif min(wrist.visibility, wrist.presence) >= .5:
+            wrist_x, wrist_y = wrist.x, wrist.y
+        else:
+            return False
+        if not (0 < wrist_x < 1 and 0 < wrist_y <= pose[11 + side].y + .04):
+            return False
+    return True
 
 
 def hand_frame(hand, world_hand, wrist, is_open):
@@ -257,7 +274,7 @@ class PalmSwipes:
                 current[key] = history + [sample]
 
         self.samples = current
-        return {slot: self.packet_fields(slot, count, face_visible(poses[assignments[slot]]), frames[slot], moment)
+        return {slot: self.packet_fields(slot, count, poses[assignments[slot]], frames[slot], moment)
                 for slot, count in counts.items()}
 
     def swipe_direction(self, start, end, is_open):
@@ -272,8 +289,9 @@ class PalmSwipes:
                 return side
         return 0
 
-    def packet_fields(self, slot, count, has_face, hands, moment):
-        fields = {'openPalmCount': count, 'faceVisible': has_face, 'hands': hands}
+    def packet_fields(self, slot, count, pose, hands, moment):
+        fields = {'openPalmCount': count, 'faceVisible': face_visible(pose), 'hands': hands,
+                  'bothWristsRaised': both_wrists_raised(pose, hands)}
         event = self.events.get(slot)
         if event and moment - event[0] <= .22:
             fields.update(palmSwipeId=event[1], palmSwipeDirection=event[2])
@@ -374,7 +392,7 @@ class PerformerTracker:
             raise ValueError("Choose 1, 2, 3, or 4 people")
         self.count = count
         self.max_distance = max_distance
-        self.split_roles = split_roles and count == 2
+        self.split_roles = split_roles and count in (2, 3)
         self.positions = None
 
     def reset(self):
@@ -382,12 +400,17 @@ class PerformerTracker:
 
     def assign(self, centers):
         if self.split_roles:
-            # Unity mirrors the preview. Its left P1 zone is on the right
-            # in the raw frame. Leave a small buffer around the divider.
-            first = [i for i, center in enumerate(centers) if center[0] > .53]
-            second = [i for i, center in enumerate(centers) if center[0] < .47]
-            return {slot: matches[0] for slot, matches in ((1, first), (2, second))
-                    if len(matches) == 1}
+            # Assign by the mirrored preview, leaving a buffer at each divider.
+            zones = [[] for _ in range(self.count)]
+            for index, center in enumerate(centers):
+                position = 1 - center[0]
+                for zone, matches in enumerate(zones):
+                    left = zone / self.count + (.03 if zone else 0)
+                    right = (zone + 1) / self.count - (.03 if zone + 1 < self.count else 0)
+                    if left < position < right:
+                        matches.append(index)
+                        break
+            return {zone + 1: matches[0] for zone, matches in enumerate(zones) if len(matches) == 1}
 
         if self.positions is None:
             if len(centers) < self.count:
@@ -426,6 +449,13 @@ def requested_count(data):
     except (ValueError, UnicodeError):
         pass
     return None
+
+
+def prop_camera_frame(frame, performer_count):
+    if performer_count == 3:
+        # P3's right-hand zone is on the left of the raw camera frame.
+        return frame[:, :max(1, int(frame.shape[1] * (1 / 3 - .03)))]
+    return frame
 
 
 def encode_preview(frame, cv2):
@@ -519,6 +549,7 @@ def main():
     colors = [(100, 230, 100), (255, 180, 80), (100, 160, 255), (220, 100, 230)]
     previous_timestamp = -1
     last_preview = 0.0
+    last_prop_frame = 0.0
     histories = {}
     palm_swipes = PalmSwipes()
     last_print = 0.0
@@ -626,6 +657,17 @@ def main():
                                                  for slot, i in assignments.items()]}
                 sender.sendto(json.dumps(packet, allow_nan=False, separators=(',', ':')).encode(),
                               ('127.0.0.1', args.port))
+                now = time.monotonic()
+                if now - last_prop_frame >= 0.08:
+                    # Feed the prop classifier clean frames before drawing landmarks.
+                    prop_jpeg = encode_preview(prop_camera_frame(frame, args.people), cv2)
+                    if prop_jpeg is not None:
+                        try:
+                            sender.sendto(prop_jpeg, ('127.0.0.1', args.port + 3))
+                        except OSError as error:
+                            if error.errno not in (errno.EMSGSIZE, errno.EAGAIN, errno.EWOULDBLOCK, errno.ENOBUFS):
+                                raise
+                    last_prop_frame = now
                 if args.print_values and time.monotonic() - last_print >= .25:
                     last_print = time.monotonic()
                     if packet['people']:
@@ -644,9 +686,10 @@ def main():
                 # rejecting an ambiguous identity. Only assigned bodies drive Unity.
                 slots = {id(observations[i][3]): slot for slot, i in assignments.items()}
                 solo_p2 = args.people == 1 and show_solo_p2
-                p1_role_slot = p1_slot if 1 <= p1_slot <= args.people else 0
+                p1_role_slot = 1 if tracker.split_roles else p1_slot if 1 <= p1_slot <= args.people else 0
                 purple = (255, 90, 220)
                 p2_label_blue = (255, 145, 45)
+                p3_green = (80, 240, 85)
 
                 def display_role(slot):
                     if solo_p2:
@@ -661,6 +704,8 @@ def main():
                     slot = slots.get(id(landmarks))
                     role = display_role(slot) if slot is not None else None
                     color = (purple if slot == p1_role_slot else colors[slot - 1]) if slot is not None else (180, 180, 180)
+                    if role == 3 and args.people == 3:
+                        color = p3_green
                     points = {}
                     for index, landmark in enumerate(landmarks):
                         if (min(landmark.visibility, landmark.presence) >= .5
@@ -711,7 +756,8 @@ def main():
                         performer = display_role(assigned[0])
                         cv2.putText(frame, f'P{performer} {side}', points[0],
                                     cv2.FONT_HERSHEY_SIMPLEX, .55,
-                                    p2_label_blue if performer == 2 else color, 2, cv2.LINE_AA)
+                                    p2_label_blue if performer == 2 else
+                                    p3_green if performer == 3 and args.people == 3 else color, 2, cv2.LINE_AA)
                 message = f'{len(assignments)}/{args.people} assigned' if args.no_window else f'{len(assignments)}/{args.people} assigned | R: reassign | Q: quit'
                 if not tracker.split_roles and tracker.positions is None:
                     message = f'Waiting for {args.people} visible people' if args.no_window else f'Stand side by side: waiting for {args.people} visible people | Q: quit'

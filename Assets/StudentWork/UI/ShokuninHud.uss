@@ -943,6 +943,15 @@
     color: var(--on-slate-1);
 }
 
+#move-check-2.check--on .move-check__dot {
+    background-color: rgb(89, 225, 123);
+    border-color: rgb(89, 225, 123);
+}
+
+#move-check-2.check--on .move-check__text {
+    color: rgb(151, 246, 172);
+}
+
 /* A move with no detector written yet. It stays on the screen so the players
    can see the whole shape of the game, and it is dimmed so nobody stands
    there waiting for it to light up. */
