@@ -80,6 +80,7 @@ namespace DigiPhant
         UdpClient socket;
         Vector2 scroll;
         float nextCountRequest;
+        bool soloFistSeenDuringNeutral;
         int previousCount;
         InputMode previousMode;
         bool previousUpperBodyOnly;
@@ -161,6 +162,7 @@ namespace DigiPhant
         void ClearTracking()
         {
             calibrationDeadline = -1;
+            soloFistSeenDuringNeutral = false;
             GetComponent<DigiPhantLocomotion>()?.StopMotion();
             IsCalibrated = false;
             Array.Clear(confidence, 0, confidence.Length);
@@ -251,7 +253,11 @@ namespace DigiPhant
             {
                 if (now >= nextCountRequest)
                 {
-                    var request = Encoding.UTF8.GetBytes("{\"version\":1,\"performerCount\":" + performerCount + ",\"upperBodyOnly\":" + (upperBodyOnly ? "true" : "false") + "}");
+                    bool showSoloP2 = performerCount == 1 && RequirePalmCalibration &&
+                        soloFistSeenDuringNeutral && (CalibrationPending || IsCalibrated);
+                    var request = Encoding.UTF8.GetBytes("{\"version\":1,\"performerCount\":" + performerCount +
+                        ",\"upperBodyOnly\":" + (upperBodyOnly ? "true" : "false") +
+                        ",\"showSoloP2\":" + (showSoloP2 ? "true" : "false") + "}");
                     socket.Send(request, request.Length, new IPEndPoint(IPAddress.Loopback, port + 1));
                     nextCountRequest = now + .5f;
                 }
@@ -286,6 +292,8 @@ namespace DigiPhant
         public void InvalidateCalibration()
         {
             calibrationDeadline = -1;
+            soloFistSeenDuringNeutral = false;
+            nextCountRequest = 0;
             IsCalibrated = false;
             GetComponent<DigiPhantLocomotion>()?.StopMotion();
         }
@@ -438,8 +446,18 @@ namespace DigiPhant
             if (previousUpperBodyOnly != upperBodyOnly) SetUpperBodyOnly(upperBodyOnly);
             if (previousCount != performerCount) SetPerformerCount(performerCount);
             if (previousMode != inputMode) SetInputMode(inputMode);
-            if (inputMode == InputMode.Camera) PollCamera(Time.realtimeSinceStartup);
-            UpdateCalibrationCountdown(Time.realtimeSinceStartup);
+            float now = Time.realtimeSinceStartup;
+            if (inputMode == InputMode.Camera)
+            {
+                PollCamera(now);
+                if (CalibrationPending && RequirePalmCalibration && performerCount == 1 &&
+                    !soloFistSeenDuringNeutral && CountVisibleFists(1, now) > 0)
+                {
+                    soloFistSeenDuringNeutral = true;
+                    nextCountRequest = 0;
+                }
+            }
+            UpdateCalibrationCountdown(now);
             ApplyControls(Time.realtimeSinceStartup, Time.deltaTime);
             var stageCamera = Camera.main;
             if (stageCamera != null)

@@ -503,6 +503,7 @@ def main():
     palm_swipes = PalmSwipes()
     last_print = 0.0
     lost_since = None
+    show_solo_p2 = False
     print('Stand side by side, all visible. IDs start left-to-right in the unmirrored preview.')
     print('R: reset identities (then recalibrate in Unity). Q: quit.')
     try:
@@ -520,6 +521,8 @@ def main():
                         try:
                             command = json.loads(data)
                             if isinstance(command, dict) and command.get('version') == 1:
+                                if type(command.get('showSoloP2')) is bool:
+                                    show_solo_p2 = command['showSoloP2']
                                 upper = command.get('upperBodyOnly')
                                 if type(upper) is bool and upper != args.upper_body_only:
                                     args.upper_body_only = upper
@@ -529,6 +532,7 @@ def main():
                                 if command.get('reset') is True:
                                     tracker.reset()
                                     palm_swipes.reset()
+                                    show_solo_p2 = False
                         except (ValueError, UnicodeError):
                             pass
                     count = requested_count(data) if address == ('127.0.0.1', args.port) else None
@@ -611,6 +615,7 @@ def main():
                 # Draw every detection, even while waiting for the full group or
                 # rejecting an ambiguous identity. Only assigned bodies drive Unity.
                 slots = {id(observations[i][3]): slot for slot, i in assignments.items()}
+                solo_p2 = args.people == 1 and show_solo_p2
                 thickness = max(2, round(max(w / 320, h / 240) * 2))
                 radius = max(3, round(thickness * 1.5))
                 for landmarks in result.pose_landmarks:
@@ -632,7 +637,7 @@ def main():
                         cv2.circle(frame, point, radius, color, -1, cv2.LINE_AA)
                     anchor = points.get(11, next(iter(points.values()), None))
                     if anchor is not None:
-                        label = f'P{slot}' if slot is not None else 'Unassigned'
+                        label = f'P{2 if solo_p2 else slot}' if slot is not None else 'Unassigned'
                         font_scale = max(.6, thickness * .3)
                         cv2.putText(frame, label, anchor, cv2.FONT_HERSHEY_SIMPLEX, font_scale,
                                     (20, 20, 20), thickness + 2, cv2.LINE_AA)
@@ -661,7 +666,8 @@ def main():
                             cv2.circle(frame, points[i], radius + 1, color, -1, cv2.LINE_AA)
                     if assigned and 0 in points:
                         side = 'L' if tracked['side'] == 0 else 'R'
-                        cv2.putText(frame, f'P{assigned[0]} {side}', points[0],
+                        performer = 2 if solo_p2 else assigned[0]
+                        cv2.putText(frame, f'P{performer} {side}', points[0],
                                     cv2.FONT_HERSHEY_SIMPLEX, .55, color, 2, cv2.LINE_AA)
                 message = f'{len(assignments)}/{args.people} assigned' if args.no_window else f'{len(assignments)}/{args.people} assigned | R: reassign | Q: quit'
                 if tracker.positions is None:
