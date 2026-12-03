@@ -100,7 +100,8 @@ public class ShokuninHud : MonoBehaviour
     }
 
     readonly List<CheckLine> checks = new List<CheckLine>();
-    long lastSwipeSeen;
+    ShokuninTrunkInput trunkInput;
+    int lastOpenGestureSeen;
 
     void Awake()
     {
@@ -108,6 +109,7 @@ public class ShokuninHud : MonoBehaviour
         meter = GetComponent<ShokuninMeter>();
         document = GetComponent<UIDocument>();
         tracking = FindAnyObjectByType<DigiPhantController>();
+        trunkInput = GetComponent<ShokuninTrunkInput>();
 
         game.StarLost += OnStarLost;
         game.PlateServed += pieces => Say(pieces + " SERVED", "good");
@@ -298,8 +300,8 @@ public class ShokuninHud : MonoBehaviour
         AddCheck("Camera turned on");
         AddCheck("Everybody in frame");
         AddCheck("Neutral pose set");
-        AddCheck("P2 open hand seen");
-        AddCheck("P2 sweep seen");
+        AddCheck("P2 fist seen");
+        AddCheck("P2 open hand sweep");
         AddCheck("P1 clap, not built yet", true);
         AddCheck("P3 prop, not built yet", true);
 
@@ -685,10 +687,7 @@ public class ShokuninHud : MonoBehaviour
     /// reading the meter and the clock, and because this walks the hands every
     /// frame.
     ///
-    /// Nothing here consumes anything. The sweep is read by watching the
-    /// identifier on the hand go up, not by calling TryConsumePalmSwipe, which
-    /// would eat the event that ShokuninTrunkInput is waiting for and leave the
-    /// trunk dead while this panel reported everything as working.
+    /// Read the same opening gesture that drives the swat in the kitchen.
     /// </summary>
     void ShowMotionCheck()
     {
@@ -714,24 +713,17 @@ public class ShokuninHud : MonoBehaviour
         // The same performer ShokuninTrunkInput reads, so this panel cannot
         // report a hand that the trunk is not listening to.
         int who = people == 1 ? 1 : 2;
-        bool openHand = false;
-        long swipe = lastSwipeSeen;
-
-        if (receiving)
-            for (int side = 0; side <= 1; side++)
-                if (tracking.TryGetHand(who, (HandSide)side, now, out var hand))
-                {
-                    openHand |= hand.IsOpenPalm;
-                    if (hand.SwipeId > swipe) swipe = hand.SwipeId;
-                }
-
-        bool swept = swipe > lastSwipeSeen;
-        lastSwipeSeen = swipe;
+        bool fistSeen = receiving &&
+            ((tracking.TryGetHand(who, HandSide.Left, now, out var left) && left.IsClosedFist) ||
+             (tracking.TryGetHand(who, HandSide.Right, now, out var right) && right.IsClosedFist));
+        int openGestures = trunkInput != null ? trunkInput.OpenGestureCount : 0;
+        bool swept = receiving && openGestures > lastOpenGestureSeen;
+        lastOpenGestureSeen = openGestures;
 
         Light(checks[0], onCamera, now);
         Light(checks[1], everybody, now);
         Light(checks[2], receiving && tracking.IsCalibrated, now);
-        Light(checks[3], openHand, now);
+        Light(checks[3], fistSeen, now);
         Light(checks[4], swept, now);
 
         titleCheckStatus.text =

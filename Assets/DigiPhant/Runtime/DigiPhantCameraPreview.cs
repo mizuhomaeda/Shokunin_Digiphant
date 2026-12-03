@@ -55,7 +55,7 @@ namespace DigiPhant
             if (texture == null) texture = new Texture2D(2, 2, TextureFormat.RGB24, false);
             if (!ImageConversion.LoadImage(texture, bytes, false)) return false;
             lastFrame = now;
-            Status = "Live camera · unmirrored";
+            Status = "Live camera · mirrored";
             return true;
         }
         public void PollPreview(float now)
@@ -155,14 +155,25 @@ namespace DigiPhant
             lastFrame = -1000;
         }
         void OnDisable() => StopPreview();
+
+        void DrawPreview(Rect picture)
+        {
+            GUI.DrawTexture(picture, Texture2D.blackTexture, ScaleMode.StretchToFill, false);
+            if (!HasLiveFrame) return;
+
+            float scale = Mathf.Min(picture.width / texture.width, picture.height / texture.height);
+            var size = new Vector2(texture.width * scale, texture.height * scale);
+            var fitted = new Rect(picture.center - size * .5f, size);
+            GUI.DrawTextureWithTexCoords(fitted, texture, new Rect(1f, 0f, -1f, 1f));
+        }
+
         public void DrawInline(float width)
         {
             if (!showPreview) return;
             GUILayout.Label("CAMERA PREVIEW");
             float height = Mathf.Min(width * .75f, Screen.height * .25f);
             Rect picture = GUILayoutUtility.GetRect(width, height, GUILayout.ExpandWidth(true));
-            GUI.DrawTexture(picture, Texture2D.blackTexture, ScaleMode.StretchToFill, false);
-            if (HasLiveFrame) GUI.DrawTexture(picture, texture, ScaleMode.ScaleToFit);
+            DrawPreview(picture);
             GUILayout.BeginHorizontal();
             GUILayout.Label(Status, new GUIStyle(GUI.skin.label) { wordWrap = true, fontSize = 11 });
             if (GUILayout.Button("Retry", GUILayout.Width(54))) BeginPreview();
@@ -177,8 +188,7 @@ namespace DigiPhant
             GUI.Box(box, GUIContent.none);
             GUI.Label(new Rect(box.x + 10, box.y + 5, width - 20, 22), "CAMERA PREVIEW");
             var picture = new Rect(box.x + 8, box.y + 30, width - 16, height - 12);
-            GUI.DrawTexture(picture, Texture2D.blackTexture, ScaleMode.StretchToFill, false);
-            if (HasLiveFrame) GUI.DrawTexture(picture, texture, ScaleMode.ScaleToFit);
+            DrawPreview(picture);
             var labelStyle = new GUIStyle(GUI.skin.label) { wordWrap = true, fontSize = 11 };
             GUI.Label(new Rect(box.x + 8, box.y + height + 22, width - 75, 55), Status, labelStyle);
             if (GUI.Button(new Rect(box.xMax - 62, box.y + height + 30, 54, 26), "Retry")) BeginPreview();
