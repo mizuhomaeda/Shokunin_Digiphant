@@ -61,6 +61,8 @@ public class ShokuninKitchenVisuals : MonoBehaviour
     Transform bedMarker;     // the arrow over the place the next piece goes
     Transform landingGuide;  // the dashed outline of how far off is still a hit
     ShokuninDropper thrower; // read only, for the size of that window
+    ShokuninMeter timing;    // read only, for a press that landed off the green
+    bool missShowing;        // the freeze we have already left a mess for
     float guideWidth = -1f;  // the window the guide was last drawn at
     Transform grater;
     Vector3 wasabiHome;
@@ -198,6 +200,60 @@ public class ShokuninKitchenVisuals : MonoBehaviour
         RunKnife();
         RunGrinding();
         RunBedMarker();
+        RunMissMess();
+    }
+
+    // ------------------------------------------------- a press that missed
+
+    /// <summary>
+    /// A press off the green used to cost the players a piece of fish, and
+    /// the counter said so: a hacked up slice left on the board, a piece
+    /// lying on its side beside the beds. The timing bar now freezes for a
+    /// second and hands the same piece back instead, which is kinder, but it
+    /// also means a group can miss ten times in a row and look down at a
+    /// counter as clean as the one they started on. Nothing on screen
+    /// remembers that anything went wrong.
+    ///
+    /// The mess is put back here, and only the mess. No stock is spent and
+    /// nothing is counted, so the players still get as many tries as they
+    /// want; what they lose is a clean counter. It is wiped with the rest of
+    /// the lap's damage when the elephant walks back to the chop station.
+    ///
+    /// This reads the timing bar rather than the rules, because as far as the
+    /// rules are concerned a frozen bar is not an event at all.
+    /// </summary>
+    void RunMissMess()
+    {
+        if (timing == null) timing = GetComponent<ShokuninMeter>();
+        if (thrower == null) thrower = GetComponent<ShokuninDropper>();
+
+        // Yellow and red both count. A piece that was nearly right is still a
+        // piece that was not served, and a near miss that leaves the counter
+        // spotless reads as a press that did nothing at all.
+        bool missing = (timing != null && timing.ClapRetryPaused)
+                    || (thrower != null && thrower.ClapRetryPaused);
+
+        // Only the frame the freeze begins on. It lasts a second, and a piece
+        // of ruined food per frame would bury the kitchen.
+        if (missing && !missShowing) ShowTheMiss();
+        missShowing = missing;
+    }
+
+    /// <summary>
+    /// What the miss leaves behind, which is whatever that station was
+    /// working on. The chop station loses the slice it was cutting, and the
+    /// other two end up with a piece on the counter where it should not be.
+    /// </summary>
+    void ShowTheMiss()
+    {
+        if (game.CurrentPhase != ShokuninGame.Phase.Cooking) return;
+
+        var step = game.CurrentStep;
+        var station = stations[(int)step];
+        if (station == null) return;
+
+        if (step == ShokuninGame.Step.Chop) ScatterBadCut(station);
+        else OnDropFell(step, 0);
     }
 
     // ------------------------------------------------- which bed is in play
