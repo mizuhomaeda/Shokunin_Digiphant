@@ -1,7 +1,7 @@
 # Sushi Chef Elephant: Game Rules
 
 DES INV 202 / DesComp Project 2, Team Shokunin
-Rules version 9
+Rules version 10
 Last updated 2026-12-01
 
 ---
@@ -78,13 +78,17 @@ The display shows the count as ON THE GETA, next to the served count and the clo
 
 The track itself is red, a yellow band sits over it, and a green band sits in the middle of that. Green finishes the piece. Yellow is a near miss. Red ruins the piece in hand. The green band is wide on purpose, because this is a game three people play standing up in front of a camera.
 
+### Nothing is taken from the five, but everything ruined is counted
+
+A move outside the green band ruins the food in hand. The ruined food scatters on the counter, and it is added to the tally the results screen reads: fish you wasted at the chop and the roll station, germs at the geta. What the players do not lose is a piece from the five the chop station cut, so the same piece comes back and they try again. A station can be tried as many times as the clock allows. Both the yellow band and the red track work this way.
+
 ### A near miss, on the yellow band
 
-Nothing is made and nothing is lost. A yellow bubble says TRY AGAIN, the bar rocks like a pair of scales, and the same piece is still there to try again. The only thing it costs is time.
+Nothing is made and nothing is taken away. A yellow bubble says TRY AGAIN, the bar rocks like a pair of scales, and the same piece is still there to try again. The slice is counted as ruined, and beyond that the only thing it costs is time.
 
 ### A miss at the chop station, on the red track
 
-One piece of fish is wasted. A red bubble says MISS, the bar rocks, and a hacked up slice is thrown down somewhere on or beside the board. The shape and the spot are both random, so the board fills up with a visible record of how much fish this lap has ruined.
+One piece of fish is counted as wasted. A red bubble says MISS, the bar rocks, and a hacked up slice is thrown down somewhere on or beside the board. The shape and the spot are both random, so the board fills up with a visible record of how much fish this lap has ruined.
 
 ### A miss at the roll station, on the red track
 

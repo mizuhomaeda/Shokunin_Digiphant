@@ -120,6 +120,10 @@ public class ShokuninMeter : MonoBehaviour
             return;
         }
 
+        // The piece is ruined and scatters, so the rules count it, but the
+        // players keep the same fish and try again: the count is all that
+        // moves.
+        game.WasteOnRetry();
         clapSuccessUntil = 0f;
         clapWasNear = MarkerIsInTheZone;
         clapRetryUntil = Time.time + 1f;

@@ -208,6 +208,9 @@ public class ShokuninDropper : MonoBehaviour
         }
         else
         {
+            // Counted the same way as an off-green press on the meter: the
+            // food is ruined and scatters, and the players get the piece back.
+            game.WasteOnRetry();
             clapSuccessUntil = 0f;
             clapWasNear = offset <= ClapNearTolerance;
             clapRetryUntil = Time.time + 1f;

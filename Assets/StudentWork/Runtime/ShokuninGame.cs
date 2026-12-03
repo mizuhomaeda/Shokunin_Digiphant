@@ -107,12 +107,17 @@ public class ShokuninGame : MonoBehaviour
     ///    it was aimed at, which left something in the way of the place the
     ///    players were next being told to aim at. It scatters on the bare
     ///    counter instead.
+    /// 10 Food ruined on a retry is counted. The meter and the dropper give
+    ///    the same piece back instead of taking one of the five away, which
+    ///    is what makes a station worth trying again, but nothing told the
+    ///    rules it had happened, so the results screen reported no wasted
+    ///    fish and no germs however badly a round went.
     ///
     /// Raise this number whenever the rules change in a way a player would
     /// notice, and write the same number into both rules documents in the
     /// same commit.
     /// </summary>
-    public const string RulesVersion = "9";
+    public const string RulesVersion = "10";
 
     public const int StepCount = 3;
 
@@ -514,6 +519,24 @@ public class ShokuninGame : MonoBehaviour
         PieceLost?.Invoke(CurrentStep);
         Shout?.Invoke(CurrentStep == Step.Plate ? "Plate broke" : "Wasted");
         CheckStation();
+    }
+
+    /// <summary>
+    /// A move landed outside the green band, or a piece was let go over the
+    /// wrong place, and the food is thrown away: but the players get the same
+    /// piece again instead of losing one of the five. Only the tally of
+    /// ruined food moves.
+    ///
+    /// This is the counting half of Miss and DropMissed, for the retry the
+    /// meter and the dropper give in place of taking the piece away. Nothing
+    /// here moves the game on, because the piece has not been finished with.
+    /// </summary>
+    public void WasteOnRetry()
+    {
+        if (!ReadyToWork) return;
+
+        if (CurrentStep == Step.Plate) ContaminatedSushi++;
+        else WastedFish++;
     }
 
     /// <summary>
