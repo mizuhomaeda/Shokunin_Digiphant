@@ -34,6 +34,12 @@ public static class ShokuninGameSetup
             AddIfMissing<ShokuninStationMover>(existing.gameObject);
             AddIfMissing<ShokuninStationLights>(existing.gameObject);
             AddIfMissing<ShokuninAudio>(existing.gameObject);
+            AddIfMissing<ShokuninChairClimb>(existing.gameObject);
+            // The prop camera requires the prop input, so the input goes on
+            // first; added the other way round Unity adds a second copy of
+            // the input to satisfy the requirement.
+            AddIfMissing<ShokuninPropInput>(existing.gameObject);
+            AddIfMissing<ShokuninPropCamera>(existing.gameObject);
             AddIfMissing<ShokuninTestPanel>(existing.gameObject);
             TurnOffHandSliding();
             ShokuninLook.Polish();
@@ -56,6 +62,9 @@ public static class ShokuninGameSetup
         Undo.AddComponent<ShokuninStationMover>(holder);
         Undo.AddComponent<ShokuninStationLights>(holder);
         Undo.AddComponent<ShokuninAudio>(holder);
+        Undo.AddComponent<ShokuninChairClimb>(holder);
+        Undo.AddComponent<ShokuninPropInput>(holder);
+        Undo.AddComponent<ShokuninPropCamera>(holder);
         Undo.AddComponent<ShokuninTestPanel>(holder);
 
         TurnOffHandSliding();
