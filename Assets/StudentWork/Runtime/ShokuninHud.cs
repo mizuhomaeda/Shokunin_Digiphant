@@ -68,6 +68,14 @@ public class ShokuninHud : MonoBehaviour
     VisualElement title, topBlock, titleCheckRows;
     Label titleCheckStatus;
     Button screenNext, screenHome, titleStart, titleNeutral;
+
+    // When the neutral pose count is due to finish. The controller keeps its
+    // own deadline private and has no reading for the time left, so the
+    // button cannot say how much longer to hold still unless this screen
+    // remembers the moment it asked for the count. Negative means no count is
+    // running. The length matches BeginCalibrationCountdown.
+    const float NeutralHold = 10f;
+    float neutralDeadline = -1f;
     DigiPhantCameraPreview preview;
     Label toastLine, servedLabel, getaLabel, timeLabel, meterCaption, hintLine, bubbleLine;
     Label screenKicker, screenTitle, screenNote, screenCountdown;
@@ -351,8 +359,17 @@ public class ShokuninHud : MonoBehaviour
             titleNeutral.clicked += () =>
             {
                 if (tracking == null) return;
-                if (tracking.CalibrationPending) tracking.CancelCalibrationCountdown();
-                else tracking.BeginCalibrationCountdown(Time.realtimeSinceStartup);
+                if (tracking.CalibrationPending)
+                {
+                    tracking.CancelCalibrationCountdown();
+                    neutralDeadline = -1f;
+                }
+                else
+                {
+                    float pressed = Time.realtimeSinceStartup;
+                    tracking.BeginCalibrationCountdown(pressed);
+                    neutralDeadline = pressed + NeutralHold;
+                }
             };
 
         // The motion check, in the order a group would work through it: is the
@@ -868,7 +885,7 @@ if (tracking != null && ShokuninKey.Hit(ShokuninKey.Key.P))
         //
         // P1: hands open and armed, then a clap counted between them.
         bool clapSucceeded = tracking.ClapSucceeded;
-        if (moves[0] != null) moves[0].onText = clapSucceeded ? "CLAP SEEN" : "HANDS READY";
+        if (moves[0] != null) moves[0].onText = clapSucceeded ? "CURL SEEN" : "HAND READY";
         Light(moves[0], clapSucceeded || tracking.ClapReady, now);
 
         // P2: a fist the camera can see, then that fist counted as opening.
@@ -877,19 +894,29 @@ if (tracking != null && ShokuninKey.Hit(ShokuninKey.Key.P))
 
         // The button says what pressing it will do, which during the count
         // is stop it.
+        // Nobody can hold a pose for a count they cannot see. The button
+        // carries the seconds left, rounded up, so the last second shown is
+        // 1 and not 0. The count can also be started from the tracking panel,
+        // which this screen never hears about, so a pending count with no
+        // deadline of ours falls back to the plain wording.
+        if (!tracking.CalibrationPending) neutralDeadline = -1f;
+        int holdLeft = neutralDeadline < 0 ? 0
+                     : Mathf.Clamp(Mathf.CeilToInt(neutralDeadline - now), 0, (int)NeutralHold);
+
         if (titleNeutral != null)
             titleNeutral.text = tracking.CalibrationPending
-                              ? "HOLD STILL"
+                              ? (holdLeft > 0 ? "HOLD STILL  " + holdLeft : "HOLD STILL")
                               : tracking.IsCalibrated ? "SET NEUTRAL POSE AGAIN"
                                                       : "SET NEUTRAL POSE";
 
         titleCheckStatus.text =
             !onCamera ? "Camera mode is off. Choose Camera in the panel on the left."
           : !receiving ? "Waiting for bridge.py. Start it in a terminal, then come back."
+          : tracking.CalibrationPending ? "Hold your neutral pose with one open palm. " + holdLeft + " seconds left."
           : !tracking.IsCalibrated ? "Set neutral pose and show one open palm to register P1."
-          : clapSucceeded ? "P1 clap detected. Open your hand to try again."
+          : clapSucceeded ? "P1 curl detected. Open your hand to try again."
           : tracking.ClapReady ? "P1 ready. Curl the four fingers inward, keeping your thumb relaxed."
-          : tracking.ClapPerformer != 0 ? "Show an open hand to get ready for P1's clap."
+          : tracking.ClapPerformer != 0 ? "Show an open hand to get ready for P1's curl."
           : "Ready. Press START when everybody is in place.";
     }
 

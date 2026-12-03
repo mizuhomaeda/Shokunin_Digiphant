@@ -15,7 +15,7 @@ using UnityEngine;
 /// demonstrated in a room full of people is a day it must not be on screen.
 /// Everything it does is on the keyboard as well, so it can stay hidden.
 ///
-/// Keys: 1 right, 2 a real clap, 3 wrong, 4 nearly. Then Return start,
+/// Keys: 1 right, 2 a real finger curl, 3 wrong, 4 nearly. Then Return start,
 /// T trunk swing, C chair, R back to the title, D this panel.
 /// </summary>
 [DisallowMultipleComponent]
@@ -34,7 +34,7 @@ public class ShokuninTestPanel : MonoBehaviour
     static readonly string[,] Keys =
     {
         { "1", "right, one step" },
-        { "2", "a real clap, through the meter" },
+        { "2", "a real finger curl, through the meter" },
         { "3", "wrong, ruins the piece" },
         { "4", "nearly, nothing lost" },
         { "T", "swing the trunk at the mice" },
@@ -323,7 +323,7 @@ public class ShokuninTestPanel : MonoBehaviour
         GUI.enabled = cooking && !moving;
 
         if (GUILayout.Button("1\nSUCCESS", GUILayout.Height(44f))) Success();
-        if (GUILayout.Button("2\nCLAP", GUILayout.Height(44f))) Clap();
+        if (GUILayout.Button("2\nCURL", GUILayout.Height(44f))) Clap();
         if (GUILayout.Button("3\nMISS", GUILayout.Height(44f))) Failure();
         if (GUILayout.Button("4\nNEARLY", GUILayout.Height(44f))) NearMiss();
 

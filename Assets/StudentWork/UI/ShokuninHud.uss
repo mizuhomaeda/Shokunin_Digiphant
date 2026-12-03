@@ -1279,6 +1279,11 @@
     height: 74px;
     padding: 0 32px 0 32px;
     margin: 0 18px 0 0;
+    /* This button's wording changes while the neutral pose count runs, and
+       the row it sits in is pushed up against the right edge of the card, so
+       a shorter word would drag START sideways with it. The width is pinned
+       to roughly the longest wording instead, which holds START still. */
+    min-width: 380px;
 }
 
 .button--quiet:hover {
