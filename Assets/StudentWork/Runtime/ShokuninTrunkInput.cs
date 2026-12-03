@@ -10,6 +10,7 @@ public sealed class ShokuninTrunkInput : MonoBehaviour
 {
     const float SwingDuration = 0.38f;
     const float EyeReactionDuration = 0.52f;
+    const float HandOcclusionGrace = 0.25f;
 
     readonly Transform[] trunk = new Transform[7];
     readonly Quaternion[] basePose = new Quaternion[7];
@@ -25,6 +26,12 @@ public sealed class ShokuninTrunkInput : MonoBehaviour
     bool poseApplied;
     bool eyePoseApplied;
     bool rigFound;
+    readonly int[] fistFrames = new int[2];
+    readonly bool[] armedHands = new bool[2];
+    readonly float[] lastHandSeen = new float[2];
+    int lastHandFrame;
+    int handPerformer;
+    public int OpenGestureCount { get; private set; }
 
     void Awake()
     {
@@ -74,6 +81,7 @@ public sealed class ShokuninTrunkInput : MonoBehaviour
         if (tracking != null) tracking.RequirePalmCalibration = false;
         RestorePose();
         swingStation = null;
+        ResetHandGesture();
     }
 
     void Update()
@@ -85,16 +93,63 @@ public sealed class ShokuninTrunkInput : MonoBehaviour
         // The test panel reads T when the legacy input manager is available.
         if (Keyboard.current?.tKey.wasPressedThisFrame == true) mice.SwingTrunk();
 #endif
-        ReadWebcamSwipe();
     }
 
-    void ReadWebcamSwipe()
+    void ReadOpenHandGesture()
     {
         if (tracking == null) return;
         int performer = tracking.performerCount == 1 ? 1 : 2;
-        if (tracking.TryConsumePalmSwipe(performer, Time.realtimeSinceStartup, out int side) &&
-            game.CurrentPhase == ShokuninGame.Phase.Cooking && !game.OnChair)
-            mice.SwingTrunk(side);
+        float now = Time.realtimeSinceStartup;
+        if (!tracking.IsCalibrated || tracking.inputMode != InputMode.Camera || !tracking.IsTracked(performer, now))
+        {
+            if (handPerformer != 0) ResetHandGesture();
+            return;
+        }
+
+        if (handPerformer != performer)
+        {
+            ResetHandGesture();
+            handPerformer = performer;
+        }
+        if (lastHandFrame == tracking.ReceivedFrames) return;
+        lastHandFrame = tracking.ReceivedFrames;
+
+        bool opened = false;
+        for (int i = 0; i < armedHands.Length; i++)
+        {
+            if (!tracking.TryGetHand(performer, (HandSide)i, now, out var hand))
+            {
+                fistFrames[i] = 0;
+                if (now - lastHandSeen[i] > HandOcclusionGrace) armedHands[i] = false;
+                continue;
+            }
+
+            if (now - lastHandSeen[i] > HandOcclusionGrace)
+            {
+                armedHands[i] = false;
+                fistFrames[i] = 0;
+            }
+            lastHandSeen[i] = now;
+            fistFrames[i] = hand.IsClosedFist ? Mathf.Min(fistFrames[i] + 1, 2) : 0;
+            if (fistFrames[i] == 2) armedHands[i] = true;
+            if (!armedHands[i] || !hand.IsOpenPalm) continue;
+            armedHands[i] = false;
+            opened = true;
+        }
+
+        if (!opened) return;
+        OpenGestureCount++;
+        if (game.CurrentPhase == ShokuninGame.Phase.Cooking && !game.OnChair)
+            mice.SweepAcrossCounter();
+    }
+
+    void ResetHandGesture()
+    {
+        System.Array.Clear(fistFrames, 0, fistFrames.Length);
+        System.Array.Clear(armedHands, 0, armedHands.Length);
+        System.Array.Clear(lastHandSeen, 0, lastHandSeen.Length);
+        lastHandFrame = 0;
+        handPerformer = 0;
     }
 
     void BeginSwing(int side)
@@ -106,6 +161,8 @@ public sealed class ShokuninTrunkInput : MonoBehaviour
 
     void LateUpdate()
     {
+        // DigiPhant has already read this frame's camera packet.
+        ReadOpenHandGesture();
         if (!rigFound || swingStation == null) return;
         float elapsed = Time.time - swingStart;
         if (elapsed < EyeReactionDuration) OpenEyelids(elapsed);
@@ -122,9 +179,13 @@ public sealed class ShokuninTrunkInput : MonoBehaviour
             if (i > 0) reach += Vector3.Distance(trunk[i - 1].position, trunk[i].position);
         }
 
-        // Keep the tip just above the mouse path and sweep across the active station.
-        float across = swingSide * Mathf.SmoothStep(-0.65f, 0.65f, (progress - 0.18f) / 0.50f);
-        float height = mice.counterHeight + 0.23f;
+        // Move into position below the counter, then make one pass at mouse height.
+        // Hold the finish side while lowering so the reset cannot look like a second swat.
+        float across = swingSide * Mathf.SmoothStep(-0.65f, 0.65f, (progress - 0.24f) / 0.40f);
+        float lift = Mathf.SmoothStep(0f, 1f, (progress - 0.10f) / 0.14f)
+                   * Mathf.SmoothStep(0f, 1f, (0.85f - progress) / 0.21f);
+        float loweredHeight = Mathf.Min(tip.position.y, mice.counterHeight - 0.5f);
+        float height = Mathf.Lerp(loweredHeight, mice.counterHeight + 0.23f, lift);
         var aim = swingStation.position - root;
         aim.y = 0f;
         float maxForward = Mathf.Sqrt(Mathf.Max(0f, reach * reach - (height - root.y) * (height - root.y)));
@@ -142,7 +203,7 @@ public sealed class ShokuninTrunkInput : MonoBehaviour
             }
         }
 
-        float weight = Mathf.SmoothStep(0f, 1f, Mathf.Min(progress / 0.18f, (1f - progress) / 0.28f));
+        float weight = Mathf.SmoothStep(0f, 1f, Mathf.Min(progress / 0.10f, (1f - progress) / 0.15f));
         for (int i = 0; i < trunk.Length; i++)
             trunk[i].localRotation = Quaternion.Slerp(basePose[i], trunk[i].localRotation, weight);
         poseApplied = true;

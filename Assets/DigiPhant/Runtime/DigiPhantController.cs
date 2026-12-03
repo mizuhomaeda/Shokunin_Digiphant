@@ -363,15 +363,26 @@ namespace DigiPhant
             CalibrateAt(now);
         }
         public void Calibrate() => CalibrateAt(Time.realtimeSinceStartup);
+
+        int CountVisibleFists(int performer, float now)
+        {
+            int count = 0;
+            for (int side = 0; side < 2; side++)
+                if (TryGetHand(performer, (HandSide)side, now, out var hand) && hand.IsClosedFist)
+                    count++;
+            return count;
+        }
+
         public bool CalibrateAt(float now)
         {
             calibrationDeadline = -1;
             if (RequirePalmCalibration)
             {
                 int performer = performerCount == 1 ? 1 : 2;
-                if (!IsTracked(performer, now) || !faceVisible[performer - 1] || openPalmCount[performer - 1] == 0)
+                bool handVisible = openPalmCount[performer - 1] > 0 || CountVisibleFists(performer, now) > 0;
+                if (!IsTracked(performer, now) || !faceVisible[performer - 1] || !handVisible)
                 {
-                    Status = $"Neutral pose needs P{performer}'s face and one open hand with all five fingertips visible.";
+                    Status = "P2 trunk calibration needs your face and one visible fist or open palm.";
                     return false;
                 }
             }
@@ -467,11 +478,14 @@ namespace DigiPhant
                 if (RequirePalmCalibration)
                 {
                     int palmPerformer = performerCount == 1 ? 1 : 2;
-                    bool tracked = IsTracked(palmPerformer, Time.realtimeSinceStartup);
+                    float now = Time.realtimeSinceStartup;
+                    bool tracked = IsTracked(palmPerformer, now);
                     int visiblePalms = tracked ? openPalmCount[palmPerformer - 1] : 0;
-                    string face = tracked && faceVisible[palmPerformer - 1] ? "visible" : "waiting";
-                    Label($"Trunk swat · P{palmPerformer} · face {face} · open palms {visiblePalms}/2");
-                    Label("For neutral, hold your face and one whole open hand in frame. Afterward, move your fingertips sideways to swat.");
+                    int visibleFists = CountVisibleFists(palmPerformer, now);
+                    string face = tracked && faceVisible[palmPerformer - 1] ? "Visible" : "Waiting";
+                    string trunkRole = performerCount == 1 ? "P2 trunk swat · solo test" : "P2 trunk swat";
+                    Label($"{trunkRole} · face {face.ToLowerInvariant()} · fists {visibleFists} · open palms {visiblePalms}");
+                    Label("For neutral, hold a fist beside your face. In the kitchen, open that hand to swat once.");
                 }
                 if (!IsCalibrated) Label("Set neutral pose to begin controlling the elephant.");
                 if (CalibrationPending)

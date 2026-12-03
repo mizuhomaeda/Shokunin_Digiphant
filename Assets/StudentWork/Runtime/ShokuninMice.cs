@@ -183,7 +183,12 @@ public class ShokuninMice : MonoBehaviour
     // The keyboard preview aims towards the newest arrival.
     public int SwingTrunk() => SwingTrunk(latestApproachSide);
 
-    public int SwingTrunk(int side)
+    public int SwingTrunk(int side) => SwingTrunk(side, acrossCounter: false);
+
+    // One pass travels from right to left across both approach lanes.
+    public int SweepAcrossCounter() => SwingTrunk(-1, acrossCounter: true);
+
+    int SwingTrunk(int side, bool acrossCounter)
     {
         if (Time.time < swingReadyAt) return 0;
         swingReadyAt = Time.time + swingCooldown;
@@ -202,7 +207,7 @@ public class ShokuninMice : MonoBehaviour
             var offset = m.position - centre;
             offset.y = 0f;
             float distance = offset.sqrMagnitude;
-            if (distance > closest || Vector3.Dot(offset, sideways) * side < 0f) continue;
+            if (distance > closest || (!acrossCounter && Vector3.Dot(offset, sideways) * side < 0f)) continue;
             closest = distance;
             target = i;
         }
@@ -211,6 +216,11 @@ public class ShokuninMice : MonoBehaviour
         var away = mouse.position - centre;
         away.y = 0f;
         Forget(target);
+        if (acrossCounter)
+        {
+            // Carry the mouse with the swipe while still pushing it away from the food.
+            away = away.normalized + sideways * (side * 0.65f);
+        }
         StartCoroutine(ScurryAway(mouse, away));
         return 1;
     }
