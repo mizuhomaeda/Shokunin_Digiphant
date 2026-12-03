@@ -11,13 +11,21 @@ using UnityEngine;
 /// right, nearly right, and wrong. Delete this component once the real input
 /// and the real display are in.
 ///
-/// Keys: Return start, Space a real clap, S right, A nearly, F wrong,
-/// T trunk swing, C chair, R back to the title.
+/// It is hidden to begin with and D shows it, because the day this is
+/// demonstrated in a room full of people is a day it must not be on screen.
+/// Everything it does is on the keyboard as well, so it can stay hidden.
+///
+/// Keys: 1 right, 2 a real clap, 3 wrong, 4 nearly. Then Return start,
+/// T trunk swing, C chair, R back to the title, D this panel.
 /// </summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(ShokuninGame))]
 public class ShokuninTestPanel : MonoBehaviour
 {
+    // Off until somebody asks for it. The four buttons are on the number
+    // keys, so hiding it costs nothing.
+    bool show;
+
     ShokuninGame game;
     ShokuninMice mice;
     ShokuninDropper dropper;
@@ -61,10 +69,14 @@ public class ShokuninTestPanel : MonoBehaviour
         if (game.Waiting == ShokuninGame.Pending.None) game.HoldProp(game.NeededProp);
 
 #if ENABLE_LEGACY_INPUT_MANAGER
-        if (Input.GetKeyDown(KeyCode.S)) Success();
-        if (Input.GetKeyDown(KeyCode.Space)) Clap();
-        if (Input.GetKeyDown(KeyCode.A)) NearMiss();
-        if (Input.GetKeyDown(KeyCode.F)) Failure();
+        // The four things a press can be, in the order the panel lists them,
+        // on four keys next to each other. They were on S, Space, A and F,
+        // which nobody could remember under any pressure at all.
+        if (Input.GetKeyDown(KeyCode.Alpha1)) Success();
+        if (Input.GetKeyDown(KeyCode.Alpha2)) Clap();
+        if (Input.GetKeyDown(KeyCode.Alpha3)) Failure();
+        if (Input.GetKeyDown(KeyCode.Alpha4)) NearMiss();
+        if (Input.GetKeyDown(KeyCode.D)) show = !show;
         if (Input.GetKeyDown(KeyCode.T)) Swing();
         if (Input.GetKeyDown(KeyCode.C)) game.RaiseChair();
         if (Input.GetKeyDown(KeyCode.R)) game.StartRound();
@@ -178,6 +190,8 @@ public class ShokuninTestPanel : MonoBehaviour
 
     void OnGUI()
     {
+        if (!show) return;
+
         // Measured as a fraction of the screen, never in pixels. The Game view
         // can be scaled up, which makes the drawing area wider than the part
         // of it the window actually shows, and a panel in pixels then hangs
@@ -212,6 +226,10 @@ public class ShokuninTestPanel : MonoBehaviour
         GUILayout.Label("<b>" + WhatIsHappening() + "</b>",
                         new GUIStyle(GUI.skin.label) { richText = true, fontSize = 11 });
 
+        GUILayout.Label("<color=#AAAAAA>1 2 3 4 do these four · D hides this "
+                      + "· P the tracking panel</color>",
+                        new GUIStyle(GUI.skin.label) { richText = true, fontSize = 11 });
+
         bool moving = game.Waiting != ShokuninGame.Pending.None;
         bool cooking = game.CurrentPhase == ShokuninGame.Phase.Cooking;
 
@@ -235,10 +253,10 @@ public class ShokuninTestPanel : MonoBehaviour
         // go dead for that beat, which is what the pause looks like from here.
         GUI.enabled = cooking && !moving;
 
-        if (GUILayout.Button("SUCCESS\none step", GUILayout.Height(44f))) Success();
-        if (GUILayout.Button("CLAP\nreal press", GUILayout.Height(44f))) Clap();
-        if (GUILayout.Button("MISS\nruins the piece", GUILayout.Height(44f))) Failure();
-        if (GUILayout.Button("NEARLY\ntry again", GUILayout.Height(44f))) NearMiss();
+        if (GUILayout.Button("1\nSUCCESS", GUILayout.Height(44f))) Success();
+        if (GUILayout.Button("2\nCLAP", GUILayout.Height(44f))) Clap();
+        if (GUILayout.Button("3\nMISS", GUILayout.Height(44f))) Failure();
+        if (GUILayout.Button("4\nNEARLY", GUILayout.Height(44f))) NearMiss();
 
         GUI.enabled = was;
 

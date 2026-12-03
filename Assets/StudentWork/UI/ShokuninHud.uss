@@ -615,12 +615,12 @@
 
 /* ---------------------------------------------------- both screens' ground */
 
-/* The left of the screen belongs to the tracking panel, which the DigiPhant
-   controller draws over everything while the game is running and which the
-   players need on this screen to choose their group size and start the
-   camera. Both cards keep clear of it rather than sitting under it: a card
-   centred on the screen has its left third covered, which is what made the
-   start screen look as though it was clipped off the left edge. */
+/* Both cards sit against the right edge rather than in the middle of the
+   screen. The tracking panel is a black band down the left, and the camera
+   preview puts itself in a corner when that band is hidden, so the middle of
+   the screen is the one place a card cannot safely be. Hard against the
+   right, a card cannot be covered by either of them however wide the window
+   is. */
 .screen,
 .title {
     position: absolute;
@@ -628,9 +628,9 @@
     top: 0;
     right: 0;
     bottom: 0;
-    padding-left: 560px;
+    padding-left: 40px;
     padding-right: 40px;
-    align-items: center;
+    align-items: flex-end;
     justify-content: center;
     background-color: rgba(10, 8, 7, 0.74);
     display: none;
@@ -1044,6 +1044,11 @@
     margin-left: 48px;
 }
 
+.title__buttons {
+    flex-direction: row;
+    align-items: center;
+}
+
 .title__note {
     -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-SemiBold.ttf");
     font-size: 18px;
@@ -1244,16 +1249,32 @@
     margin: 0;
 }
 
-.title__startcol .button {
+.title__startcol .button--wide {
     background-color: var(--ink-1);
     border-color: var(--ink-1);
     color: var(--sheet);
 }
 
-.title__startcol .button:hover {
+.title__startcol .button--wide:hover {
     background-color: rgb(62, 55, 46);
     border-color: rgb(62, 55, 46);
     color: var(--sheet);
+}
+
+/* The setting up button, beside START and quieter than it. There is one
+   thing to press on this screen and it is not this one. */
+.button--quiet {
+    font-size: 22px;
+    letter-spacing: 4px;
+    color: var(--ink-2);
+    border-color: var(--hair);
+    padding: 20px 32px 20px 32px;
+    margin: 0 18px 0 0;
+}
+
+.button--quiet:hover {
+    border-color: var(--ink-1);
+    background-color: rgba(35, 31, 25, 0.06);
 }
 
 /* ------------------------------------------- the stars, now on the right

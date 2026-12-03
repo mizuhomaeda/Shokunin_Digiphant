@@ -64,7 +64,8 @@ public class ShokuninHud : MonoBehaviour
     VisualElement screen, screenStars;
     VisualElement title, topBlock, titleCheckRows;
     Label titleCheckStatus;
-    Button screenNext, screenHome, titleStart;
+    Button screenNext, screenHome, titleStart, titleNeutral;
+    DigiPhantCameraPreview preview;
     Label toastLine, servedLabel, getaLabel, timeLabel, meterCaption, hintLine, bubbleLine;
     Label screenKicker, screenTitle, screenNote, screenCountdown;
     Label screenPlates, screenFish, screenGerms, screenMice;
@@ -119,6 +120,27 @@ public class ShokuninHud : MonoBehaviour
         meter = GetComponent<ShokuninMeter>();
         document = GetComponent<UIDocument>();
         tracking = FindAnyObjectByType<DigiPhantController>();
+
+        // The tracking panel is a black band down the left of the screen and
+        // the camera preview puts itself in a corner whenever that band is
+        // hidden. Both are off to begin with, so the screen is the game. P
+        // brings the panel back and V the preview alone, for the times
+        // something has to be changed or looked at.
+        //
+        // Two of its settings never change for this game and are set here
+        // rather than clicked every time: the camera is the input, and
+        // nobody's feet are ever going to be in frame. The number of players
+        // is left alone, because one person testing alone is the normal case
+        // right up until the day it is three.
+        if (tracking != null)
+        {
+            tracking.showControls = false;
+            tracking.SetUpperBodyOnly(true);
+            tracking.SetInputMode(InputMode.Camera);
+
+            preview = tracking.GetComponent<DigiPhantCameraPreview>();
+            if (preview != null) preview.showPreview = false;
+        }
 
         game.StarLost += OnStarLost;
         game.PlateServed += pieces => Say(pieces + " SERVED", "good");
@@ -300,6 +322,18 @@ public class ShokuninHud : MonoBehaviour
         title.pickingMode = PickingMode.Position;
         titleStart.clicked += OnStart;
 
+        // The one piece of setting up that is still a button. Pressed again
+        // while the count is running, it stops it, because ten seconds of
+        // holding a pose you have already given up on is a long time.
+        titleNeutral = root.Q<Button>("title-neutral");
+        if (titleNeutral != null)
+            titleNeutral.clicked += () =>
+            {
+                if (tracking == null) return;
+                if (tracking.CalibrationPending) tracking.CancelCalibrationCountdown();
+                else tracking.BeginCalibrationCountdown(Time.realtimeSinceStartup);
+            };
+
         // The motion check, in the order a group would work through it: is the
         // camera on, can it see us, has neutral been set, and only then the
         // individual moves. A line out of that order sends somebody looking
@@ -347,6 +381,17 @@ public class ShokuninHud : MonoBehaviour
     void Update()
     {
         if (!Build() || root == null) return;
+
+#if ENABLE_LEGACY_INPUT_MANAGER
+        if (tracking != null && Input.GetKeyDown(KeyCode.P))
+        {
+            tracking.showControls = !tracking.showControls;
+            if (preview != null) preview.showPreview = tracking.showControls;
+        }
+
+        if (preview != null && Input.GetKeyDown(KeyCode.V))
+            preview.showPreview = !preview.showPreview;
+#endif
 
         root.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
         if (!show) return;
@@ -777,6 +822,14 @@ public class ShokuninHud : MonoBehaviour
         // was not moving, so P2's strip says which of the two it is.
         if (moves[1] != null) moves[1].onText = swept ? "SWEEP SEEN" : "OPEN HAND";
         Light(moves[1], openHand || swept, now);
+
+        // The button says what pressing it will do, which during the count
+        // is stop it.
+        if (titleNeutral != null)
+            titleNeutral.text = tracking.CalibrationPending
+                              ? "HOLD STILL"
+                              : tracking.IsCalibrated ? "SET NEUTRAL POSE AGAIN"
+                                                      : "SET NEUTRAL POSE";
 
         titleCheckStatus.text =
             !onCamera ? "Camera mode is off. Choose Camera in the panel on the left."

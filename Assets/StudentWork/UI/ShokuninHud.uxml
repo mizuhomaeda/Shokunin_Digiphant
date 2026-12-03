@@ -380,7 +380,17 @@
                     <ui:VisualElement class="title__foot">
                         <ui:Label name="title-brief" text="A mistake costs you time. A mouse reaching the food costs you a star, and five lost stars close the shop." class="title__stake" />
                         <ui:VisualElement class="title__startcol">
-                            <ui:Button name="title-start" text="START" class="button button--primary button--wide" />
+                            <ui:VisualElement class="title__buttons">
+                                <!--
+                                The one piece of setting up that still needs a
+                                button. Everything else the tracking panel
+                                does is either always the same or is a key,
+                                and the panel itself is off until somebody
+                                presses P for it.
+                                -->
+                                <ui:Button name="title-neutral" text="SET NEUTRAL POSE" class="button button--quiet" />
+                                <ui:Button name="title-start" text="START" class="button button--primary button--wide" />
+                            </ui:VisualElement>
                             <ui:Label text="TAKE YOUR PLACES FIRST" class="title__note" />
                         </ui:VisualElement>
                     </ui:VisualElement>
