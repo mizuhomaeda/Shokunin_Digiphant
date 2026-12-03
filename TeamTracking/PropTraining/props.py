@@ -58,7 +58,7 @@ def main():
     parser.add_argument('--camera', type=int, default=0, help='same index you pass to bridge.py')
     # bridge.py already uses 5055 to 5057.
     parser.add_argument('--port', type=int, default=5060)
-    parser.add_argument('--threshold', type=float, default=0.7,
+    parser.add_argument('--threshold', type=float, default=0.6,
                         help='guesses below this confidence count as none')
     parser.add_argument('--frames', type=int, default=6,
                         help='how many frames in a row a label must win before the game is told; '
