@@ -87,7 +87,10 @@ public class ShokuninTestPanel : MonoBehaviour
         // P3 is not a real player yet, so the panel holds up whatever the
         // station is waiting for. Without this the grinding and the floating
         // food never start, because they only run once the prop is up.
-        if (game.Waiting == ShokuninGame.Pending.None) game.HoldProp(game.NeededProp);
+        // Stands aside while props.py is sending, or it would overwrite P3's
+        // real prop with the right answer every frame.
+        if (game.Waiting == ShokuninGame.Pending.None && !CameraHasProps())
+            game.HoldProp(game.NeededProp);
 
 // The four things a press can be, in the order the panel lists them, on
         // four keys next to each other. They were on S, Space, A and F, which
@@ -150,6 +153,12 @@ public class ShokuninTestPanel : MonoBehaviour
         }
 
         GUILayout.EndArea();
+    }
+
+    bool CameraHasProps()
+    {
+        var props = GetComponent<ShokuninPropInput>();
+        return props != null && props.IsLive;
     }
 
     /// <summary>
