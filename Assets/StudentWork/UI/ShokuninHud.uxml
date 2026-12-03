@@ -386,7 +386,7 @@
                                     <ui:Label text="SHOW A TOOL" class="title__move" />
                                     <ui:VisualElement name="move-check-2" class="move-check" picking-mode="Ignore">
                                         <ui:VisualElement class="move-check__dot" picking-mode="Ignore" />
-                                        <ui:Label name="move-state-2" text="TRY IT" class="move-check__text" />
+                                        <ui:Label name="move-state-2" text="STEP INTO P3 ZONE" class="move-check__text" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>
                                 <ui:Label text="the one the station asks for" class="title__label" />

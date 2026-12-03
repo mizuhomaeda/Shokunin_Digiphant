@@ -10,7 +10,7 @@ public sealed class ShokuninTrunkInput : MonoBehaviour
 {
     const float SwingDuration = 0.38f;
     const float EyeReactionDuration = 0.52f;
-    const float HandOcclusionGrace = 0.25f;
+    const float HandOcclusionGrace = 0.4f;
 
     readonly Transform[] trunk = new Transform[7];
     readonly Quaternion[] basePose = new Quaternion[7];
@@ -83,7 +83,7 @@ public sealed class ShokuninTrunkInput : MonoBehaviour
     {
         // Existing kitchen scenes can still be saved with the solo default.
         if (tracking != null && tracking.performerCount == 1)
-            tracking.SetPerformerCount(2);
+            tracking.SetPerformerCount(3);
     }
 
     void OnDisable()
@@ -132,8 +132,7 @@ public sealed class ShokuninTrunkInput : MonoBehaviour
         if (tracking == null) return;
         int performer = tracking.TrunkPerformer;
         float now = Time.realtimeSinceStartup;
-        if (performer == 0 || !tracking.IsCalibrated ||
-            tracking.inputMode != InputMode.Camera || !tracking.IsTracked(performer, now))
+        if (performer == 0 || !tracking.IsCalibrated || tracking.inputMode != InputMode.Camera)
         {
             if (handPerformer != 0) ResetHandGesture();
             return;
@@ -164,8 +163,8 @@ public sealed class ShokuninTrunkInput : MonoBehaviour
             }
             lastHandSeen[i] = now;
             fistFrames[i] = hand.IsSwatFist ? Mathf.Min(fistFrames[i] + 1, 2) : 0;
-            if (fistFrames[i] == 2) armedHands[i] = true;
-            if (!armedHands[i] || !hand.IsOpenPalm) continue;
+            if (hand.IsClosedFist || fistFrames[i] == 2) armedHands[i] = true;
+            if (!armedHands[i] || !hand.IsSwatOpenHand) continue;
             armedHands[i] = false;
             opened = true;
         }

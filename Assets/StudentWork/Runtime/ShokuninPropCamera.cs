@@ -12,8 +12,7 @@ using UnityEngine;
 /// terminal, its packets are seen first and nothing is started, so the old
 /// way of running it still works.
 ///
-/// Like the bridge, this only happens in the Unity editor. macOS has to have
-/// given Unity itself permission to use the camera.
+/// In the Unity editor it reads the existing tracking bridge's webcam frames.
 /// </summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(ShokuninPropInput))]
@@ -22,9 +21,7 @@ public sealed class ShokuninPropCamera : MonoBehaviour
     [Tooltip("Start props.py automatically when Play starts.")]
     public bool autoStart = true;
 
-    // Long enough for the bridge, which Unity starts after one second, to
-    // have opened the camera first. Two programs reaching for the webcam at
-    // the same instant is the one case where sharing it can fail.
+    // Give an existing prop process a chance to send its first packet.
     const float StartDelay = 2.5f;
 
     ShokuninPropInput input;
@@ -97,8 +94,10 @@ public sealed class ShokuninPropCamera : MonoBehaviour
         {
             lock (outputLock) output = "";
             // The working directory makes every argument a fixed name or a number.
+            var tracking = FindAnyObjectByType<DigiPhant.DigiPhantController>();
+            int framePort = (tracking != null ? tracking.port : 5055) + 3;
             var info = new ProcessStartInfo(python,
-                "-u props.py --no-preview --port " + ShokuninPropInput.Port)
+                "-u props.py --no-preview --port " + ShokuninPropInput.Port + " --frame-port " + framePort)
             {
                 WorkingDirectory = folder, UseShellExecute = false, CreateNoWindow = true,
                 RedirectStandardOutput = true, RedirectStandardError = true

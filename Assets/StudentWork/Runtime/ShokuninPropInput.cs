@@ -26,12 +26,16 @@ public sealed class ShokuninPropInput : MonoBehaviour
     const float SilenceLimit = 1.0f;
 
     ShokuninGame game;
+    DigiPhant.DigiPhantController tracking;
     UdpClient socket;
     float lastPacket = -1000f;
     ShokuninGame.Prop seen = ShokuninGame.Prop.None;
 
     /// <summary>True while props.py is running and sending labels.</summary>
     public bool IsLive => Time.unscaledTime - lastPacket < SilenceLimit;
+    bool HasPropPlayer => tracking == null || tracking.performerCount != 3 ||
+        tracking.IsTracked(3, Time.realtimeSinceStartup);
+    public bool ControlsProps => IsLive && HasPropPlayer;
 
     /// <summary>What the camera currently says P3 is holding.</summary>
     public ShokuninGame.Prop Seen => seen;
@@ -58,7 +62,11 @@ public sealed class ShokuninPropInput : MonoBehaviour
             game.gameObject.AddComponent<ShokuninPropInput>();
     }
 
-    void Awake() => game = GetComponent<ShokuninGame>();
+    void Awake()
+    {
+        game = GetComponent<ShokuninGame>();
+        tracking = FindAnyObjectByType<DigiPhant.DigiPhantController>();
+    }
 
     void OnEnable()
     {
@@ -83,7 +91,7 @@ public sealed class ShokuninPropInput : MonoBehaviour
     void Update()
     {
         ReadPackets();
-        if (!IsLive) return;
+        if (!ControlsProps) return;
 
         // The chair is a one-off action rather than something held, so it is
         // only sent when the label first turns to chair. Sending it every
@@ -125,6 +133,12 @@ public sealed class ShokuninPropInput : MonoBehaviour
         lastPacket = Time.unscaledTime;
         Score = packet.score;
         if (!wasLive) Debug.Log("[Shokunin] Prop camera connected");
+
+        if (!HasPropPlayer)
+        {
+            seen = ShokuninGame.Prop.None;
+            return;
+        }
 
         if (prop == seen) return;
         seen = prop;

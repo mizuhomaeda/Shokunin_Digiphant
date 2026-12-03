@@ -158,7 +158,7 @@ public class ShokuninTestPanel : MonoBehaviour
     bool CameraHasProps()
     {
         var props = GetComponent<ShokuninPropInput>();
-        return props != null && props.IsLive;
+        return props != null && props.ControlsProps;
     }
 
     /// <summary>

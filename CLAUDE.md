@@ -141,8 +141,8 @@ nothing in that list that spikes on a clap or a jump, which is a known gap.
 `TryReadMovement` returns false until the performer has pressed Set neutral
 pose, and the value it gives is the difference from that neutral pose.
 
-The camera bridge will not run from inside Unity, because macOS will not give
-Unity the camera. It has to be started from a terminal:
+Unity starts the camera bridge in Play mode. Allow Unity camera access if
+macOS asks. If automatic startup fails, the terminal command is a fallback:
 
 ```bash
 cd DigiPhantStarter/Tracking && .venv/bin/python bridge.py
