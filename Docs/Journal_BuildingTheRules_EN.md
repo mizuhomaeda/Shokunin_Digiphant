@@ -158,3 +158,16 @@ The game is finished apart from the three players' inputs. Five stages, a start 
 What is left is not building. P2's trunk gesture exists and does not fire, for a reason we could write down and hand over: the open hand test fails partway through the sweep, which empties the sample history the motion test needs. P1's clap and P3's props have no detector yet. After those land there are two things left, and only one of them is work. Adding each new component to the menu command that builds the scene is a line each. The other is balance, and that one needs three people in a room.
 
 [VIDEO]
+
+## P1 clap handoff
+
+December 3, 2026
+
+- **Register P1.** During the neutral countdown, P1 shows an open palm with their face visible. The webcam overlays for P1 turn purple. One hand is enough. P2 still uses a fist to register in solo mode and opens that fist to swat.
+- **Test the clap.** Once neutral is saved, curl the four fingers of either hand inward. The thumb can stay out. Curling both hands together counts as one clap. Open the same hand again before repeating. The title screen switches from **P1 open hand** to **P1 clap success** and back. **P1 clap hands seen** stays unchecked until the first real clap. The tracking panel shows the running count and how many fingers it sees curling on each hand.
+- **Play the meter.** P1's curl stops the moving marker on cutting, wasabi, tuna drops, and serving. A clear curl is processed on its first detected camera frame, before the marker advances for that Unity frame. Green fills at least 30 percent of each timing bar and matches the hit window. The bar stays at the same height when NIGIRI switches from wasabi to tuna.
+- **Read the result.** Green completes the action and flashes neon-green stars with **SUCCESS!!**. Yellow shows a sad face with **SO CLOSE!**. Red shows an angry face with **TRY AGAIN**. Yellow and red hold the marker for one second and then resume at the same spot with the same piece and target. The developer panel's **CLAP** button uses the same meter and drop logic.
+- **Read the stage total.** **P1 CLAPS** appears below the other end-of-stage stats. It counts detected claps during that stage, including missed attempts, and excludes title-screen practice.
+- **Play with P2.** Mouse attacks are back on. P2's open-hand swat still knocks away one mouse in range. In a solo P1 test, use **T** to swat.
+
+After pulling, copy `TeamTracking/bridge.py` to `DigiPhantStarter/Tracking/bridge.py`. Stop any bridge started in Terminal, then restart Play so Unity loads the updated copy. No scene rebuild is required for an already playable kitchen.

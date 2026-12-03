@@ -182,6 +182,23 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
+        <ui:VisualElement name="meter-success" class="meter-success" picking-mode="Ignore">
+            <ui:VisualElement name="meter-success-glow" class="meter-success__glow" picking-mode="Ignore" />
+            <ui:VisualElement class="meter-success__stars" picking-mode="Ignore">
+                <ui:VisualElement class="meter-success__star meter-success__star--left" picking-mode="Ignore" />
+                <ui:VisualElement class="meter-success__star meter-success__star--main" picking-mode="Ignore" />
+                <ui:VisualElement class="meter-success__star meter-success__star--right" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement class="meter-success__face" picking-mode="Ignore">
+                <ui:VisualElement class="meter-success__eye meter-success__eye--left" picking-mode="Ignore" />
+                <ui:VisualElement class="meter-success__eye meter-success__eye--right" picking-mode="Ignore" />
+                <ui:VisualElement class="meter-success__brow meter-success__brow--left" picking-mode="Ignore" />
+                <ui:VisualElement class="meter-success__brow meter-success__brow--right" picking-mode="Ignore" />
+                <ui:VisualElement class="meter-success__mouth" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:Label name="meter-success-text" text="SUCCESS!!" class="meter-success__text" picking-mode="Ignore" />
+        </ui:VisualElement>
+
         <!-- What the players have to do right now, in one line. -->
         <ui:VisualElement name="hint" class="hint" picking-mode="Ignore">
             <ui:Label name="hint-line" text="" class="hint__line" />
@@ -239,6 +256,10 @@
                         <ui:VisualElement class="screen__row" picking-mode="Ignore">
                             <ui:Label text="MICE THAT GOT THROUGH" class="screen__label" />
                             <ui:Label name="screen-mice" text="0" class="screen__value" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="screen__row" picking-mode="Ignore">
+                            <ui:Label text="CLAPS" class="screen__label" />
+                            <ui:Label name="screen-claps" text="0" class="screen__value" />
                         </ui:VisualElement>
                     </ui:VisualElement>
 
