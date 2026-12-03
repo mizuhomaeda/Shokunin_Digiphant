@@ -190,7 +190,7 @@ namespace DigiPhant
             var p2 = new Rect(divider.xMax, p1.y, zoneWidth, captionHeight);
             GUI.color = new Color(0.22f, 0.08f, 0.32f, 0.92f);
             GUI.DrawTexture(p1, Texture2D.whiteTexture);
-            GUI.color = new Color(0.04f, 0.25f, 0.16f, 0.92f);
+            GUI.color = new Color(0.08f, 0.27f, 0.63f, 0.92f);
             GUI.DrawTexture(p2, Texture2D.whiteTexture);
             GUI.color = previous;
 
