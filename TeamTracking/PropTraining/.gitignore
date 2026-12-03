@@ -1,0 +1,5 @@
+# Training photos show people's faces and are large; they stay on the machine
+# that took them. Only the trained props_classifier.tflite is shared.
+props/
+props.zip
+props_classifier.previous.tflite
