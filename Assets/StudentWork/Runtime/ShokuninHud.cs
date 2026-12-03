@@ -868,9 +868,7 @@ if (tracking != null && ShokuninKey.Hit(ShokuninKey.Key.P))
         // The same performer ShokuninTrunkInput reads, so this panel cannot
         // report a hand that the trunk is not listening to.
         int who = tracking.TrunkPerformer;
-        bool fistSeen = receiving &&
-            ((tracking.TryGetHand(who, HandSide.Left, now, out var left) && left.IsClosedFist) ||
-             (tracking.TryGetHand(who, HandSide.Right, now, out var right) && right.IsClosedFist));
+        bool fistSeen = receiving && tracking.CountVisibleFists(who, now) > 0;
         int openGestures = trunkInput != null ? trunkInput.OpenGestureCount : 0;
         bool swept = receiving && openGestures > lastOpenGestureSeen;
         lastOpenGestureSeen = openGestures;
@@ -909,11 +907,14 @@ if (tracking != null && ShokuninKey.Hit(ShokuninKey.Key.P))
                               : tracking.IsCalibrated ? "SET NEUTRAL POSE AGAIN"
                                                       : "SET NEUTRAL POSE";
 
+        string neutralHint = people == 2
+            ? "P1: show an open palm in the left zone. P2 can join on the right."
+            : "Show one open palm to register P1.";
         titleCheckStatus.text =
             !onCamera ? "Camera mode is off. Choose Camera in the panel on the left."
           : !receiving ? "Waiting for bridge.py. Start it in a terminal, then come back."
-          : tracking.CalibrationPending ? "Hold your neutral pose with one open palm. " + holdLeft + " seconds left."
-          : !tracking.IsCalibrated ? "Set neutral pose and show one open palm to register P1."
+          : tracking.CalibrationPending ? $"{neutralHint} {holdLeft} seconds left."
+          : !tracking.IsCalibrated ? $"Set neutral pose. {neutralHint}"
           : clapSucceeded ? "P1 curl detected. Open your hand to try again."
           : tracking.ClapReady ? "P1 ready. Curl the four fingers inward, keeping your thumb relaxed."
           : tracking.ClapPerformer != 0 ? "Show an open hand to get ready for P1's curl."

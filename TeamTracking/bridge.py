@@ -118,6 +118,16 @@ def face_visible(pose):
                for i in (0, 2, 5, 9, 10))
 
 
+def split_zone_center(pose):
+    shoulders = (pose[11], pose[12])
+    if all(min(p.visibility, p.presence) >= .5 and 0 < p.x < 1 and 0 < p.y < 1 for p in shoulders):
+        left, right = shoulders
+        return (left.x + right.x) / 2, (left.y + right.y) / 2
+    if face_visible(pose):
+        return pose[0].x, pose[0].y
+    return None
+
+
 def hand_frame(hand, world_hand, wrist, is_open):
     """Build a compact landmark and gesture payload for one anatomical hand."""
     image = [(point.x, point.y, point.z) for point in hand]
@@ -178,7 +188,8 @@ class PalmSwipes:
                     elif min(point.visibility, point.presence) < .5:
                         # A close-up hand can be clear to the hand model even
                         # when the pose model cannot place its wrist.
-                        centre = shoulder_centre_x(pose)
+                        body = split_zone_center(pose)
+                        centre = body[0] if body is not None else shoulder_centre_x(pose)
                         offset = hand[0].x - centre
                         if abs(offset) < .35 and (offset >= 0) == (wrist == 15):
                             candidates.append((.35 + abs(offset), slot, wrist, hand_index))
@@ -358,17 +369,26 @@ class PerformerTracker:
 
     This is not biometric identity. Crossings/long occlusions may need manual reset.
     """
-    def __init__(self, count, max_distance=.20):
+    def __init__(self, count, max_distance=.20, split_roles=False):
         if count not in (1, 2, 3, 4):
             raise ValueError("Choose 1, 2, 3, or 4 people")
         self.count = count
         self.max_distance = max_distance
+        self.split_roles = split_roles and count == 2
         self.positions = None
 
     def reset(self):
         self.positions = None
 
     def assign(self, centers):
+        if self.split_roles:
+            # Unity mirrors the preview. Its left P1 zone is on the right
+            # in the raw frame. Leave a small buffer around the divider.
+            first = [i for i, center in enumerate(centers) if center[0] > .53]
+            second = [i for i, center in enumerate(centers) if center[0] < .47]
+            return {slot: matches[0] for slot, matches in ((1, first), (2, second))
+                    if len(matches) == 1}
+
         if self.positions is None:
             if len(centers) < self.count:
                 return {}
@@ -478,7 +498,7 @@ def main():
         running_mode=vision.RunningMode.VIDEO, num_hands=8,
         min_hand_detection_confidence=.4, min_hand_presence_confidence=.4,
         min_tracking_confidence=.5) if use_hands else None
-    tracker = PerformerTracker(args.people)
+    tracker = PerformerTracker(args.people, split_roles=True)
     camera = cv2.VideoCapture(args.camera)
     if not camera.isOpened():
         raise SystemExit('Camera could not open. Check permissions or try --camera 1.')
@@ -542,7 +562,7 @@ def main():
                     count = requested_count(data) if address == ('127.0.0.1', args.port) else None
                     if count is not None and count != args.people:
                         args.people = count
-                        tracker = PerformerTracker(count)
+                        tracker = PerformerTracker(count, split_roles=True)
                         palm_swipes.reset()
                         print(f'Unity selected {count} people. Reassigning; set neutral pose in Unity.')
                 ok, frame = camera.read()
@@ -559,9 +579,13 @@ def main():
                 rejected = []
                 for landmarks in result.pose_landmarks:
                     center, values, confidence = extract_features(landmarks, args.upper_body_only)
-                    if confidence[4] < .5:
+                    if tracker.split_roles:
+                        center = split_zone_center(landmarks)
+                    elif confidence[4] < .5:
+                        center = None
+                    if center is None:
                         rejected.append(confidence[4])
-                    if confidence[4] >= .5:
+                    else:
                         observations.append((center, values, confidence, landmarks, None))
                 # Hands go to bodies by shoulder position, so one hand is enough and
                 # an out-of-frame wrist cannot block the match.
@@ -573,7 +597,7 @@ def main():
                 # leaves a solo performer stuck at "waiting / lost" for good. Recover
                 # by reassigning when enough usable bodies are visible but none has
                 # been matched for a while.
-                if not assignments and len(observations) >= args.people:
+                if not tracker.split_roles and not assignments and len(observations) >= args.people:
                     if lost_since is None:
                         lost_since = time.monotonic()
                     elif time.monotonic() - lost_since > RECOVER_AFTER:
@@ -687,7 +711,7 @@ def main():
                         cv2.putText(frame, f'P{performer} {side}', points[0],
                                     cv2.FONT_HERSHEY_SIMPLEX, .55, color, 2, cv2.LINE_AA)
                 message = f'{len(assignments)}/{args.people} assigned' if args.no_window else f'{len(assignments)}/{args.people} assigned | R: reassign | Q: quit'
-                if tracker.positions is None:
+                if not tracker.split_roles and tracker.positions is None:
                     message = f'Waiting for {args.people} visible people' if args.no_window else f'Stand side by side: waiting for {args.people} visible people | Q: quit'
                 cv2.putText(frame, message, (12, 26), cv2.FONT_HERSHEY_SIMPLEX, .55, (255, 255, 255), 2)
                 now = time.monotonic()
