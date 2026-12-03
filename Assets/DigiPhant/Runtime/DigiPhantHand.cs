@@ -42,6 +42,21 @@ namespace DigiPhant
         public HandSide Side => (HandSide)frame.side;
         public bool IsOpenPalm => frame.openPalm;
         public bool IsClosedFist => frame.closedFist;
+        public bool IsSwatFist
+        {
+            get
+            {
+                if (IsClosedFist) return true;
+                if (IsOpenPalm || IsPinching) return false;
+                int curled = 0;
+                for (int finger = (int)HandFinger.Index; finger <= (int)HandFinger.Pinky; finger++)
+                {
+                    var bend = GetFingerBendDegrees((HandFinger)finger);
+                    if (bend.y + bend.z >= 52f || bend.x >= 60f) curled++;
+                }
+                return curled >= 3;
+            }
+        }
         public bool IsPinching => frame.pinching;
         public bool HasWorldLandmarks => frame.world != null;
         public long SwipeId => frame.swipeId;

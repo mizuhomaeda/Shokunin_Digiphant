@@ -165,6 +165,40 @@ namespace DigiPhant
             var size = new Vector2(texture.width * scale, texture.height * scale);
             var fitted = new Rect(picture.center - size * .5f, size);
             GUI.DrawTextureWithTexCoords(fitted, texture, new Rect(1f, 0f, -1f, 1f));
+            if (controller != null && controller.performerCount == 2) DrawPlayerZones(fitted);
+        }
+
+        void DrawPlayerZones(Rect picture)
+        {
+            // Match the bridge's buffer around the center of the mirrored feed.
+            float buffer = picture.width * .03f;
+            float zoneWidth = picture.width * .5f - buffer;
+            var divider = new Rect(picture.center.x - buffer, picture.y, buffer * 2f, picture.height);
+            Color previous = GUI.color;
+            GUI.color = new Color(0.05f, 0.05f, 0.08f, 0.58f);
+            GUI.DrawTexture(divider, Texture2D.whiteTexture);
+            const float captionHeight = 20f;
+            var p1 = new Rect(picture.x, picture.yMax - captionHeight, zoneWidth, captionHeight);
+            var p2 = new Rect(divider.xMax, p1.y, zoneWidth, captionHeight);
+            GUI.color = new Color(0.22f, 0.08f, 0.32f, 0.92f);
+            GUI.DrawTexture(p1, Texture2D.whiteTexture);
+            GUI.color = new Color(0.04f, 0.25f, 0.16f, 0.92f);
+            GUI.DrawTexture(p2, Texture2D.whiteTexture);
+            GUI.color = previous;
+
+            var label = new GUIStyle(GUI.skin.label)
+            {
+                alignment = TextAnchor.MiddleCenter,
+                fontStyle = FontStyle.Bold,
+                fontSize = 11
+            };
+            label.normal.textColor = Color.white;
+            float now = Time.realtimeSinceStartup;
+            GUI.Label(p1, controller.IsTracked(1, now) ? "P1 · CLAP · SEEN" : "P1 · STEP LEFT", label);
+            string p2Status = !controller.IsTracked(2, now) ? "P2 · STEP RIGHT"
+                : controller.CountVisibleFists(2, now) > 0 ? "P2 · FIST SEEN"
+                : "P2 · SHOW FIST";
+            GUI.Label(p2, p2Status, label);
         }
 
         public void DrawInline(float width)

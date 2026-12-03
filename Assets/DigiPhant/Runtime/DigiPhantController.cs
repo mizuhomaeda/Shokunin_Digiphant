@@ -69,9 +69,11 @@ namespace DigiPhant
         public int ClapCount { get; private set; }
         public int TotalClaps { get; private set; }
         public event Action ClapDetected;
+        public event Action<float> NeutralCalibrated;
         public bool ClapReady => IsCalibrated && (clapArmed[0] || clapArmed[1]);
         public bool ClapSucceeded => IsCalibrated && clapSuccessHands != 0;
         public int TrunkPerformer => performerCount == 1 ? (ClapPerformer == 1 ? 0 : 1)
+            : performerCount == 2 && RequirePalmCalibration && ClapPerformer == 0 ? 0
             : ClapPerformer == 2 ? 1 : 2;
         float calibrationDeadline = -1;
         public bool CalibrationPending => calibrationDeadline >= 0;
@@ -80,6 +82,7 @@ namespace DigiPhant
         readonly float[,] neutral = new float[4, FeatureCount];
         readonly int[] openPalmCount = new int[4];
         readonly bool[] faceVisible = new bool[4];
+        readonly bool[] performerSeen = new bool[4];
         readonly long[] palmSwipeId = new long[4];
         readonly int[] palmSwipeDirection = new int[4];
         readonly long[] consumedPalmSwipe = new long[4];
@@ -224,6 +227,7 @@ namespace DigiPhant
             {
                 int i = p.slot - 1;
                 lastSeen[i] = now;
+                performerSeen[i] = true;
                 openPalmCount[i] = Mathf.Clamp(p.openPalmCount, 0, 2);
                 faceVisible[i] = p.faceVisible;
                 if (p.palmSwipeId > 0 && (p.palmSwipeDirection == -1 || p.palmSwipeDirection == 1))
@@ -295,6 +299,7 @@ namespace DigiPhant
         {
             int i = slot - 1;
             if (i < 0 || i >= 4 || now - lastSeen[i] > trackingTimeout) return false;
+            if (performerCount == 2) return performerSeen[i];
             for (int k = 0; k < FeatureCount; k++) if (confidence[i, k] >= minimumConfidence) return true;
             return false;
         }
@@ -339,6 +344,7 @@ namespace DigiPhant
         {
             Array.Clear(openPalmCount, 0, openPalmCount.Length);
             Array.Clear(faceVisible, 0, faceVisible.Length);
+            Array.Clear(performerSeen, 0, performerSeen.Length);
             Array.Clear(palmSwipeId, 0, palmSwipeId.Length);
             Array.Clear(palmSwipeDirection, 0, palmSwipeDirection.Length);
             Array.Clear(hands, 0, hands.Length);
@@ -381,7 +387,9 @@ namespace DigiPhant
             InvalidateCalibration();
             ResetControls();
             calibrationDeadline = now + 10;
-            Status = "Get into your neutral pose and hold still.";
+            Status = RequirePalmCalibration && performerCount == 2
+                ? "P1: show an open palm in the left zone. P2 can join on the right."
+                : "Get into your neutral pose and hold still.";
         }
         public void CancelCalibrationCountdown()
         {
@@ -396,11 +404,11 @@ namespace DigiPhant
         }
         public void Calibrate() => CalibrateAt(Time.realtimeSinceStartup);
 
-        int CountVisibleFists(int performer, float now)
+        internal int CountVisibleFists(int performer, float now)
         {
             int count = 0;
             for (int side = 0; side < 2; side++)
-                if (TryGetHand(performer, (HandSide)side, now, out var hand) && hand.IsClosedFist)
+                if (TryGetHand(performer, (HandSide)side, now, out var hand) && hand.IsSwatFist)
                     count++;
             return count;
         }
@@ -408,18 +416,30 @@ namespace DigiPhant
         public bool CalibrateAt(float now)
         {
             calibrationDeadline = -1;
+            bool splitRoles = RequirePalmCalibration && performerCount == 2;
             if (RequirePalmCalibration)
             {
                 // The countdown has ended, but the detected role is still needed to validate this frame.
                 bool soloP1 = performerCount == 1 && p1NeutralSlot == 1;
                 int performer = performerCount == 1 || p1NeutralSlot == 2 ? 1 : 2;
-                bool handVisible = soloP1 ? openPalmCount[0] > 0
-                    : openPalmCount[performer - 1] > 0 || CountVisibleFists(performer, now) > 0;
-                if (!IsTracked(performer, now) || !faceVisible[performer - 1] || !handVisible)
+                if (splitRoles)
                 {
-                    Status = soloP1 ? "P1 calibration needs your face and one open palm."
-                        : "P2 trunk calibration needs your face and one visible fist or open palm.";
-                    return false;
+                    if (p1NeutralSlot != 1 || !HasClapNeutralPose(1, now))
+                    {
+                        Status = "Neutral needs P1's face and an open palm in the left zone. P2 is optional.";
+                        return false;
+                    }
+                }
+                else
+                {
+                    bool handVisible = soloP1 ? openPalmCount[0] > 0
+                        : openPalmCount[performer - 1] > 0 || CountVisibleFists(performer, now) > 0;
+                    if (!IsTracked(performer, now) || !faceVisible[performer - 1] || !handVisible)
+                    {
+                        Status = soloP1 ? "P1 calibration needs your face and one open palm."
+                            : "P2 trunk calibration needs your face and one visible fist or open palm.";
+                        return false;
+                    }
                 }
             }
 
@@ -427,12 +447,13 @@ namespace DigiPhant
             foreach (var c in controls)
             {
                 int i = c.performer - 1, k = (int)c.movement;
+                if (splitRoles && c.performer == 2) continue;
                 if (i < 0 || i >= performerCount || k < 0 || k >= DigiPhantController.FeatureCount ||
                     !IsTracked(c.performer, now) || confidence[i, k] < minimumConfidence)
                 { Status = "Calibration needs all assigned movements visible"; return false; }
             }
             var locomotion = GetComponent<DigiPhantLocomotion>();
-            if (locomotion != null && locomotion.isActiveAndEnabled && !locomotion.InputsVisible(now))
+            if (!splitRoles && locomotion != null && locomotion.isActiveAndEnabled && !locomotion.InputsVisible(now))
             { Status = "Calibration needs speed and steering inputs visible"; return false; }
             Array.Copy(values, neutral, values.Length);
             for (int i = 0; i < palmSwipeId.Length; i++)
@@ -447,7 +468,10 @@ namespace DigiPhant
             Array.Clear(openFingerReach, 0, openFingerReach.Length);
             // Only camera frames received after calibration can arm a clap.
             lastClapFrame = ReceivedFrames;
-            Status = "Neutral pose saved";
+            Status = !splitRoles ? "Neutral pose saved"
+                : CountVisibleFists(2, now) > 0 ? "Neutral pose saved. P1 and P2 ready."
+                : "Neutral pose saved. P1 ready. P2 can join on the right.";
+            NeutralCalibrated?.Invoke(now);
             return true;
         }
         public void ResetControls()
@@ -593,10 +617,10 @@ namespace DigiPhant
             if (p1NeutralSlot != 0) return;
 
             int candidate = 0;
-            for (int slot = 1; slot <= performerCount; slot++)
+            int lastCandidate = performerCount == 2 ? 1 : performerCount;
+            for (int slot = 1; slot <= lastCandidate; slot++)
             {
-                if (openPalmCount[slot - 1] == 0 || !faceVisible[slot - 1] ||
-                    !IsTracked(slot, now) || CountVisibleFists(slot, now) > 0) continue;
+                if (!HasClapNeutralPose(slot, now)) continue;
                 if (candidate != 0) return;
                 candidate = slot;
             }
@@ -612,6 +636,10 @@ namespace DigiPhant
                 nextCountRequest = 0;
             }
         }
+
+        bool HasClapNeutralPose(int performer, float now) =>
+            IsTracked(performer, now) && faceVisible[performer - 1] &&
+            openPalmCount[performer - 1] > 0 && CountVisibleFists(performer, now) == 0;
 
         void OnDisable() { calibrationDeadline = -1; StopReceiver(); GetComponent<DigiPhantLocomotion>()?.StopAnimation(); ResetControls(); }
         void OnGUI()
