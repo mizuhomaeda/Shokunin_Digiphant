@@ -421,6 +421,20 @@
                                 and the panel itself is off until somebody
                                 presses P for it.
                                 -->
+                                <!--
+                                The seconds left of the neutral pose count,
+                                set at the size of a number on the counter
+                                rather than at button size. A count nobody can
+                                read from where they are standing is the same
+                                as no count at all, and the players are two
+                                metres back from the screen with their hands
+                                in the air.
+
+                                It keeps its space when there is no count
+                                running, so starting one does not shunt the
+                                two buttons sideways.
+                                -->
+                                <ui:Label name="title-count" text="" class="title__count" picking-mode="Ignore" />
                                 <ui:Button name="title-neutral" text="SET NEUTRAL POSE" class="button button--quiet" />
                                 <ui:Button name="title-start" text="START" class="button button--primary button--wide" />
                             </ui:VisualElement>

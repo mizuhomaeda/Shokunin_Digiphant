@@ -13,6 +13,14 @@ namespace DigiPhant
         public bool autoStartBridge = true;
         [Range(0, 8)] public int cameraIndex;
         public bool showPreview = true;
+
+        // Where the preview sits when it is drawn on its own, in the same
+        // design pixels the game's display is laid out in, measured from the
+        // top left corner. It used to be pinned to the top right, which is
+        // where the clock and the plate counts are, so a preview left on
+        // during a round covered the two numbers the players need most. Under
+        // the stars on the left there is nothing to cover.
+        public Vector2 previewCorner = new Vector2(60f, 206f);
         public string Status { get; private set; } = "Starting camera...";
         public bool HasLiveFrame => texture != null && Time.realtimeSinceStartup - lastFrame < 2;
         public Texture2D PreviewTexture => HasLiveFrame ? texture : null;
@@ -194,7 +202,7 @@ namespace DigiPhant
             };
             label.normal.textColor = Color.white;
             float now = Time.realtimeSinceStartup;
-            GUI.Label(p1, controller.IsTracked(1, now) ? "P1 · CLAP · SEEN" : "P1 · STEP LEFT", label);
+            GUI.Label(p1, controller.IsTracked(1, now) ? "P1 · CURL · SEEN" : "P1 · STEP LEFT", label);
             string p2Status = !controller.IsTracked(2, now) ? "P2 · STEP RIGHT"
                 : controller.CountVisibleFists(2, now) > 0 ? "P2 · FIST SEEN"
                 : "P2 · SHOW FIST";
@@ -218,7 +226,13 @@ namespace DigiPhant
             if (!showPreview || (controller != null && controller.showControls)) return;
             float width = Mathf.Clamp(Screen.width * .27f, 180, 350);
             float height = width * .75f;
-            var box = new Rect(Screen.width - width - 12, 12, width, height + 85);
+            // The display is laid out against 1920x1080 and scaled to the
+            // window, so the corner is scaled the same way. Taken off the
+            // height alone, which is what the display's own scaling follows
+            // closely enough at the shapes this game is played at.
+            float scale = Screen.height / 1080f;
+            var box = new Rect(previewCorner.x * scale, previewCorner.y * scale,
+                               width, height + 85);
             GUI.Box(box, GUIContent.none);
             GUI.Label(new Rect(box.x + 10, box.y + 5, width - 20, 22), "CAMERA PREVIEW");
             var picture = new Rect(box.x + 8, box.y + 30, width - 16, height - 12);

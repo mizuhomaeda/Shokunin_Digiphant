@@ -68,6 +68,7 @@ public class ShokuninHud : MonoBehaviour
     VisualElement title, topBlock, titleCheckRows;
     Label titleCheckStatus;
     Button screenNext, screenHome, titleStart, titleNeutral;
+    Label titleCount;
 
     // When the neutral pose count is due to finish. The controller keeps its
     // own deadline private and has no reading for the time left, so the
@@ -280,6 +281,7 @@ public class ShokuninHud : MonoBehaviour
                                  ("title", title), ("title-start", titleStart),
                                  ("title-check-rows", titleCheckRows),
                                  ("title-check-status", titleCheckStatus),
+                                 ("title-count", titleCount),
                                  ("top", topBlock));
         if (missing != null)
         {
@@ -354,6 +356,7 @@ public class ShokuninHud : MonoBehaviour
         // The one piece of setting up that is still a button. Pressed again
         // while the count is running, it stops it, because ten seconds of
         // holding a pose you have already given up on is a long time.
+        titleCount = root.Q<Label>("title-count");
         titleNeutral = root.Q<Button>("title-neutral");
         if (titleNeutral != null)
             titleNeutral.clicked += () =>
@@ -901,9 +904,19 @@ if (tracking != null && ShokuninKey.Hit(ShokuninKey.Key.P))
         int holdLeft = neutralDeadline < 0 ? 0
                      : Mathf.Clamp(Mathf.CeilToInt(neutralDeadline - now), 0, (int)NeutralHold);
 
+        // The number is beside the button rather than inside it, at the size
+        // of a number on the counter. Inside the button it had to be button
+        // sized, which is too small to read from where the players stand.
+        bool counting = tracking.CalibrationPending && holdLeft > 0;
+        if (titleCount != null)
+        {
+            titleCount.text = counting ? holdLeft.ToString() : "";
+            titleCount.EnableInClassList("title__count--on", counting);
+        }
+
         if (titleNeutral != null)
             titleNeutral.text = tracking.CalibrationPending
-                              ? (holdLeft > 0 ? "HOLD STILL  " + holdLeft : "HOLD STILL")
+                              ? "HOLD STILL"
                               : tracking.IsCalibrated ? "SET NEUTRAL POSE AGAIN"
                                                       : "SET NEUTRAL POSE";
 

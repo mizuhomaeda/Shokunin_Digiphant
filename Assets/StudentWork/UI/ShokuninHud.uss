@@ -1271,6 +1271,27 @@
 
 /* The setting up button, beside START and quieter than it. There is one
    thing to press on this screen and it is not this one. */
+/* The neutral pose count, beside the button that starts it. It is set at
+   the size of a number on the counter, because it is read from where the
+   players stand and not from where the mouse is. Hidden rather than taken
+   out of the layout, so the row it shares with the two buttons is the same
+   width whether a count is running or not. */
+.title__count {
+    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Bold.ttf");
+    font-size: 52px;
+    letter-spacing: 1px;
+    color: var(--ink-1);
+    -unity-text-align: middle-right;
+    width: 86px;
+    margin: 0 22px 0 0;
+    padding: 0;
+    visibility: hidden;
+}
+
+.title__count--on {
+    visibility: visible;
+}
+
 .button--quiet {
     font-size: 22px;
     letter-spacing: 4px;
