@@ -492,10 +492,10 @@ if (tracking != null && ShokuninKey.Hit(ShokuninKey.Key.P))
         meterCaption.text = !live ? "WAITING FOR THE PROP"
             : near ? "SO CLOSE — TRY AGAIN"
             : retry ? "MISS — TRY AGAIN"
-            : dropMode ? "CLAP ON GREEN TO DROP"
+            : dropMode ? "CURL YOUR FINGERS ON GREEN TO DROP"
             : game.CurrentStep == ShokuninGame.Step.Roll
                 ? "STOP ON THE GREEN"
-                : "CLAP ON THE GREEN";
+                : "CURL YOUR FINGERS ON THE GREEN";
 
         if (!live && !dropMode) return;
 
