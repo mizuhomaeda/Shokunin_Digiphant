@@ -282,7 +282,6 @@
                             <ui:VisualElement class="title__seal" picking-mode="Ignore" />
                             <ui:Label text="SHOKUNIN" class="title__name" />
                         </ui:VisualElement>
-                        <ui:Label text="DIGIPHANT SUSHI" class="title__sub" />
                         <ui:VisualElement class="title__rule" picking-mode="Ignore" />
                     </ui:VisualElement>
 
@@ -294,7 +293,7 @@
                         of them are for. Without it the moves read as three
                         unrelated jobs rather than one production line.
                         -->
-                        <ui:Label text="ONE PLATE, LEFT TO RIGHT" class="title__caption" />
+                        <ui:Label text="Make the sushi, and keep the mice off it." class="title__tagline" />
                         <ui:VisualElement class="title__cap-rule" picking-mode="Ignore" />
 
                         <ui:VisualElement class="title__three" picking-mode="Ignore">
@@ -334,42 +333,42 @@
                         player's own motion check. It says TRY IT until the
                         camera sees the move and SEEN once it has.
                         -->
-                        <ui:Label text="WHAT YOUR HANDS DO" class="title__caption" />
+                        <ui:Label text="WHAT YOU DO" class="title__caption" />
                         <ui:VisualElement class="title__cap-rule" picking-mode="Ignore" />
 
                         <ui:VisualElement class="title__three" picking-mode="Ignore">
                             <ui:VisualElement class="title__one" picking-mode="Ignore">
                                 <ui:VisualElement class="title__gfx" picking-mode="Ignore">
-                                    <ui:Label text="P1" class="title__badge title__badge--light" />
+                                    <ui:Label text="P1" class="title__who" />
                                     <ui:Label text="CLAP" class="title__move" />
-                                    <ui:Label text="when the marker is on the green" class="title__when" />
                                     <ui:VisualElement name="move-check-0" class="move-check" picking-mode="Ignore">
                                         <ui:VisualElement class="move-check__dot" picking-mode="Ignore" />
                                         <ui:Label name="move-state-0" text="TRY IT" class="move-check__text" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>
+                                <ui:Label text="when the marker is on the green" class="title__label" />
                             </ui:VisualElement>
                             <ui:VisualElement class="title__one" picking-mode="Ignore">
                                 <ui:VisualElement class="title__gfx" picking-mode="Ignore">
-                                    <ui:Label text="P2" class="title__badge title__badge--light" />
+                                    <ui:Label text="P2" class="title__who" />
                                     <ui:Label text="MAKE A FIST" class="title__move" />
-                                    <ui:Label text="then open it, to swat the mice" class="title__when" />
                                     <ui:VisualElement name="move-check-1" class="move-check" picking-mode="Ignore">
                                         <ui:VisualElement class="move-check__dot" picking-mode="Ignore" />
                                         <ui:Label name="move-state-1" text="TRY IT" class="move-check__text" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>
+                                <ui:Label text="then open it, to swat the mice" class="title__label" />
                             </ui:VisualElement>
                             <ui:VisualElement class="title__one" picking-mode="Ignore">
                                 <ui:VisualElement class="title__gfx" picking-mode="Ignore">
-                                    <ui:Label text="P3" class="title__badge title__badge--light" />
+                                    <ui:Label text="P3" class="title__who" />
                                     <ui:Label text="SHOW A TOOL" class="title__move" />
-                                    <ui:Label text="the one the station asks for" class="title__when" />
                                     <ui:VisualElement name="move-check-2" class="move-check" picking-mode="Ignore">
                                         <ui:VisualElement class="move-check__dot" picking-mode="Ignore" />
                                         <ui:Label name="move-state-2" text="TRY IT" class="move-check__text" />
                                     </ui:VisualElement>
                                 </ui:VisualElement>
+                                <ui:Label text="the one the station asks for" class="title__label" />
                             </ui:VisualElement>
                         </ui:VisualElement>
 
@@ -391,7 +390,7 @@
                     </ui:VisualElement>
 
                     <ui:VisualElement class="title__foot">
-                        <ui:Label name="title-brief" text="A mistake costs you time. A mouse reaching the food costs you a star, and five lost stars close the shop." class="title__stake" />
+                        <ui:Label text="H SHOWS THE KEY LIST" class="title__keys" />
                         <ui:VisualElement class="title__startcol">
                             <ui:VisualElement class="title__buttons">
                                 <!--
@@ -404,8 +403,6 @@
                                 <ui:Button name="title-neutral" text="SET NEUTRAL POSE" class="button button--quiet" />
                                 <ui:Button name="title-start" text="START" class="button button--primary button--wide" />
                             </ui:VisualElement>
-                            <ui:Label text="TAKE YOUR PLACES FIRST" class="title__note" />
-                            <ui:Label text="H SHOWS THE KEY LIST" class="title__keys" />
                         </ui:VisualElement>
                     </ui:VisualElement>
 

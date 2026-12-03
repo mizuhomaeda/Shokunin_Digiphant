@@ -716,14 +716,6 @@
     padding: 0;
 }
 
-.title__sub {
-    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Medium.ttf");
-    font-size: 20px;
-    letter-spacing: 11px;
-    color: var(--ink-3);
-    margin: 10px 0 0 0;
-    padding: 0;
-}
 
 .title__rule {
     width: 100%;
@@ -750,6 +742,18 @@
    the same height whether it runs to one line or two, so the two rows line up
    with each other instead of nearly lining up.
 */
+/* The one line on the screen that says what the game is. It is a sentence,
+   so it is set as one: sentence case, no tracking, and large enough to be
+   the first thing read after the name. */
+.title__tagline {
+    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Medium.ttf");
+    font-size: 34px;
+    color: var(--ink-2);
+    width: 100%;
+    margin: 0;
+    padding: 0;
+}
+
 .title__caption {
     -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-SemiBold.ttf");
     font-size: 22px;
@@ -796,12 +800,26 @@
 /* A move: the picture on slate, because a move is something somebody does.
    The hands are drawn in white, and a white hand on pale paper has no shape
    at this size, which is the other half of the reason. */
+/* A move box is a step tile in slate: the same size, the same padding, and
+   the line underneath it written the same way. What is inside it is words
+   rather than a picture, so the words start at the top left corner the way
+   words do, and the camera's answer sits in the bottom left. */
 .title__gfx {
-    height: 204px;
+    height: 148px;
     background-color: var(--slate);
-    align-items: center;
-    justify-content: center;
-    padding: 26px 24px 46px 24px;
+    align-items: flex-start;
+    justify-content: flex-start;
+    padding: 18px 20px 18px 20px;
+}
+
+/* The player this box belongs to. */
+.title__who {
+    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-SemiBold.ttf");
+    font-size: 22px;
+    letter-spacing: 3px;
+    color: var(--on-slate-3);
+    margin: 0;
+    padding: 0;
 }
 
 /* The three food pictures. They are drawn as flat shapes in Docs/Icons and
@@ -833,26 +851,16 @@
    that player is standing. */
 .title__move {
     -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Bold.ttf");
-    font-size: 38px;
+    font-size: 36px;
     letter-spacing: 2px;
     color: var(--on-slate-1);
     white-space: normal;
-    -unity-text-align: middle-center;
-    margin: 0;
+    margin: 6px 0 0 0;
     padding: 0;
 }
 
 /* What the move is for. A move with no reason attached is a move people do
    once and then stop doing. */
-.title__when {
-    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Medium.ttf");
-    font-size: 26px;
-    color: var(--on-slate-2);
-    white-space: normal;
-    -unity-text-align: middle-center;
-    margin: 12px 0 0 0;
-    padding: 0;
-}
 
 .title__badge {
     position: absolute;
@@ -897,7 +905,7 @@
     bottom: 0;
     flex-direction: row;
     align-items: center;
-    padding: 0 18px 14px 18px;
+    padding: 0 20px 18px 20px;
 }
 
 .move-check__dot {
@@ -953,7 +961,6 @@
 .title__check {
     flex-direction: row;
     align-items: center;
-    justify-content: space-between;
 }
 
 .title__check-rows {
@@ -961,6 +968,9 @@
     align-items: center;
 }
 
+/* Set from one left edge a clear gap after the three readings, rather than
+   pushed against the right of the card where every line it ever says starts
+   somewhere different. */
 .title__check-status {
     -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Medium.ttf");
     font-size: 22px;
@@ -968,8 +978,8 @@
     white-space: normal;
     flex-shrink: 1;
     max-width: 620px;
-    -unity-text-align: middle-right;
-    margin: 0 0 0 40px;
+    -unity-text-align: middle-left;
+    margin: 0 0 0 56px;
     padding: 0;
 }
 
@@ -1028,16 +1038,6 @@
     border-color: var(--hair);
 }
 
-.title__stake {
-    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-Medium.ttf");
-    font-size: 24px;
-    color: var(--ink-2);
-    white-space: normal;
-    flex-shrink: 1;
-    max-width: 760px;
-    margin: 0;
-    padding: 0;
-}
 
 .title__startcol {
     align-items: flex-end;
@@ -1061,14 +1061,6 @@
     padding: 0;
 }
 
-.title__note {
-    -unity-font: url("project://database/Assets/StudentWork/UI/Fonts/Barlow-SemiBold.ttf");
-    font-size: 18px;
-    letter-spacing: 4px;
-    color: var(--ink-3);
-    margin: 10px 0 0 0;
-    padding: 0;
-}
 
 /* While the title is up the game's own display has nothing to say, so all of
    it goes away rather than sitting greyed out behind the card. */
@@ -1254,10 +1246,14 @@
 /* START, on paper rather than on slate, so it is ink on paper instead of
    paper on ink. It is the only thing on the start screen to press, so it is
    wide enough that nobody has to look for it. */
+/* The two buttons on the start screen are given the same height rather than
+   being left to come out of their own type sizes, which is what had one of
+   them standing a few pixels taller than the other. */
 .button--wide {
     font-size: 30px;
     letter-spacing: 8px;
-    padding: 22px 68px 22px 68px;
+    height: 74px;
+    padding: 0 68px 0 68px;
     margin: 0;
 }
 
@@ -1280,7 +1276,8 @@
     letter-spacing: 4px;
     color: var(--ink-2);
     border-color: var(--hair);
-    padding: 20px 32px 20px 32px;
+    height: 74px;
+    padding: 0 32px 0 32px;
     margin: 0 18px 0 0;
 }
 

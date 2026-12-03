@@ -387,16 +387,14 @@ public class ShokuninHud : MonoBehaviour
     {
         if (!Build() || root == null) return;
 
-#if ENABLE_LEGACY_INPUT_MANAGER
-        if (tracking != null && Input.GetKeyDown(KeyCode.P))
+if (tracking != null && ShokuninKey.Hit(ShokuninKey.Key.P))
         {
             tracking.showControls = !tracking.showControls;
             if (preview != null) preview.showPreview = tracking.showControls;
         }
 
-        if (preview != null && Input.GetKeyDown(KeyCode.V))
+        if (preview != null && ShokuninKey.Hit(ShokuninKey.Key.V))
             preview.showPreview = !preview.showPreview;
-#endif
 
         root.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
         if (!show) return;

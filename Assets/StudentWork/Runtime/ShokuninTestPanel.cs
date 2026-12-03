@@ -89,21 +89,26 @@ public class ShokuninTestPanel : MonoBehaviour
         // food never start, because they only run once the prop is up.
         if (game.Waiting == ShokuninGame.Pending.None) game.HoldProp(game.NeededProp);
 
-#if ENABLE_LEGACY_INPUT_MANAGER
-        // The four things a press can be, in the order the panel lists them,
-        // on four keys next to each other. They were on S, Space, A and F,
-        // which nobody could remember under any pressure at all.
-        if (Input.GetKeyDown(KeyCode.Alpha1)) Success();
-        if (Input.GetKeyDown(KeyCode.Alpha2)) Clap();
-        if (Input.GetKeyDown(KeyCode.Alpha3)) Failure();
-        if (Input.GetKeyDown(KeyCode.Alpha4)) NearMiss();
-        if (Input.GetKeyDown(KeyCode.D)) show = !show;
-        if (Input.GetKeyDown(KeyCode.H)) showKeys = !showKeys;
-        if (Input.GetKeyDown(KeyCode.T)) Swing();
-        if (Input.GetKeyDown(KeyCode.C)) game.RaiseChair();
-        if (Input.GetKeyDown(KeyCode.R)) game.StartRound();
-        if (Input.GetKeyDown(KeyCode.Return)) game.Begin();
-#endif
+// The four things a press can be, in the order the panel lists them, on
+        // four keys next to each other. They were on S, Space, A and F, which
+        // nobody could remember under any pressure at all.
+        //
+        // They were also inside an #if for the legacy input manager, which
+        // this project does not use, so the compiler threw every key in this
+        // panel away and none of them had ever done anything.
+        if (ShokuninKey.Hit(ShokuninKey.Key.One)) Success();
+        if (ShokuninKey.Hit(ShokuninKey.Key.Two)) Clap();
+        if (ShokuninKey.Hit(ShokuninKey.Key.Three)) Failure();
+        if (ShokuninKey.Hit(ShokuninKey.Key.Four)) NearMiss();
+        if (ShokuninKey.Hit(ShokuninKey.Key.D)) show = !show;
+        if (ShokuninKey.Hit(ShokuninKey.Key.H)) showKeys = !showKeys;
+        if (ShokuninKey.Hit(ShokuninKey.Key.C)) game.RaiseChair();
+        if (ShokuninKey.Hit(ShokuninKey.Key.R)) game.StartRound();
+        if (ShokuninKey.Hit(ShokuninKey.Key.Enter)) game.Begin();
+
+        // ShokuninTrunkInput reads T for itself wherever it can, and two
+        // readers of one key is two swings from one press.
+        if (ShokuninKey.TrunkKeyIsOurs && ShokuninKey.Hit(ShokuninKey.Key.T)) Swing();
     }
 
     /// <summary>
