@@ -72,16 +72,48 @@ public sealed class ShokuninTrunkInput : MonoBehaviour
     void OnEnable()
     {
         mice.TrunkSwung += BeginSwing;
-        if (tracking != null) tracking.RequirePalmCalibration = true;
+        if (tracking != null)
+        {
+            tracking.RequirePalmCalibration = true;
+            tracking.NeutralCalibrated += ArmNeutralFist;
+        }
+    }
+
+    void Start()
+    {
+        // Existing kitchen scenes can still be saved with the solo default.
+        if (tracking != null && tracking.performerCount == 1)
+            tracking.SetPerformerCount(2);
     }
 
     void OnDisable()
     {
         mice.TrunkSwung -= BeginSwing;
-        if (tracking != null) tracking.RequirePalmCalibration = false;
+        if (tracking != null)
+        {
+            tracking.NeutralCalibrated -= ArmNeutralFist;
+            tracking.RequirePalmCalibration = false;
+        }
         RestorePose();
         swingStation = null;
         ResetHandGesture();
+    }
+
+    void ArmNeutralFist(float now)
+    {
+        ResetHandGesture();
+        int performer = tracking.TrunkPerformer;
+        if (performer == 0 || !tracking.IsTracked(performer, now)) return;
+
+        handPerformer = performer;
+        lastHandFrame = tracking.ReceivedFrames;
+        for (int i = 0; i < armedHands.Length; i++)
+        {
+            if (!tracking.TryGetHand(performer, (HandSide)i, now, out var hand) || !hand.IsSwatFist) continue;
+            armedHands[i] = true;
+            fistFrames[i] = 2;
+            lastHandSeen[i] = now;
+        }
     }
 
     void Update()
@@ -131,7 +163,7 @@ public sealed class ShokuninTrunkInput : MonoBehaviour
                 fistFrames[i] = 0;
             }
             lastHandSeen[i] = now;
-            fistFrames[i] = hand.IsClosedFist ? Mathf.Min(fistFrames[i] + 1, 2) : 0;
+            fistFrames[i] = hand.IsSwatFist ? Mathf.Min(fistFrames[i] + 1, 2) : 0;
             if (fistFrames[i] == 2) armedHands[i] = true;
             if (!armedHands[i] || !hand.IsOpenPalm) continue;
             armedHands[i] = false;
