@@ -33,6 +33,7 @@ Five stages, one more plate to serve on each. Five Michelin stars, and one star 
 | [Docs/MediaPipe_Setup_And_P3.md](Docs/MediaPipe_Setup_And_P3.md) | The tracking setup and P3's prop camera |
 | [Docs/TrunkGesture_Findings.md](Docs/TrunkGesture_Findings.md) | Why the first trunk gesture never fired, written down when we changed it |
 | [Docs/Git_Rules.md](Docs/Git_Rules.md) | How the three of us work in this repository |
+| [Docs/Submission_Changes_ForTeammates.md](Docs/Submission_Changes_ForTeammates.md) | What changed at submission time, and how to restore the elephant after pulling |
 | [Docs/HandOff_EN.md](Docs/HandOff_EN.md) | What each member needs from the others |
 
 **Presentation slides:** (link to be added)

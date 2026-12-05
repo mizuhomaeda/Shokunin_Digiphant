@@ -7,6 +7,24 @@ can do here is not a bug, it is a merge conflict that stops everyone else.
 
 ---
 
+## Read this first, if files went missing after a pull
+
+The project is finished and submitted. Three things were changed at the very
+end to meet the submission requirements, and two of them make files disappear
+or a pull refuse itself on a machine that has not caught up.
+
+**`Docs/Submission_Changes_ForTeammates.md` says what changed, why each change
+is safe, and carries the one command that puts the elephant back.** Read it
+before telling the member that something is broken, and before pulling or
+committing here.
+
+The short version: `Assets/Elephant` and the MediaPipe model files are no
+longer tracked, on purpose, and are restored from that machine's own
+`DigiPhantStarter/` folder. The scene is now committed, once, deliberately.
+No game code was changed.
+
+---
+
 ## What the project is
 
 A three player cooperative game for DES INV 202 / DesComp Project 2. Three
