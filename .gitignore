@@ -42,6 +42,15 @@ crashlytics-build.properties
 # Each person clones it with the steps in DIGIPHANT_SETUP.md.
 /DigiPhantStarter/
 
+# Supplied heavy files, left out as the assignment asks. They are the
+# starter's, not ours, and they are recovered from a pinned version of it.
+# DIGIPHANT_SETUP.md has the steps. These stay on disk; they are only
+# untracked, so the project keeps running here.
+/Assets/Elephant/
+/Assets/Elephant.meta
+hand_landmarker.task
+pose_landmarker_full.task
+
 # Python
 __pycache__/
 *.pyc

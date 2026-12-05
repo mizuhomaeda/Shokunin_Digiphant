@@ -1,6 +1,8 @@
 # DigiPhant setup — Team Shokunin
 
-How this machine is set up, what was changed, and what has actually been verified.
+Mizuho Maeda, Rachel Li, Vivienne Lu
+
+How to set this project up, how to run it, what we changed in the starter, and what has actually been verified. The game itself is described in [README.md](README.md), and its rules in [Docs/GameRules_EN.md](Docs/GameRules_EN.md).
 
 ## Environment
 
@@ -8,204 +10,189 @@ How this machine is set up, what was changed, and what has actually been verifie
 | --- | --- |
 | OS | macOS (Darwin 25.6.0), Apple Silicon |
 | Unity | 6000.6.10f1 |
-| Render pipeline | URP 17.6.0 (project created from the `Universal 3D` / `urp-blank` template) |
-| Python | 3.15.2 (python.org installer, `/Library/Frameworks/Python.framework`) |
+| Render pipeline | URP 17.6.0, from the `Universal 3D` template |
+| Python | 3.15.2 (python.org installer). The reference environment used 3.14, and both pinned dependencies resolve and import on 3.15, so the pins were kept |
 | MediaPipe | 0.10.35 |
 | OpenCV | opencv-contrib-python 4.14.0.94 |
-| Unity project root | `~/Projects/Shokunin` |
-| Starter clone | `DigiPhantStarter/` beside `Assets` (https://github.com/kommanderpi/studentstarter) |
+| Starter clone | `DigiPhantStarter/`, beside `Assets` (https://github.com/kommanderpi/studentstarter) |
 | Python environment | `DigiPhantStarter/Tracking/.venv` |
 
-The reference environment used Python 3.14. Python 3.15 was installed instead, and
-both pinned dependencies resolve and import on it, so the pins were kept unchanged.
+`DigiPhantStarter/` is a separate repository and is not committed here. The camera launcher resolves `../DigiPhantStarter/Tracking` from `Application.dataPath`, so the folder name and the place it sits matter.
 
-## Imported assets
+## Setting it up from this repository
 
-Copied with their metadata, sources left in place:
+This repository leaves out the supplied heavy files, as the assignment asks. Four steps bring it to a state that runs.
 
-- `DigiPhantStarter/Elephant` → `Assets/Elephant` (+ `Assets/Elephant.meta`)
-- `DigiPhantStarter/DigiPhant` → `Assets/DigiPhant` (+ `Assets/DigiPhant.meta`)
-- `DigiPhantStarter/SavannahCourse` → `Assets/SavannahCourse` (+ `Assets/SavannahCourse.meta`)
+**1. Clone this repository, and clone the starter beside `Assets`.**
 
-`Tracking/` stays outside `Assets`, as the camera launcher resolves
-`../DigiPhantStarter/Tracking` relative to `Application.dataPath`.
+```sh
+git clone https://github.com/mizuhomaeda/Shokunin_Digiphant.git
+cd Shokunin_Digiphant
+git clone https://github.com/kommanderpi/studentstarter.git DigiPhantStarter
+```
 
-## Scene to open
+**2. Copy the elephant back in.** The model, its textures and its animations are the starter's, not ours.
 
-**`Assets/StudentWork/Scenes/Shokunin.unity`**
+```sh
+cp -R DigiPhantStarter/Elephant Assets/Elephant
+```
 
-This is a copy of the reference scene `Assets/DigiPhant/Scenes/DigiPhant.unity`,
-which is left unmodified. The copy is created and configured by the editor command
-`DigiPhant > Shokunin > Apply hand driving`
-(`Assets/StudentWork/Editor/ShokuninSetup.cs`), which can be re-run at any time.
+`Assets/Elephant.meta` is needed as well. Unity writes it on the next import if it is missing, which changes the folder's GUID, so take the one from the starter if it has it.
 
-The elephant sits under the `Elephant Travel` object, with `DigiPhant Controls`,
-`Main Camera` and `Key Light` beside it. Select `Elephant Travel` and press **F** to
-frame it; the scene view opens framed on the course, where the elephant looks small.
+**3. Make the Python environment and install the dependencies.**
 
-## The obstacle course
+```sh
+cd DigiPhantStarter/Tracking
+python3 -m venv .venv
+.venv/bin/pip install -r ../../TeamTracking/requirements.txt
+```
 
-`SavannahCourse` was injected into the team scene with
-`DigiPhant > Savannah > Inject Course into Open Scene`.
+**4. Get the MediaPipe models.** They are not committed either. `bridge.py` downloads them if they are missing:
 
-| Item | Value |
+```sh
+.venv/bin/python bridge.py --download-model
+```
+
+`hand_landmarker.task` has to sit in both `DigiPhantStarter/Tracking/` and `TeamTracking/`, because the two copies of `bridge.py` each look beside themselves.
+
+**5. Copy our `bridge.py` over the starter's.** Unity runs the copy inside the starter folder, so the two have to be the same file. This has to be done again after every pull.
+
+```sh
+cp TeamTracking/bridge.py DigiPhantStarter/Tracking/bridge.py
+```
+
+## The scene
+
+**`Assets/StudentWork/Scenes/Shokunin.unity`** is the scene used in the performance, and it is committed in that state.
+
+During the project we did not commit it at all. A Unity scene is written by Unity, not by people, and a conflict in one cannot be resolved by hand, so three people committing one costs the team a day. The pre-commit hook in `.githooks/pre-commit` refuses a commit that contains a `.unity` file. Everything in the scene is instead built by editor commands, so there was nothing in it that had to travel through git. The scene was committed once at the end, deliberately, for this submission.
+
+If the scene is ever lost or has to be rebuilt, these three commands rebuild it in this order:
+
+1. `DigiPhant > Shokunin > Build kitchen stage`
+2. `DigiPhant > Shokunin > Face the kitchen to the camera`
+3. `DigiPhant > Shokunin > Add game rules`
+
+`Add game rules` only adds what is missing, so running it again on a working scene is safe. It is also how a new component reaches everybody's scene: any component we add is registered in that command.
+
+Turn the hook on once per clone, from the top of the repository:
+
+```sh
+git config core.hooksPath .githooks
+```
+
+## How to run it
+
+1. Open `Assets/StudentWork/Scenes/Shokunin.unity`.
+2. Press **Play**. Unity starts `bridge.py` for the bodies and `props.py` for P3's props, both hidden, from `DigiPhantStarter/Tracking/.venv`. Nothing has to be started in a terminal.
+3. In the panel on the left, choose **3 people**, then **Camera**.
+4. Stand side by side. The camera view is split into three, and the person in the left third is P1, the middle is P2, the right is P3. Stand near the middle of your own third: there is a gap at each divider, and somebody standing on a divider counts as nobody.
+5. Press **SET NEUTRAL POSE** and hold still. A ten second count runs beside the button.
+6. Press **START**.
+
+Press **V** to see the camera preview inside the game, which is the quickest way to check that all three people are in their own zones.
+
+### Running the tracking in a terminal instead
+
+Useful when the camera has to be checked without Unity, or when the console output is needed.
+
+```sh
+DigiPhantStarter/Tracking/.venv/bin/python DigiPhantStarter/Tracking/bridge.py --people 3
+```
+
+```sh
+DigiPhantStarter/Tracking/.venv/bin/python TeamTracking/PropTraining/props.py
+```
+
+Quit `bridge.py` with **Q** before pressing Play in Unity, or the port is already taken. A bridge started in a terminal takes priority: Unity sees its packets and starts nothing of its own.
+
+### Testing without three people
+
+Every move works from the keyboard, so one person can walk through a whole round. Press **H** in the game for the list.
+
+| Key | What it does |
 | --- | --- |
-| Layout / seed | layout 4, seed 20261005 (same for every student) |
-| Course length | 144.28 units — 28.45 elephant lengths — inside a 60 × 60 stage |
-| Contents | 18 acacia trees, 4 landmarks: feeding bush, water basin, fallen log, finish marker |
-| Backup | `Assets/StudentWork/Scenes/Shokunin_BeforeSavannah.unity` |
-| Validation | `SAVANNAH_VALIDATION_OK` — deterministic layout, 130 renderers, 4852 triangles, no generated colliders, audio or behaviours |
+| 1 | Move right, one step |
+| 2 | A real finger curl, through the timing bar |
+| 3 | A wrong press, which ruins the piece |
+| 4 | A near miss, which costs nothing |
+| T | Swing the trunk at the mice |
+| C | The chair |
+| Return | Start the round |
+| R | Back to the title screen |
+| D | The developer test panel |
+| P | The tracking panel |
+| V | The camera preview |
+| H | This list |
 
-The injection reported that the elephant's travel radius of 15 cannot reach the
-whole course, which needs about 30, and left the setting alone. `ShokuninSetup`
-raises `stageRadius` to 32 so the finish marker is reachable. This is a deliberate
-change to a movement setting, not a side effect of the import.
+Only key **2** goes through the timing bar, so it is the only one that shows the success and failure effects. Keys 1, 3 and 4 write their result straight into the rules.
 
-## Added MediaPipe vision task: Hand Landmarker
+## Ports
 
-The starter ships only Pose Landmarker. Hand Landmarker was added so the elephant
-can be driven with one hand instead of a raised arm.
-
-- Model: `DigiPhantStarter/Tracking/hand_landmarker.task` (7.5 MB, float16, from
-  `storage.googleapis.com/mediapipe-models`, the same host the starter uses for the
-  pose model). `bridge.py --download-model` fetches it if it is missing.
-- Mode: `RunningMode.VIDEO`, `num_hands = 2 × performer count`, detection and
-  tracking confidence 0.5. It runs on the same `mp.Image` as pose detection, so
-  there is one camera read and one timestamp per frame.
-
-### Why this model
-
-Pose Landmarker reports finger landmarks, but not reliably enough to tell an open
-hand from a fist, and it cannot separate a deliberate gesture from drift. An
-open/closed reading is what makes a dependable **stop** possible, which is the
-control that matters most when driving through an obstacle course. The starter's
-default mapping — hold the left arm up to go forward, higher to run — is tiring
-within seconds and makes stopping imprecise.
-
-### Signals
-
-The packet grew from six values to eight:
-
-| Index | Name | Meaning |
-| --- | --- | --- |
-| 6 | `HandDrive` | 0 = stop, ~0.45 = walk, up to 1 = run |
-| 7 | `HandShake` | 0..1, how much the driving hand is being shaken |
-
-`HandDrive` is `openness × (WALK_LEVEL + (1 − WALK_LEVEL) × shake)`, with
-`WALK_LEVEL = 0.45`. Openness is the mean fingertip-to-wrist distance divided by
-palm length (wrist → middle-finger base), mapped from 1.2 (fist) to 2.2 (open) onto
-0..1. Shake is the total distance the wrist travelled over the last 0.5 s, divided
-by palm length and by `WAVE_FULL = 4` palm lengths. Dividing by palm length keeps
-both measurements stable at different distances from the camera.
-
-Only one hand drives: the more open of the two hands matched to that body. Each
-detected hand is matched to the nearest pose wrist (landmark 15 or 16) within 0.18
-in normalised image space, so a hand is never borrowed from another performer, and
-MediaPipe's handedness label is not relied on. Shake history is kept per performer
-slot and dropped when that slot loses tracking. When no hand is matched, the values
-and their confidence are 0, so the Unity controller ignores the channel instead of
-reading a stale number.
-
-`HandShake` is not wired to anything yet; it is exposed for a later output.
-
-## Control scheme
-
-| Performer | Elephant |
+| Port | What uses it |
 | --- | --- |
-| One hand closed into a fist | Stop |
-| One hand open and steady | Walk |
-| One hand open and shaken | Run |
+| 5055 | `bridge.py` sends the body values to Unity |
+| 5056 | `bridge.py` listens to Unity, for the performer count |
+| 5057 | `bridge.py` sends the camera preview |
+| 5060 | `props.py` sends P3's prop label to Unity |
 
-One hand in frame is enough. The forward driver has a single source (`HandDrive`),
-so nothing depends on the other hand being visible.
-
-**Calibrate with the hand closed.** The controller subtracts the calibrated neutral
-pose from every channel, so a closed fist has to be the zero point for opening the
-hand to read as forward.
-
-With `deadZone = 0.12` and `runThreshold = 0.65`, a steady open hand lands at about
-0.38 after the dead-zone remap, which walks, and a shaken open hand reaches 1.0,
-which runs.
-
-## Changed files
+## What we changed in the starter
 
 | File | Change |
 | --- | --- |
-| `DigiPhantStarter/Tracking/bridge.py` | Hand Landmarker; `palm_length`, `hand_openness`, `detect_hands`, `nearest_hand`, `primary_hand`, `hand_drive`; two extra packet values; per-slot shake history; `--hand-model` and `--no-hands` flags |
-| `Assets/DigiPhant/Runtime/DigiPhantController.cs` | `Movement` enum extended with `HandDrive` / `HandShake`; the hardcoded signal count replaced by `DigiPhantController.FeatureCount = 8` |
-| `Assets/DigiPhant/Editor/DigiPhantLocomotionValidation.cs` | Test frames extended to eight values |
-| `Assets/DigiPhant/Editor/DigiPhantSetup.cs` | Test frames extended to eight values |
-| `Assets/StudentWork/Editor/ShokuninSetup.cs` | New: creates the team scene, sets the hand mapping, raises the travel radius to 32 |
-| `Tools/landmark_test.py` | New: diagnostic view of all 33 pose landmarks with visibility |
-| `Tools/test_hand_signals.py` | New: offline tests for openness, hand matching, drive and packet shape |
+| `TeamTracking/bridge.py` | Hand Landmarker added beside Pose Landmarker; the camera view split into one zone per performer, with the roles fixed to the zones; the performer count taken from Unity at runtime; P2's labels in blue; the preview cropped to P3's zone for the prop camera |
+| `Assets/DigiPhant/Runtime/DigiPhantController.cs` | `Movement` extended with `HandDrive` and `HandShake`; the signal count replaced by `FeatureCount = 8`; P1's finger curl detected and counted; P1 readiness reported after calibration |
+| `Assets/DigiPhant/Runtime/DigiPhantCameraPreview.cs` | Three player zones drawn and labelled; the preview box moved to a settable corner so it does not cover the plate count and the clock |
+| `Assets/DigiPhant/Runtime/DigiPhantHand.cs` | Finger measurements the curl detector needs |
+| `Assets/DigiPhant/Editor/DigiPhantLocomotionValidation.cs`, `DigiPhantSetup.cs` | Test frames extended to eight values |
 
-The Unity controller rejects any packet whose length is not exactly `FeatureCount`,
-so `bridge.py` and the controller must be changed together.
+The Unity controller rejects any packet whose length is not exactly `FeatureCount`, so `bridge.py` and the controller have to be changed together.
 
-## How to run
+Everything under `Assets/StudentWork/` is ours and new: the rules, the kitchen, the display, the sound, and the editor commands that build the scene. `TeamTracking/PropTraining/` is ours too, including the prop classifier we trained.
 
-1. Open `Assets/StudentWork/Scenes/Shokunin.unity`.
-2. Press **Play**. Unity starts the bridge from `DigiPhantStarter/Tracking/.venv`
-   with `--no-window` and shows the camera preview in the Game view.
-3. Choose the performer count and **Seated / upper body**, then **Camera**.
-4. Close one hand into a fist, click **Set neutral pose (10 seconds)**, hold still.
-5. Open the hand to walk, shake it to run, close it to stop.
-6. Stop Play to stop the bridge Unity started.
+## Our own Python
 
-Camera test without Unity:
+| File | What it is |
+| --- | --- |
+| `TeamTracking/bridge.py` | The body tracking. Our version of the starter's bridge |
+| `TeamTracking/PropTraining/props.py` | P3's prop camera. Reads a prop off the webcam and sends the steady label to Unity on port 5060 |
+| `TeamTracking/PropTraining/props_classifier.tflite` | The prop model we trained. Ours, so it is committed |
+| `TeamTracking/PropTraining/capture_props.py` | Captures training pictures of the props |
+| `TeamTracking/PropTraining/train_props_classifier.ipynb` | Trains the model |
+| `TeamTracking/PropTraining/pack_props_model.py`, `zip_props.py` | Pack the trained model and the training set |
+| `TeamTracking/test_performer_zones.py`, `test_trunk_gesture.py`, `PropTraining/test_props_model.py` | Offline tests, no camera needed |
 
-```sh
-DigiPhantStarter/Tracking/.venv/bin/python DigiPhantStarter/Tracking/bridge.py --people 1 --upper-body-only
-```
+Install with `TeamTracking/requirements.txt`.
 
-Quit it with **Q** before pressing Play in Unity, or the port will already be taken.
+## When something does not work
 
-Landmark diagnostics:
+**The camera stops out of nowhere.** `bridge.py` ends itself when frames stop arriving, with `Camera stopped delivering frames.` Close anything else that uses the webcam and start it again.
 
-```sh
-DigiPhantStarter/Tracking/.venv/bin/python Tools/landmark_test.py
-```
+**`Another camera bridge is already running`.** An earlier `bridge.py` still holds the port. Quit it with **Q**, or `pkill -f bridge.py`.
 
-## Recovery
+**Only two of the three people are picked up.** Somebody is standing on a divider, or two people are in one zone. Press **V** to see the zones, and spread out. Pressing **R** in the preview window reassigns the performers, and then the neutral pose has to be set again in Unity.
 
-- Tracking lost: the channels drop to zero confidence and the elephant stops.
-  Return to frame; press **R** in the preview window to reassign performers, then
-  recalibrate in Unity.
-- `Another camera bridge is already running`: an earlier `bridge.py` still holds the
-  port. Quit it with **Q**, or `pkill -f Tracking/bridge.py`.
-- Re-apply the mapping after pulling starter updates, or to restore it after
-  experimenting: `DigiPhant > Shokunin > Apply hand driving`.
-- Scripted Unity runs fail with exit code 1 while the editor has the project open.
-  Close the editor first; only one Unity instance may hold a project.
+**A prop is not recognized.** The Unity console prints what the camera saw and how sure it was, so it is possible to tell a prop that was never recognized from one the rules ignored. The threshold is 0.6; `props.py --threshold` changes it.
+
+**Unity will not compile after pulling.** A new `.cs` file also has to be listed in `Assembly-CSharp.csproj`. That file is written by Unity and is not committed, so pulling does not bring it. Reopening the project in Unity regenerates it.
+
+**The far half of the kitchen is dark.** The kitchen lights are not saved in the scene; they are created by `Build kitchen stage`. Run that command again.
+
+**A scripted Unity run fails with exit code 1.** The editor has the project open. Only one Unity instance can hold a project.
 
 ## Verified
 
-Checks run on this machine:
+- Three people in front of one camera, each in their own zone, all three inputs driving the same elephant.
+- P1's finger curl through the timing bar, with the green, yellow and red results.
+- P2's open-hand swing knocking a mouse away.
+- P3's props recognized by the trained model and handed to the station, and the elephant climbing the chair.
+- A full round played to a cleared stage, and a round lost to the clock.
+- Both Unity assemblies compile with no errors.
+- Offline Python tests: performer zones, the trunk gesture, and the prop model.
+- Dependency install, `pip check`, and `import cv2, mediapipe`.
 
-- Dependency install, `pip check`, and `import cv2, mediapipe` — pass.
-- Starter Python tests, 11 of 11 — pass.
-- Offline tests in `Tools/test_hand_signals.py`, 28 of 28 — pass. They cover
-  openness at fist / half / open, scale invariance with distance, a degenerate palm,
-  `detect_hands` output shape and missing handedness, nearest-hand matching and
-  rejection, one-handed and two-handed primary-hand choice, refusing another
-  performer's hand, stop on a closed hand, walk on a steady open hand, run on a
-  shaken hand, no movement when a closed hand is shaken, range clamping, history
-  trimming to the 0.5 s window, per-performer history isolation, and eight-value
-  packet shape in both movement modes.
-- Unity asset import and script compilation in batch mode — no errors.
-- Camera capture and live pose tracking at 31 fps with the bundled pose model, via
-  `bridge.py` and `Tools/landmark_test.py`.
-- Course injection and `SAVANNAH_VALIDATION_OK`, with the backup scene present.
-- Mapping saved into the team scene: `forward` reads `HandDrive` only, `stageRadius`
-  is 32, and the course root is still in the scene.
+## Not verified
 
-- Live hand-gesture control in Unity, driven by a performer: a closed hand stops,
-  an open hand walks, and shaking the open hand runs.
-
-## Not yet verified
-
-- Whether the course can actually be completed end to end, and whether the shake
-  gesture is comfortable to hold for the length of a run.
-- Three-person assignment with real performers.
-- Recording (`RECORDING.md`) and the lightweight student repository
-  (`STUDENT_GIT.md`) are not set up.
+- Whether the three zones hold up with people of noticeably different heights. See [REFLECTION.md](REFLECTION.md); this is the limitation we would work on next.
+- The game has not been run on Windows, or on a machine that is not Apple Silicon.
+- The repository has not been cloned from scratch and set up on a second machine by following the steps above.

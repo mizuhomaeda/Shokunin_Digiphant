@@ -1,0 +1,19 @@
+# Team Shokunin: what to install to run our Python.
+#
+#   python3 -m venv .venv
+#   .venv/bin/pip install -r TeamTracking/requirements.txt
+#
+# Python 3.15.2 on macOS, Apple Silicon. The reference environment used 3.14
+# and both pins resolve and import on 3.15, so they were kept unchanged.
+#
+# The MediaPipe model files are not installed by pip and are not committed.
+# Fetch them with: bridge.py --download-model
+
+# The starter's pins, unchanged. bridge.py uses pose and hand landmarking,
+# props.py uses the image classifier.
+mediapipe==0.10.35
+opencv-contrib-python==4.14.0.94
+
+# Comes with mediapipe, pinned here because our own code uses it directly:
+# props.py smooths the classifier's scores, and bridge.py measures hands.
+numpy==2.5.5
