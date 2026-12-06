@@ -35,8 +35,11 @@ Five stages, one more plate to serve on each. Five Michelin stars, and one star 
 | [Docs/Git_Rules.md](Docs/Git_Rules.md) | How the three of us work in this repository |
 | [Docs/Submission_Changes_ForTeammates.md](Docs/Submission_Changes_ForTeammates.md) | What changed at submission time, and how to restore the elephant after pulling |
 | [Docs/HandOff_EN.md](Docs/HandOff_EN.md) | What each member needs from the others |
+| [JOURNAL_2026-11-21.md](JOURNAL_2026-11-21.md) | The work log from the hand drive, before the team's game started |
 
-**Presentation slides:** (link to be added)
+**Presentation slides:** https://canva.link/7bp24944pgoitwe
+
+**Process documentation:** https://app.notion.com/p/Shokunin-Documentation-42e935246039801c8966ea72111ec071
 
 ## What is in this repository
 

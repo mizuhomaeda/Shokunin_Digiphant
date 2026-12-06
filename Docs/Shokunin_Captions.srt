@@ -1,0 +1,134 @@
+1
+00:00:00,000 --> 00:00:05,000
+Shokunin Digiphant
+A sushi game for three players and one elephant
+
+2
+00:00:05,000 --> 00:00:10,000
+Mizuho Maeda, Rachel Li, Vivienne Lu
+Team Shokunin
+
+3
+00:00:10,000 --> 00:00:15,000
+Three people stand in front of one webcam.
+Each person moves a different part of the same elephant.
+
+4
+00:00:15,000 --> 00:00:19,000
+No one can finish a plate alone.
+
+5
+00:00:20,000 --> 00:00:25,000
+One camera. The view is split into three zones.
+Left is P1, middle is P2, right is P3.
+
+6
+00:00:25,000 --> 00:00:30,000
+[P1 name] is P1. [P2 name] is P2. [P3 name] is P3.
+
+7
+00:00:30,000 --> 00:00:34,000
+First the game learns our resting pose.
+
+8
+00:00:34,000 --> 00:00:39,000
+Ten seconds of holding still.
+Every gesture is measured against this pose.
+
+9
+00:00:39,000 --> 00:00:43,000
+Each panel turns on when the camera can see that player.
+
+10
+00:00:43,000 --> 00:00:47,000
+The round starts only when all three of us are ready.
+
+11
+00:00:50,000 --> 00:00:55,000
+P1: curl four fingers
+Stops the timing bar. Cuts, wasabi, fish, and plating.
+
+12
+00:00:55,000 --> 00:01:00,000
+Green means the move landed. Yellow is close. Red ruins the piece.
+
+13
+00:01:00,000 --> 00:01:05,000
+P2: open hand, swing sideways
+Swings the trunk at the mice.
+
+14
+00:01:05,000 --> 00:01:09,000
+A mouse that reaches the food takes one Michelin star.
+
+15
+00:01:09,000 --> 00:01:14,000
+P3: hold a prop up to the camera
+Hands the next tool to the station.
+
+16
+00:01:14,000 --> 00:01:19,000
+A trained image model reads the prop, then tells Unity which one it saw.
+
+17
+00:01:22,000 --> 00:01:26,000
+Step 1. Cut the fish.
+
+18
+00:01:26,000 --> 00:01:30,000
+Step 2. Wasabi on the rice, fish on top.
+
+19
+00:01:30,000 --> 00:01:35,000
+Step 3. Plate it. One arrow shows where to let it go.
+
+20
+00:01:35,000 --> 00:01:40,000
+A bad press ruins the piece. We get the piece back, but it is counted.
+
+21
+00:01:40,000 --> 00:01:44,000
+The game says DONE, then the elephant moves itself.
+
+22
+00:01:44,000 --> 00:01:49,000
+The elephant walks the kitchen. Each station is one step of the sushi.
+
+23
+00:01:49,000 --> 00:01:53,000
+One plate done. The next stage asks for one more.
+
+24
+00:02:00,000 --> 00:02:06,000
+The results screen counts what we actually did.
+Plates served, moves made, food wasted.
+
+25
+00:02:10,000 --> 00:02:14,000
+Recorded separately
+
+26
+00:02:14,000 --> 00:02:18,000
+P3 can also show a chair to the camera.
+
+27
+00:02:18,000 --> 00:02:22,000
+P3: hold the chair up to the camera
+
+28
+00:02:22,000 --> 00:02:26,000
+The elephant climbs up, out of reach of the mice.
+
+29
+00:02:26,000 --> 00:02:31,000
+Everything above runs on one webcam and no other hardware.
+
+30
+00:02:31,000 --> 00:02:37,000
+Built in Unity. Body tracking in Python with MediaPipe.
+Pose landmarks, hand landmarks, and an image classifier we trained.
+
+31
+00:02:37,000 --> 00:02:42,000
+Team Shokunin
+Mizuho Maeda, Rachel Li, Vivienne Lu
