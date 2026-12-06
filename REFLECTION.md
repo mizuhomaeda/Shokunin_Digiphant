@@ -14,9 +14,9 @@ We planned the three players' moves before we knew what the tracking could do. P
 
 P2's sideways wave failed in a way that was worth writing down, so we did, in `Docs/TrunkGesture_Findings.md`. The gesture needs a history of recent samples to be recognized as a sweep. The open hand test fails partway through the sweep, which empties that history, so the sweep was never completed as far as the detector was concerned. The gesture existed in the code and still never fired.
 
-We changed both moves to gestures that are easier for the camera to be sure about. P1 now curls the four fingers inward, with the thumb free, which the hand model reads as a clear change in how open the hand is. P2 now swings an open hand, which keeps the open hand reading true for the whole move instead of breaking it in the middle.
+We changed both moves to gestures that are easier for the camera to be sure about. P1 now curls the four fingers inward, with the thumb free, which the hand model reads as a clear change in how open the hand is. P2 now makes a fist and then opens that hand. The fist arms the move and the opening fires it, so the detector compares two still shapes instead of trying to follow a hand through a sweep.
 
-We tested the change by playing. P1's curl is now detected on the first camera frame it appears in, which matters because it stops a moving timing bar, and the game shows which of the three results it got: green completes the action, yellow is a near miss, red ruins the piece. The curl count is on the end-of-stage screen, so we could see how many attempts a stage actually took. P2's swing knocks a mouse away reliably enough to defend the kitchen for a whole round.
+We tested the change by playing. P1's curl is now detected on the first camera frame it appears in, which matters because it stops a moving timing bar, and the game shows which of the three results it got: green completes the action, yellow is a near miss, red ruins the piece. The curl count is on the end-of-stage screen, so we could see how many attempts a stage actually took. P2's fist-then-open knocks a mouse away reliably enough to defend the kitchen for a whole round.
 
 What we would say about this, looking back, is that the gesture was the wrong thing to design first. We should have found out what the camera can tell apart, and then decided what the players do.
 

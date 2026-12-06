@@ -32,7 +32,7 @@ These are the only things the three inputs have to do. The names will not change
 
 | What happens in the real world | What to call |
 | --- | --- |
-| P1 claps or jumps | `meter.Press()` at the chop and wasabi steps, `dropper.Press()` at the other two |
+| P1 curls the four fingers inward | `meter.Press()` at the chop and wasabi steps, `dropper.Press()` at the other two |
 | P3 holds up a prop | `game.HoldProp(ShokuninGame.Prop.Knife)` and so on |
 | P2 swings the trunk | `mice.SwingTrunk()` |
 | A mouse gets through | handled already, nothing to call |
