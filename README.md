@@ -16,7 +16,7 @@ Five stages, one more plate to serve on each. Five Michelin stars, and one star 
 
 ## Video
 
-**Performance video:** https://drive.google.com/file/d/1_N-q_pBZFUAYQ9KlvyR6p7KLHEzc2euH/view?usp=sharing
+**Performance video, and the mapping slides:** https://drive.google.com/drive/folders/1IuhfwKAKpdz5mgN1848D6m8LOgILsZk0?usp=sharing
 
 ## Documents
 
