@@ -40,15 +40,15 @@ This chapter only describes what happens when everything goes right. Failures ar
 
 ### The chop station, at the left end
 
-The elephant starts at the chop station. P3 holds up the picture of the knife, and the moving meter appears. When the marker is on the green band, P1 claps or jumps, and one slice of tuna is cut. While this is going on, P2 keeps pushing away the mice that come in. Once there are five slices, the elephant slides to the next station by itself. Moving is never something a player asks for. When a station has nothing left to do, the elephant stands there for about a second and then goes, which is long enough to see the last piece land. Three people are standing in front of a camera with their hands full, so there is no gesture in the game that means "now walk".
+The elephant starts at the chop station. P3 holds up the picture of the knife, and the moving meter appears. When the marker is on the green band, P1 curls the four fingers inward, and one slice of tuna is cut. While this is going on, P2 keeps pushing away the mice that come in. Once there are five slices, the elephant slides to the next station by itself. Moving is never something a player asks for. When a station has nothing left to do, the elephant stands there for about a second and then goes, which is long enough to see the last piece land. Three people are standing in front of a camera with their hands full, so there is no gesture in the game that means "now walk".
 
 ### The roll station, in the middle
 
 The rice is already laid out on the screen. It never runs out, so the players do not have to think about it.
 
-First P3 holds up the picture of the wasabi. The meter appears, and the wasabi is shown being ground while the meter moves. When the marker is on the green band, P1 claps or jumps, and the right amount of wasabi goes on one bed of rice.
+First P3 holds up the picture of the wasabi. The meter appears, and the wasabi is shown being ground while the meter moves. When the marker is on the green band, P1 curls the four fingers inward, and the right amount of wasabi goes on one bed of rice.
 
-Then P3 holds up the picture of the sliced tuna. The slice moves left and right above the rice. When it is right over a bed of rice, P1 claps or jumps, and the slice lands on it. This is not meant to be a hard target.
+Then P3 holds up the picture of the sliced tuna. The slice moves left and right above the rice. When it is right over a bed of rice, P1 curls the four fingers inward, and the slice lands on it. This is not meant to be a hard target.
 
 One bed of rice gets one attempt, and the beds are worked left to right. A bed buried in wasabi is finished with, and the next slice goes to the next bed along, so there is no trying the same ruined bed again. Five slices of fish meet five beds of rice, one each.
 
@@ -56,7 +56,7 @@ This repeats until the five slices brought from the chop station are used up. P2
 
 ### The plate station, at the right end
 
-P3 holds up the picture of the wooden tray, the geta. The sushi moves left and right above it. When it is over a free slot, P1 claps or jumps, and the sushi lands there. This is not meant to be a hard target either, and P2 is still dealing with the mice.
+P3 holds up the picture of the wooden tray, the geta. The sushi moves left and right above it. When it is over a free slot, P1 curls the four fingers inward, and the sushi lands there. This is not meant to be a hard target either, and P2 is still dealing with the mice.
 
 ---
 
@@ -120,7 +120,7 @@ A mouse appears about every three seconds. The gap is not exact, so the mice do 
 
 The mice stay away while a plate is being celebrated. From the moment a plate is served until the elephant has finished jumping and walked back to the chop station, no mice come and any already on the counter leave. Without this a player could lose a star in the one stretch of the round where there is nothing they can do: the elephant is not at that station yet, so the trunk cannot reach.
 
-When P2 swings the trunk, every mouse inside a radius is pushed away at once. You do not deal with them one at a time, so it pays to wait until a few of them are close together.
+When P2 swings the trunk, the one mouse nearest the food within the swing radius is pushed away, and there is a short cooldown before the next swing. One swing clears one mouse, so the mice have to be dealt with one at a time.
 
 When there are too many mice, P3 holds up the chair. The elephant climbs on it, the mice leave and the food is safe.
 
@@ -173,17 +173,17 @@ The stars left over are shown as star shapes rather than as a number.
 
 | Input | Technology | Status |
 | --- | --- | --- |
-| P2's trunk | MediaPipe Pose Landmarker | Already working in the current build |
-| P1's timing | A clap or a jump | Nobody is on it yet. The space bar stands in for now |
-| P3's props | Image classification, probably Teachable Machine | Nobody is on it yet |
+| P2's trunk | MediaPipe Hand Landmarker, reading a fist and then an open hand | Done |
+| P1's timing | MediaPipe Hand Landmarker, reading the four fingers curling inward | Done |
+| P3's props | An image classifier we trained ourselves, run in `props.py` | Done |
 
 P3 has five classes: knife, wasabi, sliced tuna, wooden tray, and chair. The prop changes with the step, and at the roll station P3 swaps from the wasabi to the tuna partway through.
 
 ---
 
-## 14. Still open
+## 14. Settled while building
 
-- How far one swing of the trunk reaches
-- How many mice make the chair necessary
-- Whether P1's input is a clap or a jump
-- Who takes the training images for P3, and when
+- One swing of the trunk reaches four units from the food, and clears the nearest mouse inside that.
+- The chair is P3's to call. There is no mouse count that forces it.
+- P1's input is the four fingers curling inward. The jump was never built.
+- P3's training images were taken by the member who owns the prop camera.
