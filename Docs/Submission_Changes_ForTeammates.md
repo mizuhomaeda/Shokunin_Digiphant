@@ -89,7 +89,6 @@ Then pull again.
 | `REFLECTION.md` | New. The group reflection the assignment asks for: one tested improvement and one remaining limitation |
 | `TeamTracking/requirements.txt` | New. The Python dependencies, which the assignment asks for and the repository did not have |
 | `DIGIPHANT_SETUP.md` | Rewritten. It described the earlier solo hand-driving assignment, down to a control scheme this game does not use. It now describes the game we performed |
-| `Docs/Journal_Full_JA_EN.md` | New. The design journal for the whole project, Japanese and English |
 
 ### REFLECTION.md is meant to be edited by all three
 

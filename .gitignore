@@ -58,3 +58,8 @@ __pycache__/
 
 # macOS
 .DS_Store
+
+# My own journal and working notes. Local only, never committed.
+/JOURNAL_2026-11-21.md
+/Docs/Journal_*
+/Docs/GameRules_JA.md

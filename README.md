@@ -26,16 +26,12 @@ Five stages, one more plate to serve on each. Five Michelin stars, and one star 
 | --- | --- |
 | [DIGIPHANT_SETUP.md](DIGIPHANT_SETUP.md) | How to set this project up and run it, and what we changed in the starter |
 | [Docs/GameRules_EN.md](Docs/GameRules_EN.md) | The rules of the game, in English |
-| [Docs/GameRules_JA.md](Docs/GameRules_JA.md) | The rules of the game, in Japanese |
-| [Docs/Journal_Full_JA_EN.md](Docs/Journal_Full_JA_EN.md) | The design journal for the whole project, in Japanese and English |
-| [Docs/Journal_BuildingTheRules_EN.md](Docs/Journal_BuildingTheRules_EN.md) | The journal kept while the rules were being built |
 | [REFLECTION.md](REFLECTION.md) | The group reflection: one tested improvement and one remaining limitation |
 | [Docs/MediaPipe_Setup_And_P3.md](Docs/MediaPipe_Setup_And_P3.md) | The tracking setup and P3's prop camera |
 | [Docs/TrunkGesture_Findings.md](Docs/TrunkGesture_Findings.md) | Why the first trunk gesture never fired, written down when we changed it |
 | [Docs/Git_Rules.md](Docs/Git_Rules.md) | How the three of us work in this repository |
 | [Docs/Submission_Changes_ForTeammates.md](Docs/Submission_Changes_ForTeammates.md) | What changed at submission time, and how to restore the elephant after pulling |
 | [Docs/HandOff_EN.md](Docs/HandOff_EN.md) | What each member needs from the others |
-| [JOURNAL_2026-11-21.md](JOURNAL_2026-11-21.md) | The work log from the hand drive, before the team's game started |
 
 **Presentation slides:** https://canva.link/7bp24944pgoitwe
 
