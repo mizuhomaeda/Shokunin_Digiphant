@@ -9,16 +9,14 @@ A co-op sushi game for three players who drive one elephant. The three of us sta
 | Player | Move | What it does |
 | --- | --- | --- |
 | P1 | Curl the four fingers inward | Stops the timing bar: cutting, wasabi, the fish, and serving |
-| P2 | Open hand, swing sideways | Swings the trunk at the mice |
+| P2 | Make a fist, then open that hand | Sweeps the trunk across the counter at the mice |
 | P3 | Hold a prop up to the camera | Hands the next prop to the station, and the chair |
 
 Five stages, one more plate to serve on each. Five Michelin stars, and one star comes off every time a mouse reaches the food. When the stars run out, the shop closes.
 
 ## Video
 
-<!-- TODO: paste the performance video link here before submitting. -->
-
-**Performance video:** (link to be added)
+**Performance video:** https://drive.google.com/file/d/1_N-q_pBZFUAYQ9KlvyR6p7KLHEzc2euH/view?usp=sharing
 
 ## Documents
 

@@ -95,7 +95,7 @@ Green means the move landed. Yellow is close. Red ruins the piece.
 **Cue: P2 swings an open hand for the first time.**
 
 ```
-P2: open hand, swing sideways
+P2: make a fist, then open that hand
 Swings the trunk at the mice.
 ```
 

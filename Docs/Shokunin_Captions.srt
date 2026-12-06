@@ -24,7 +24,7 @@ Left is P1, middle is P2, right is P3.
 
 6
 00:00:25,000 --> 00:00:30,000
-[P1 name] is P1. [P2 name] is P2. [P3 name] is P3.
+Vivienne is P1. Rachel is P2. Mizuho is P3.
 
 7
 00:00:30,000 --> 00:00:34,000
@@ -54,8 +54,8 @@ Green means the move landed. Yellow is close. Red ruins the piece.
 
 13
 00:01:00,000 --> 00:01:05,000
-P2: open hand, swing sideways
-Swings the trunk at the mice.
+P2: make a fist, then open that hand
+Sweeps the trunk across the counter at the mice.
 
 14
 00:01:05,000 --> 00:01:09,000
@@ -68,67 +68,72 @@ Hands the next tool to the station.
 
 16
 00:01:14,000 --> 00:01:19,000
-A trained image model reads the prop, then tells Unity which one it saw.
+The station waits for one named prop.
+If P3 shows the wrong prop, or nothing, P1's move does nothing.
 
 17
-00:01:22,000 --> 00:01:26,000
-Step 1. Cut the fish.
+00:01:19,000 --> 00:01:24,000
+A trained image model reads the prop, then tells Unity which one it saw.
 
 18
-00:01:26,000 --> 00:01:30,000
-Step 2. Wasabi on the rice, fish on top.
+00:01:27,000 --> 00:01:31,000
+Step 1. Cut the fish.
 
 19
-00:01:30,000 --> 00:01:35,000
-Step 3. Plate it. One arrow shows where to let it go.
+00:01:31,000 --> 00:01:35,000
+Step 2. Wasabi on the rice, fish on top.
 
 20
 00:01:35,000 --> 00:01:40,000
-A bad press ruins the piece. We get the piece back, but it is counted.
+Step 3. Plate it. One arrow shows where to let it go.
 
 21
-00:01:40,000 --> 00:01:44,000
-The game says DONE, then the elephant moves itself.
+00:01:40,000 --> 00:01:45,000
+A bad press ruins the piece. We get the piece back, but it is counted.
 
 22
-00:01:44,000 --> 00:01:49,000
-The elephant walks the kitchen. Each station is one step of the sushi.
+00:01:45,000 --> 00:01:49,000
+The game says DONE, then the elephant moves itself.
 
 23
-00:01:49,000 --> 00:01:53,000
-One plate done. The next stage asks for one more.
+00:01:49,000 --> 00:01:54,000
+The elephant walks the kitchen. Each station is one step of the sushi.
 
 24
-00:02:00,000 --> 00:02:06,000
+00:01:54,000 --> 00:01:58,000
+One plate done. The next stage asks for one more.
+
+25
+00:02:05,000 --> 00:02:11,000
 The results screen counts what we actually did.
 Plates served, moves made, food wasted.
 
-25
-00:02:10,000 --> 00:02:14,000
+26
+00:02:15,000 --> 00:02:19,000
 Recorded separately
 
-26
-00:02:14,000 --> 00:02:18,000
+27
+00:02:19,000 --> 00:02:23,000
 P3 can also show a chair to the camera.
 
-27
-00:02:18,000 --> 00:02:22,000
+28
+00:02:23,000 --> 00:02:27,000
 P3: hold the chair up to the camera
 
-28
-00:02:22,000 --> 00:02:26,000
+29
+00:02:27,000 --> 00:02:31,000
 The elephant climbs up, out of reach of the mice.
 
-29
-00:02:26,000 --> 00:02:31,000
+30
+00:02:31,000 --> 00:02:36,000
 Everything above runs on one webcam and no other hardware.
 
-30
-00:02:31,000 --> 00:02:37,000
+31
+00:02:36,000 --> 00:02:42,000
 Built in Unity. Body tracking in Python with MediaPipe.
 Pose landmarks, hand landmarks, and an image classifier we trained.
 
-31
-00:02:37,000 --> 00:02:42,000
+32
+00:02:42,000 --> 00:02:47,000
 Team Shokunin
 Mizuho Maeda, Rachel Li, Vivienne Lu
